@@ -14,13 +14,13 @@ export interface LocalGateProps {
   adoBaseUrl: string;
   getToken: () => Promise<string>;
   onCancel: () => void;
-  children: (suggest: () => Promise<TestStepsResponse>) => ComponentChildren;
+  children: (suggest: (signal: AbortSignal) => Promise<TestStepsResponse>) => ComponentChildren;
 }
 
 export function LocalGate({ projectId, workItemId, adoBaseUrl, getToken, onCancel, children }: LocalGateProps) {
   return (
     <ConnectionGate store={store} onCancel={onCancel}>
-      {(connection) => children(() => suggestTestStepsLocally(projectId, workItemId, { connection, getToken, adoBaseUrl }))}
+      {(connection) => children((signal) => suggestTestStepsLocally(projectId, workItemId, { connection, getToken, adoBaseUrl, signal }))}
     </ConnectionGate>
   );
 }

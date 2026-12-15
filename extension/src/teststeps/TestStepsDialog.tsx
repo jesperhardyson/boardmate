@@ -13,7 +13,8 @@ import type { TestStepsClose } from "./config";
 // the revision changed since the suggestion or the steps can't be read. Every text renders as text.
 
 export interface TestStepsDeps {
-  suggest: () => Promise<TestStepsResponse>;
+  /** The suggestion; `signal` aborts when the dialog closes or asks again, which stops its reads and the AI call. */
+  suggest: (signal: AbortSignal) => Promise<TestStepsResponse>;
   /** The Steps field's live value and the work item's revision. */
   read: () => Promise<{ value: string; rev: number }>;
   /** Writes Steps with a test on `rev`; the new revision, or null when the response can't be read. */
@@ -64,7 +65,11 @@ export function TestStepsDialog({ workItemId, fromForm, unsaved, deps, close }: 
   const [done, setDone] = useState<Done | null>(null);
   const [busy, setBusy] = useState(false);
   const written = useRef(false);
-  const finish = () => close(written.current ? "written" : undefined);
+  const suggesting = useRef<AbortController | null>(null);
+  const finish = () => {
+    suggesting.current?.abort();
+    close(written.current ? "written" : undefined);
+  };
 
   function run() {
     if (unsaved) {
@@ -76,8 +81,12 @@ export function TestStepsDialog({ workItemId, fromForm, unsaved, deps, close }: 
     setFailure(null);
     setNote(null);
     setDone(null);
-    deps.suggest().then(
+    suggesting.current?.abort();
+    const ac = new AbortController();
+    suggesting.current = ac;
+    deps.suggest(ac.signal).then(
       (d) => {
+        if (ac.signal.aborted) return;
         setData(d);
         setRev(d.rev);
         setDrafts(d.suggested.flatMap((s) => (s.kind === "step" ? [{ action: s.action, expected: s.expected, on: true }] : [])));
@@ -85,12 +94,16 @@ export function TestStepsDialog({ workItemId, fromForm, unsaved, deps, close }: 
         setFilter("all");
       },
       (e: unknown) => {
+        if (ac.signal.aborted) return;
         const notTestCase = (e as { code?: unknown })?.code === "not-a-test-case";
         setFailure({ message: notTestCase ? t("ts.notTestCase") : e instanceof Error ? e.message : String(e), notTestCase });
       },
     );
   }
-  useEffect(run, []);
+  useEffect(() => {
+    run();
+    return () => suggesting.current?.abort();
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") finish();

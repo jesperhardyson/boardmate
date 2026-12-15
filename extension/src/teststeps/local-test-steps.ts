@@ -19,14 +19,24 @@ export interface LocalTestStepsDeps {
   getToken: () => Promise<string>;
   adoBaseUrl: string;
   fetchFn?: typeof fetch;
+  /** The dialog's signal: aborted when the dialog closes, which stops the reads and the AI call. */
+  signal?: AbortSignal;
 }
 
 const fail = (message: string, extra: { code?: string; retryAfter?: number } = {}): Error => Object.assign(new Error(message), extra);
 
-async function typeFieldRefs(type: string, projectId: string, token: string, adoBaseUrl: string, fetchFn: typeof fetch): Promise<ReadonlySet<string> | null> {
+async function typeFieldRefs(
+  type: string,
+  projectId: string,
+  token: string,
+  adoBaseUrl: string,
+  fetchFn: typeof fetch,
+  signal: AbortSignal | undefined,
+): Promise<ReadonlySet<string> | null> {
   const res = await fetchFn(`${adoBaseUrl}/${encodeURIComponent(projectId)}/_apis/wit/workitemtypes/${encodeURIComponent(type)}/fields?api-version=7.0`, {
     headers: { Authorization: `Bearer ${token}` },
     redirect: "error",
+    ...(signal ? { signal } : {}),
   });
   if (!res.ok) return null;
   const body = (await res.json()) as { value?: { referenceName?: unknown }[] };
@@ -44,7 +54,8 @@ export async function suggestTestStepsLocally(projectId: string, workItemId: num
       projectId,
       adoBaseUrl: deps.adoBaseUrl,
       fetchFn,
-      typeFieldRefs: (type) => typeFieldRefs(type, projectId, token, deps.adoBaseUrl, fetchFn),
+      ...(deps.signal ? { signal: deps.signal } : {}),
+      typeFieldRefs: (type) => typeFieldRefs(type, projectId, token, deps.adoBaseUrl, fetchFn, deps.signal),
     });
   } catch {
     throw fail(ADO_NOT_RESPONDING);
@@ -58,7 +69,7 @@ export async function suggestTestStepsLocally(projectId: string, workItemId: num
 
   const { connection } = deps;
   const provider = new OpenRouterProvider({ apiKey: connection.apiKey, baseUrl: connection.baseUrl, auth: connection.auth, name: connection.provider, fetchFn });
-  const answer = await collectAnswer(provider, buildTestStepsMessages(ctx, base), { model: connection.model, signal: new AbortController().signal, timeoutMs: AI_TIMEOUT_MS });
+  const answer = await collectAnswer(provider, buildTestStepsMessages(ctx, base), { model: connection.model, signal: deps.signal ?? new AbortController().signal, timeoutMs: AI_TIMEOUT_MS });
   if (answer.error !== undefined) {
     const failure = classifyForKey(answer.error, connection.source, connection.apiKey !== "");
     throw fail(failure.message, { code: failure.code, ...(failure.retryAfter ? { retryAfter: failure.retryAfter } : {}) });

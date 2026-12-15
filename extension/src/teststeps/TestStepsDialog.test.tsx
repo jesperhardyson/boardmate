@@ -169,3 +169,32 @@ test("opened from a form with unsaved changes: asks to save first and suggests n
   expect(screen.getByText("Save the work item first, then open Boardmate: Test steps again.")).toBeTruthy();
   expect(deps.suggest).not.toHaveBeenCalled();
 });
+
+test("closing while the suggestion is written aborts its signal, so the reads and the AI call stop", async () => {
+  let signal: AbortSignal | undefined;
+  const { close } = setup(WRITE, {
+    suggest: (s) => {
+      signal = s;
+      return new Promise(() => {});
+    },
+  });
+  expect(signal?.aborted).toBe(false);
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(signal?.aborted).toBe(true);
+  expect(close).toHaveBeenCalledWith(undefined);
+});
+
+test("unmounting the dialog aborts a suggestion in progress", () => {
+  let signal: AbortSignal | undefined;
+  const deps: TestStepsDeps = {
+    suggest: (s: AbortSignal) => {
+      signal = s;
+      return new Promise(() => {});
+    },
+    read: vi.fn(),
+    write: vi.fn(),
+  } as unknown as TestStepsDeps;
+  const { unmount } = render(<TestStepsDialog workItemId={62} deps={deps} close={vi.fn()} />);
+  unmount();
+  expect(signal?.aborted).toBe(true);
+});
