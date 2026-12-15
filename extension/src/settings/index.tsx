@@ -8,7 +8,7 @@ import type { FieldRoleMapping } from "@boardmate/shared/src/field-roles";
 import * as SDK from "azure-devops-extension-sdk";
 import type { IHostNavigationService } from "azure-devops-extension-api/Common/CommonServices";
 import { initSdk } from "../sdk-init";
-import { adoOrgBaseUrl, currentProjectId, currentProjectName, getDataStore, getHostQueryParam, getProjectContextUrl } from "../host";
+import { adoOrgBaseUrlAtMount, currentProjectId, currentProjectName, getDataStore, getHostQueryParam, getProjectContextUrl } from "../host";
 import { getTemplateStore } from "../host-template-store";
 import { ProjectSettings } from "./project-settings";
 import { Spinner } from "../ui/Spinner";
@@ -105,7 +105,7 @@ function App() {
           orNull<CodeSettings>(loadCodeSettings(ds, projectId)),
           orNull<FieldRoleMapping>(loadFieldRoles(ds, projectId)),
           getHostQueryParam("tab"),
-          adoOrgBaseUrl().catch(() => undefined),
+          adoOrgBaseUrlAtMount(),
         ]);
         const contextUrl = getProjectContextUrl(orgUrl);
         setState({

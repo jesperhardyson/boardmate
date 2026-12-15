@@ -56,3 +56,61 @@ test("a successful lookup is kept for the iframe", async () => {
   expect(await pageAdoUrls()).toEqual(allFive);
   expect(getServiceLocation).toHaveBeenCalledTimes(1);
 });
+
+test("a location lookup that never answers times out, counts as a failure and is tried again after the back-off", async () => {
+  const { adoOrgBaseUrl, pageAdoUrls, LOCATION_LOOKUP_TIMEOUT_MS, FAILED_LOOKUP_BACKOFF_MS } = await import("./host");
+  expect(LOCATION_LOOKUP_TIMEOUT_MS).toBe(10_000);
+  getServiceLocation.mockReturnValueOnce(new Promise(() => {})).mockResolvedValue(BASE);
+  const first = adoOrgBaseUrl();
+  const urls = pageAdoUrls();
+  await vi.advanceTimersByTimeAsync(LOCATION_LOOKUP_TIMEOUT_MS);
+  expect(await first).toBeUndefined();
+  expect(await urls).toBeNull();
+  await vi.advanceTimersByTimeAsync(FAILED_LOOKUP_BACKOFF_MS);
+  expect(await adoOrgBaseUrl()).toBe(BASE);
+  expect(await pageAdoUrls()).toEqual(allFive);
+});
+
+test("keepIfFound: a rejected lookup is cleared after the back-off without an unhandled rejection", async () => {
+  const { keepIfFound, FAILED_LOOKUP_BACKOFF_MS } = await import("./host");
+  const clear = vi.fn();
+  const failing = Promise.reject(new Error("boom"));
+  const kept = keepIfFound(failing, () => false, clear);
+  await expect(kept).rejects.toThrow("boom");
+  await vi.advanceTimersByTimeAsync(FAILED_LOOKUP_BACKOFF_MS - 1);
+  expect(clear).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(clear).toHaveBeenCalledWith(failing);
+});
+
+test("keepIfFound: a rejection nobody awaits is not reported as unhandled", async () => {
+  const { keepIfFound } = await import("./host");
+  vi.useRealTimers(); // Node reports unhandled rejections between macrotasks
+  const unhandled = vi.fn();
+  process.on("unhandledRejection", unhandled);
+  try {
+    keepIfFound(Promise.reject(new Error("boom")), () => false, () => {});
+    await new Promise((r) => setTimeout(r, 10));
+    expect(unhandled).not.toHaveBeenCalled();
+  } finally {
+    process.off("unhandledRejection", unhandled);
+  }
+});
+
+test("adoOrgBaseUrlAtMount: a first failure is tried once more after the back-off", async () => {
+  const { adoOrgBaseUrlAtMount, FAILED_LOOKUP_BACKOFF_MS } = await import("./host");
+  getServiceLocation.mockRejectedValueOnce(new Error("no service")).mockResolvedValue(BASE);
+  const url = adoOrgBaseUrlAtMount();
+  await vi.advanceTimersByTimeAsync(FAILED_LOOKUP_BACKOFF_MS);
+  expect(await url).toBe(BASE);
+  expect(getServiceLocation).toHaveBeenCalledTimes(2);
+});
+
+test("adoOrgBaseUrlAtMount: two failures in a row give undefined", async () => {
+  const { adoOrgBaseUrlAtMount, FAILED_LOOKUP_BACKOFF_MS } = await import("./host");
+  getServiceLocation.mockRejectedValue(new Error("no service"));
+  const url = adoOrgBaseUrlAtMount();
+  await vi.advanceTimersByTimeAsync(FAILED_LOOKUP_BACKOFF_MS);
+  expect(await url).toBeUndefined();
+  expect(getServiceLocation).toHaveBeenCalledTimes(2);
+});

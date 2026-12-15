@@ -42,7 +42,9 @@ export function currentProjectId(): string {
  * the SDK's location service (`getServiceLocation()` without arguments = the root URL for
  * the page's host — the same one azure-devops-extension-api's getClient uses), so
  * it's right on ADO Server (for example `https://ado.contoso.local/tfs/DefaultCollection`).
- * Only http(s) is accepted, and on Services only https. If that fails:
+ * Only http(s) is accepted, and on Services only https. On Server the cleaned URL must also pass
+ * adoUrlsForCollection (the same check resolveAdoUrls makes), so a Services host, a trailing-dot host and the like
+ * are refused on every path that sends the token, not only the ones that go through resolveAdoUrls. If that fails:
  * - Services: `https://dev.azure.com/{org}` (that address is always right there);
  * - Server: undefined — NEVER dev.azure.com (the user's token to the wrong host).
  *   Cards then read/write nothing and links become text.
@@ -56,7 +58,9 @@ export async function resolveAdoBaseUrl(deps: {
   try {
     const url = new URL(await deps.getLocation());
     if (url.protocol === "https:" || (!deps.isHosted && url.protocol === "http:")) {
-      return `${url.origin}${url.pathname}`.replace(/\/+$/, "");
+      const base = `${url.origin}${url.pathname}`.replace(/\/+$/, "");
+      if (!deps.isHosted) adoUrlsForCollection(base, { allowHttp: true }); // throws on an invalid collection URL
+      return base;
     }
   } catch {
     // falls through
@@ -69,14 +73,36 @@ let baseUrlPromise: Promise<string | undefined> | undefined;
 /** How long a failed lookup is remembered, so rapid callers don't hammer the SDK; after it a new lookup runs. */
 export const FAILED_LOOKUP_BACKOFF_MS = 2000;
 
-/**
- * Keeps a lookup for the iframe once it has a value; an empty result is kept for FAILED_LOOKUP_BACKOFF_MS and
- * then dropped, so a later call tries again.
- */
-function keepIfFound<T>(promise: Promise<T>, isEmpty: (value: T) => boolean, clear: (stale: Promise<T>) => void): Promise<T> {
-  void promise.then((value) => {
-    if (isEmpty(value)) setTimeout(() => clear(promise), FAILED_LOOKUP_BACKOFF_MS);
+/** How long the location service gets to answer; a lookup that hangs then counts as failed (and the back-off applies). */
+export const LOCATION_LOOKUP_TIMEOUT_MS = 10_000;
+
+/** `promise`, or a rejection after `ms` if it hasn't settled by then. */
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("lookup timed out")), ms);
+    promise.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (e: unknown) => {
+        clearTimeout(timer);
+        reject(e);
+      },
+    );
   });
+}
+
+/**
+ * Keeps a lookup for the iframe once it has a value; an empty result or a rejection is kept for
+ * FAILED_LOOKUP_BACKOFF_MS and then dropped, so a later call tries again. (Exported for tests.)
+ */
+export function keepIfFound<T>(promise: Promise<T>, isEmpty: (value: T) => boolean, clear: (stale: Promise<T>) => void): Promise<T> {
+  const dropLater = () => setTimeout(() => clear(promise), FAILED_LOOKUP_BACKOFF_MS);
+  // The rejection handler also keeps this side chain from being an unhandled rejection; callers still see it.
+  void promise.then((value) => {
+    if (isEmpty(value)) dropLater();
+  }, dropLater);
   return promise;
 }
 
@@ -88,7 +114,11 @@ export function adoOrgBaseUrl(): Promise<string | undefined> {
   if (baseUrlPromise) return baseUrlPromise;
   const host = SDK.getHost();
   const lookup = resolveAdoBaseUrl({
-    getLocation: async () => (await SDK.getService<ILocationService>(LOCATION_SERVICE_ID)).getServiceLocation(),
+    getLocation: () =>
+      withTimeout(
+        SDK.getService<ILocationService>(LOCATION_SERVICE_ID).then((svc) => svc.getServiceLocation()),
+        LOCATION_LOOKUP_TIMEOUT_MS,
+      ),
     isHosted: host.isHosted,
     hostName: host.name,
   });
@@ -99,7 +129,19 @@ export function adoOrgBaseUrl(): Promise<string | undefined> {
 }
 
 /**
- * The ADO addresses every browser entry calls (the only place outside tests that builds them):
+ * For entries that read the address once when they mount: adoOrgBaseUrl, and if that finds nothing, one more try
+ * after the back-off, so a passing failure doesn't stay for the iframe's life. Never rejects.
+ */
+export async function adoOrgBaseUrlAtMount(): Promise<string | undefined> {
+  const first = await adoOrgBaseUrl().catch(() => undefined);
+  if (first !== undefined) return first;
+  await new Promise((resolve) => setTimeout(resolve, FAILED_LOOKUP_BACKOFF_MS));
+  return adoOrgBaseUrl().catch(() => undefined);
+}
+
+/**
+ * The ADO addresses for the entries that take an AdoUrls (the token paths that take a base URL instead use
+ * adoOrgBaseUrl, which makes the same collection check):
  * - Services (`isHosted`): the Microsoft hosts for the org name (adoUrlsFor);
  * - Server: all five are the collection URL from the location service (adoUrlsForCollection), http allowed.
  * Anything that can't be resolved, including a Services host on a non-hosted page, gives null: the entry

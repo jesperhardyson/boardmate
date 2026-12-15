@@ -3,7 +3,7 @@ import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import * as SDK from "azure-devops-extension-sdk";
 import { initSdk } from "../sdk-init";
-import { adoOrgBaseUrl, getToken } from "../host";
+import { adoOrgBaseUrlAtMount, getToken } from "../host";
 import { DialogFrame } from "../ui/DialogFrame";
 import { LoadError, errorText } from "../ui/load-error";
 import { remoteFieldReader, writeFieldTested } from "../api/remote-field-writer";
@@ -29,7 +29,7 @@ function Loader() {
         // From the panel's or the menu's iframe via the host: validated before anything is read.
         const cfg = parseTestStepsConfig(SDK.getConfiguration());
         if (!cfg) throw new Error(t("ts.badConfig"));
-        const adoBaseUrl = await adoOrgBaseUrl();
+        const adoBaseUrl = await adoOrgBaseUrlAtMount();
         if (!adoBaseUrl) throw new Error(t("ts.badConfig"));
         const ado = { adoBaseUrl, projectId: cfg.projectId, getToken };
         const reader = remoteFieldReader(ado);

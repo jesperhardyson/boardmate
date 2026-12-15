@@ -4,8 +4,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Every ADO address the browser calls comes from the page (host.ts: resolveAdoUrls / pageAdoUrls), so a Server
-// collection never gets the Services hosts. No other source file may build them from the org name.
+// Every ADO address the browser calls comes from the page via host.ts (resolveAdoUrls / pageAdoUrls for AdoUrls,
+// resolveAdoBaseUrl / adoOrgBaseUrl for the base URL; both check a Server collection with adoUrlsForCollection), so a
+// Server collection never gets the Services hosts. No other source file may build them from the org name.
 
 const srcRoot = fileURLToPath(new URL("..", import.meta.url));
 

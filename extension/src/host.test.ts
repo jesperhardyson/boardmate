@@ -180,3 +180,12 @@ test("resolveAdoUrls: a Services host or a failing lookup on a non-hosted page �
 test("resolveAdoUrls: hosted with a name that is not an org name → null", async () => {
   expect(await resolveAdoUrls({ isHosted: true, hostName: "not an org", getBaseUrl: base(undefined) })).toBeNull();
 });
+
+test("Server: a Services host or another invalid collection URL from the location service → no address", async () => {
+  for (const url of ["https://dev.azure.com/Contoso/", "https://contoso.visualstudio.com/", "https://ado.local./tfs/C", "https://almsearch.dev.azure.com/c"]) {
+    expect(await resolveAdoBaseUrl({ getLocation: loc(url), isHosted: false, hostName: "C" }), url).toBeUndefined();
+  }
+  expect(await resolveAdoBaseUrl({ getLocation: loc("http://ado.local:8080/tfs/C/"), isHosted: false, hostName: "C" })).toBe(
+    "http://ado.local:8080/tfs/C",
+  );
+});

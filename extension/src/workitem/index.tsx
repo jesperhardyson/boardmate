@@ -4,7 +4,7 @@ import { render } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { initSdk } from "../sdk-init";
 import {
-  adoOrgBaseUrl,
+  adoOrgBaseUrlAtMount,
   currentProjectId,
   currentProjectName,
   getDataStore,
@@ -211,7 +211,8 @@ function panelStatic(): Promise<Static> {
       let manageUrl: string | undefined;
       let orgUrl: string | undefined;
       try {
-        orgUrl = await adoOrgBaseUrl();
+        // Kept with the static data for the iframe, so a first failure gets one more try after the back-off.
+        orgUrl = await adoOrgBaseUrlAtMount();
         manageUrl = manageTemplatesUrl(orgUrl, currentProjectName(), SDK.getExtensionContext().id);
       } catch {
         manageUrl = undefined;
