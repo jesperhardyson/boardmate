@@ -156,3 +156,16 @@ test("the ready line keeps naming the provider for the hosted providers", async 
   render(<ConnectionGate store={await personalStore()} onCancel={vi.fn()}>{child}</ConnectionGate>);
   expect(await screen.findByText("Content is sent to OpenRouter with your personal key.")).toBeTruthy();
 });
+
+test("a re-render of the gate doesn't make the key form read the store again", async () => {
+  const store = createConnectionStore(fakeData());
+  const readPersonal = vi.spyOn(store, "readPersonal");
+  const { rerender } = render(<ConnectionGate store={store} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  await screen.findByLabelText(/API key/);
+  await waitFor(() => expect(readPersonal.mock.calls.length).toBeGreaterThan(0));
+  const reads = readPersonal.mock.calls.length;
+  rerender(<ConnectionGate store={store} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  rerender(<ConnectionGate store={store} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  await new Promise((r) => setTimeout(r, 0));
+  expect(readPersonal).toHaveBeenCalledTimes(reads);
+});

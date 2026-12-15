@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
 import { CONNECTION as T } from "../i18n/en-connection";
 import { ConfirmCard } from "./ConfirmCard";
 import { ConnectionPanel } from "./ConnectionPanel";
@@ -45,7 +45,7 @@ export function ConnectionGate({ store, onCancel, children }: ConnectionGateProp
   const [generation, setGeneration] = useState(0);
 
   // The feature restarts in the same render as the new connection, so it never starts again with the old key.
-  const load = () => {
+  const load = useCallback(() => {
     resolveConnection(store).then(
       (next) => {
         setState(next);
@@ -54,8 +54,10 @@ export function ConnectionGate({ store, onCancel, children }: ConnectionGateProp
       },
       () => setState("failed"),
     );
-  };
-  useEffect(load, [store]);
+  }, [store]);
+  useEffect(load, [load]);
+  // One wrapped store per store: a new object each render would make the panel read the store again.
+  const panelStore = useMemo(() => notifying(store, load), [store, load]);
 
   if (state === null) return <p className="ps-muted">…</p>;
   if (state === "failed") return <p className="chat-error" role="alert">{T.readFailed}</p>;
@@ -69,7 +71,7 @@ export function ConnectionGate({ store, onCancel, children }: ConnectionGateProp
       <>
         {changingKey && (
           <>
-            <ConnectionPanel store={notifying(store, load)} modes={["personal"]} />
+            <ConnectionPanel store={panelStore} modes={["personal"]} />
             <div className="aic-actions">
               <button type="button" className="btn-ghost" onClick={() => setChangingKey(false)}>{T.back}</button>
             </div>
@@ -86,7 +88,7 @@ export function ConnectionGate({ store, onCancel, children }: ConnectionGateProp
       </>
     );
   }
-  if (state.kind === "not-configured") return <ConnectionPanel store={notifying(store, load)} modes={["personal"]} />;
+  if (state.kind === "not-configured") return <ConnectionPanel store={panelStore} modes={["personal"]} />;
   return (
     <ConfirmCard
       connection={state.connection}
