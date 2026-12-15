@@ -30,6 +30,8 @@ export const CONNECTION = {
   sentWith: {
     personal: "Content is sent to {provider} with your personal key.",
     shared: "Content is sent to {provider} with the organization's shared key.",
+    /** Your own AI server may need no key. */
+    noKey: "Content is sent to {provider} without a key.",
   },
   chatOff: "Boardmate's chat stays off until you confirm the AI setting. Reload the page to see the setting again.",
   contextFailed: "The project's settings couldn't be read, so nothing was sent. Try again.",

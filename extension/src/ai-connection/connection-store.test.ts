@@ -42,7 +42,7 @@ test("a saved document replaces the old one whatever its version", async () => {
   expect(vi.mocked(p.setDocument).mock.calls[0]![1]).toMatchObject({ id: "shared", __etag: -1, apiKey: "own-secret-key" });
 });
 
-test("a confirmation stores fingerprints, never the key", async () => {
+test("a confirmation stores a hash, never the key", async () => {
   const p = port();
   await createConnectionStore(p).confirm(conn);
   expect(JSON.stringify(vi.mocked(p.setDocument).mock.calls[0]![1])).not.toContain("shared-secret-key");

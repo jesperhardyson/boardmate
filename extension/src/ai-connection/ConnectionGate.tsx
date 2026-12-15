@@ -31,6 +31,14 @@ const notifying = (store: ConnectionStore, onSaved: () => void): ConnectionStore
   },
 });
 
+function hostOf(address: string): string {
+  try {
+    return new URL(address).host;
+  } catch {
+    return address;
+  }
+}
+
 export function ConnectionGate({ store, onCancel, children }: ConnectionGateProps) {
   const [state, setState] = useState<ResolvedConnection | "failed" | null>(null);
   const [changingKey, setChangingKey] = useState(false);
@@ -53,7 +61,10 @@ export function ConnectionGate({ store, onCancel, children }: ConnectionGateProp
   if (state === "failed") return <p className="chat-error" role="alert">{T.readFailed}</p>;
   if (state.kind === "ready") {
     // Rule 7: the user always sees where content goes.
-    const { source, provider } = state.connection;
+    const { source, provider, baseUrl, apiKey } = state.connection;
+    // Your own server is named by its host, since "OpenAI-compatible service" says nothing about where content goes.
+    const target = provider === "openai-compatible" ? hostOf(baseUrl) : T.providers[provider];
+    const sentWith = (apiKey ? T.sentWith[source] : T.sentWith.noKey).replace("{provider}", target);
     return (
       <>
         {changingKey && (
@@ -67,7 +78,7 @@ export function ConnectionGate({ store, onCancel, children }: ConnectionGateProp
         {/* Hidden, not removed: a feature that starts when it mounts must not send again when the user goes back. */}
         <div className="aic-feature" hidden={changingKey}>
           <div className="aic-sent">
-            <p className="ps-muted">{T.sentWith[source].replace("{provider}", T.providers[provider])}</p>
+            <p className="ps-muted">{sentWith}</p>
             {source === "personal" && <button type="button" className="btn-ghost" onClick={() => setChangingKey(true)}>{T.changeKey}</button>}
           </div>
           <Generation key={generation}>{children(state.connection)}</Generation>

@@ -29,9 +29,13 @@ The chat and the panels say what happened:
 ## "Can't reach the AI service" with your own AI server
 
 The browser couldn't call the server. Check that the address is right and uses `https` (`http` works only for
-`localhost`, `127.0.0.1` and `[::1]`), and that the server allows Boardmate's origin through CORS: `https://hardyson.gallerycdn.vsassets.io` on Services, your
-server's own origin (no collection path) on Azure DevOps Server. For Ollama, set `OLLAMA_ORIGINS`. If it is still
-refused, the AI server's log or the browser's network panel shows the Origin to allow. A shared `http://localhost` address means each person's browser calls their own computer. See
+`localhost`, `127.0.0.1` and `[::1]`), and that the server allows Boardmate's origin through CORS:
+`https://hardyson.gallerycdn.vsassets.io` on Services, your server's own origin (no collection path) on Azure DevOps
+Server. For Ollama, set `OLLAMA_ORIGINS`. Browsers may
+also ask for permission, or block the call, when a page on the internet calls a local or private-network address
+(localhost, an intranet); the AI server may then need to answer the browser's private-network preflight. If it is
+still refused, the AI server's log or the browser's network panel shows the Origin to allow. A shared
+`http://localhost` address means each person's browser calls their own computer. See
 [Your own AI server](/docs/getting-started/ai-provider/#your-own-ai-server).
 
 ## The chat says a tool isn't available (Azure DevOps Server)

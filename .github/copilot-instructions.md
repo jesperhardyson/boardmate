@@ -67,8 +67,8 @@ browser with that user's rights. These rules are non-negotiable. Rules 1–7 are
    document and uses the fixed one in the source. The address must be `https:` (`http:` only to `localhost`,
    `127.0.0.1` and `[::1]`) and have no credentials, query or fragment. The confirmation card shows the full address,
    and a changed address needs each user's confirmation again (rule 3). Azure OpenAI stays personal only.
-3. **A changed shared setting needs the user's confirmation.** Each user stores a fingerprint (SHA-256 of provider,
-   model, key and address) in the User scope. When it's missing or differs, the client shows "The AI setting has
+3. **A changed shared setting needs the user's confirmation.** Each user stores the confirmed provider, model and
+   address in plain text and a SHA-256 hash of the key in the User scope. When it's missing or any of them differs, the client shows "The AI setting has
    changed" and sends no content until the user confirms (`ConfirmCard`). Without this, anyone who can write the
    shared document could swap in a key on their own provider account and receive colleagues' content.
 4. **A gateway, when it is built, outranks a shared key, and its address is confirmed too**, before the ADO token is
@@ -1039,7 +1039,7 @@ actual types. Unknown types/fields → graceful degradation, never errors.
   Boardmate is on (the saved state) and then runs with that project's id and context.
 - The panels' content and the drawer are lazy code; the startup script uses `preact` and `preact/hooks` (no compat).
 
-## Platform: Azure DevOps Services
+## Platform: Azure DevOps Services and Server 2022+
 
 Boardmate supports **Azure DevOps Services** (cloud) and **Azure DevOps Server 2022 and newer** (manifest target
 `Microsoft.TeamFoundation.Server` `[19.0,)`). Older Server versions are not supported.

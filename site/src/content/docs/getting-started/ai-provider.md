@@ -88,6 +88,9 @@ Rules for the address:
   (scheme, host and port, without the collection path), for example `https://ado.contoso.local`. For Ollama, set
   `OLLAMA_ORIGINS=https://hardyson.gallerycdn.vsassets.io`. Without it the chat says it can't reach the AI service. If
   calls are still refused, the AI server's log or the browser's network panel shows the Origin to allow.
+- On top of CORS, browsers may ask for permission, or block the call, when a page on the internet calls a local or
+  private-network address (localhost, an intranet). The AI server may then need to answer the browser's private-network
+  preflight.
 - Every person sees the full address on the confirmation card and must confirm it, and again whenever the provider,
   model, key or address changes.
 - A shared `http://localhost` address means each person's browser calls their own computer, so the model has to run on

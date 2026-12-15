@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { createConnectionStore, type DataPort } from "./connection-store";
-import { cleanAddress, fingerprint, parsePersonalConnection, parseSharedConnection, resolveConnection } from "./connection";
+import { cleanAddress, parsePersonalConnection, parseSharedConnection, resolveConnection } from "./connection";
 
 const OPENROUTER = "https://openrouter.ai/api/v1";
 
@@ -106,17 +106,6 @@ describe("cleanAddress", () => {
 
   test.each(["http://llm.local/v1", "http://localhost.evil.example/v1", "http://127.0.0.2/v1", "https://llm.local/v1?x", "https://llm.local/v1#a", "https://u:p@llm.local/v1", "ftp://llm.local", "not a url", 3])("refuses %s", (raw) => {
     expect(cleanAddress(raw)).toBeNull();
-  });
-});
-
-describe("fingerprint", () => {
-  test("is stable, depends on every field and doesn't contain the key", async () => {
-    const setting = { ...shared, baseUrl: OPENROUTER };
-    const a = await fingerprint(setting);
-    expect(a).toMatch(/^[0-9a-f]{64}$/);
-    expect(await fingerprint({ ...setting })).toBe(a);
-    for (const change of [{ provider: "openai" }, { model: "m2" }, { apiKey: "other" }, { baseUrl: "https://llm.contoso.local/v1" }]) expect(await fingerprint({ ...setting, ...change })).not.toBe(a);
-    expect(await fingerprint({ provider: "a", model: "bc", apiKey: "d", baseUrl: "u" })).not.toBe(await fingerprint({ provider: "ab", model: "c", apiKey: "d", baseUrl: "u" }));
   });
 });
 

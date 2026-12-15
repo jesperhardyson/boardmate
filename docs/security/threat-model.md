@@ -55,8 +55,8 @@ Anyone who can use the extension can write the shared `boardmate-ai` document.
   `127.0.0.1` and `[::1]`) and have no credentials, query or fragment. A shared `http://localhost` address means each
   user's browser calls their own computer.
 - **Swapping the key or provider** (a key on the attacker's own provider account would let the attacker read
-  colleagues' content in that account's logs). Each user stores a fingerprint (SHA-256 of provider, model, key and address) in
-  the User scope. When it is missing or differs, the client shows "The AI setting has changed" and sends no content
+  colleagues' content in that account's logs). Each user stores the confirmed provider, model and address in plain text and a
+  SHA-256 hash of the key in the User scope. When any of them is missing or differs, the client shows "The AI setting has changed" and sends no content
   until the user confirms (rule 3, `ConfirmCard`).
 - **Hiding where content goes.** The UI always shows the provider and whether the key is personal or shared (rule 7).
 - **Overriding someone's personal setting.** A personal setting is never read from or written to a shared scope, and

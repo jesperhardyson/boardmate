@@ -4,7 +4,7 @@ What data Boardmate keeps, where, and what leaves the user's browser. The privac
 drafted from this file ([`privacy-policy-requirements.md`](privacy-policy-requirements.md)); update it in the same PR as
 any change to what is stored or sent. The threats and controls are in [`threat-model.md`](threat-model.md).
 
-Last reviewed: 2026-12-14.
+Last reviewed: 2026-12-15.
 
 **Hardyson stores and processes no customer data.** The extension runs in the user's browser inside Azure DevOps. There
 is no Boardmate server, database, log or telemetry, so nothing from the extension reaches Hardyson.
@@ -18,10 +18,12 @@ extension can read and write it. The **User scope** belongs to one user.
 Collection `boardmate-ai` (the AI connection, `extension/src/ai-connection/connection-store.ts`):
 
 - `personal`, User scope: the user's own provider, model, address and API key.
-- `confirmed`, User scope: the fingerprint of the shared setting the user last confirmed (provider, model and a SHA-256
-  of the key; not the key itself).
+- `confirmed`, User scope: the shared setting the user last confirmed: provider, model, address (`baseUrl`) and a
+  SHA-256 hash of the key (not the key itself).
 - `shared`, default scope: the shared provider, model and API key an administrator saved under Organization settings →
-  Boardmate → AI connection. Any address in this document is ignored.
+  Boardmate → AI connection. An address is kept for the `openai-compatible`
+  provider only (https, or http to `localhost`, `127.0.0.1` or `[::1]`; no credentials, query or fragment) and is shown in
+  full on each user's confirmation card.
 
 Collection `settings` (default scope, `extension/src/host.ts`):
 

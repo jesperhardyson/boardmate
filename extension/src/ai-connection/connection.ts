@@ -105,11 +105,6 @@ async function sha256(text: string): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** The whole setting as one value. JSON keeps "a"+"bc" and "ab"+"c" apart. */
-export function fingerprint(c: { provider: string; model: string; apiKey: string; baseUrl: string }): Promise<string> {
-  return sha256(JSON.stringify([c.provider, c.model, c.apiKey, c.baseUrl]));
-}
-
 export function keyHash(apiKey: string): Promise<string> {
   return sha256(apiKey);
 }

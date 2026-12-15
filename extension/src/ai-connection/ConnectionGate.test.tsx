@@ -137,3 +137,22 @@ test("a ready connection always says where the content goes, and which kind of k
   fireEvent.click(await screen.findByRole("button", { name: "Use this setting and send" }));
   expect(await screen.findByText("Content is sent to OpenAI with the organization's shared key.")).toBeTruthy();
 });
+
+test("the ready line names the host of your own server, and says so when there is no key", async () => {
+  const own = { provider: "openai-compatible", model: "m", baseUrl: "https://ai.contoso.local/v1" };
+  const withKey = createConnectionStore(fakeData());
+  await withKey.writePersonal({ ...own, apiKey: "k" });
+  const first = render(<ConnectionGate store={withKey} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  expect(await first.findByText("Content is sent to ai.contoso.local with your personal key.")).toBeTruthy();
+  first.unmount();
+
+  const noKey = createConnectionStore(fakeData());
+  await noKey.writePersonal({ ...own, apiKey: "" });
+  render(<ConnectionGate store={noKey} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  expect(await screen.findByText("Content is sent to ai.contoso.local without a key.")).toBeTruthy();
+});
+
+test("the ready line keeps naming the provider for the hosted providers", async () => {
+  render(<ConnectionGate store={await personalStore()} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  expect(await screen.findByText("Content is sent to OpenRouter with your personal key.")).toBeTruthy();
+});
