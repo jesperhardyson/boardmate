@@ -5,6 +5,8 @@
 // (https://host[/tfs]/{collection}) and a link counts when it is under that exact address. Only the caller's organization and the current
 // project are accepted; the URL is never fetched — WikiSource.resolveUrl reads the page with the project-scoped API.
 
+import { isServicesHost } from "../auth/ado-urls";
+
 export type WikiUrlTarget = { wiki: string; pagePath: string } | { wiki: string; pageId: number };
 
 export type WikiUrlResult = { ok: true; target: WikiUrlTarget } | { ok: false; error: string };
@@ -72,6 +74,8 @@ export function parseWikiUrl(raw: string, here: WikiUrlScope): WikiUrlResult {
     rest = link.rest;
   } else {
     // Server: the base is the collection URL; the link must be under it (http only if the base itself is http).
+    // A Services host that orgAndRest couldn't parse (no org segment, another subdomain) is never a collection.
+    if (isServicesHost(base.hostname)) return NOT_WIKI;
     if (url.protocol !== "https:" && url.protocol !== "http:") return NOT_WIKI;
     const under = restUnder(url, base);
     if (!under) return /\/_wiki\/wikis\//i.test(url.pathname) ? OTHER_ORG : NOT_WIKI;

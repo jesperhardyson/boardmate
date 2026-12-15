@@ -32,6 +32,12 @@ export function adoUrlsFor(orgName: string): AdoUrls {
   };
 }
 
+/** A Microsoft-hosted (ADO Services) host name: dev.azure.com, visualstudio.com or a subdomain of either. Case-insensitive. */
+export function isServicesHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return host === "dev.azure.com" || host.endsWith(".dev.azure.com") || host === "visualstudio.com" || host.endsWith(".visualstudio.com");
+}
+
 /**
  * The addresses for an ADO Server collection: Search, identities, Extension Data and Analytics all live under
  * the collection, so every field is the cleaned collection URL (origin + path, no trailing slash). `baseUrl`
@@ -52,12 +58,7 @@ export function adoUrlsForCollection(baseUrl: string, opts: { allowHttp: boolean
   const host = u.hostname.toLowerCase();
   // A trailing dot ("dev.azure.com.") is the same host to DNS; reject it outright so it can't dodge the check.
   const trailingDot = host.endsWith(".");
-  const isServices =
-    host === "dev.azure.com" ||
-    host.endsWith(".dev.azure.com") ||
-    host === "visualstudio.com" ||
-    host.endsWith(".visualstudio.com");
-  if (!protocolOk || u.username || u.password || u.search || u.hash || trailingDot || isServices) {
+  if (!protocolOk || u.username || u.password || u.search || u.hash || trailingDot || isServicesHost(host)) {
     throw new Error("invalid collection URL");
   }
   const base = (u.origin + u.pathname).replace(/\/+$/, "");

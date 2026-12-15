@@ -59,3 +59,10 @@ test("http links are accepted only when the base is http on the same origin", ()
 test("credentials in a link are refused", () => {
   expect(parseWikiUrl("https://u:p@ado.local/tfs/DefaultCollection/Proj/_wiki/wikis/W?pagePath=/A", scope(COLL))).toMatchObject({ ok: false });
 });
+
+test("a Services host is never treated as a Server collection base", () => {
+  // A base on a Services host that orgAndRest can't parse (no org segment) must not fall through to the Server branch.
+  for (const base of ["https://dev.azure.com/", "https://almsearch.dev.azure.com/contoso", "https://visualstudio.com/c"]) {
+    expect(parseWikiUrl(`${base.replace(/\/$/, "")}/Proj/_wiki/wikis/W?pagePath=/A`, scope(base)), base).toMatchObject({ ok: false });
+  }
+});

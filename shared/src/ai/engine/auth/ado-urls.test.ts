@@ -36,3 +36,23 @@ test.each([
 ])("adoUrlsForCollection rejects %s", (url) => {
   expect(() => adoUrlsForCollection(url, { allowHttp: true })).toThrow("invalid collection URL");
 });
+
+test.each([
+  ["https://[::1]/tfs/DefaultCollection", { allowHttp: false }, "https://[::1]/tfs/DefaultCollection"],
+  ["https://[2001:db8::1]:8443/tfs/C/", { allowHttp: false }, "https://[2001:db8::1]:8443/tfs/C"],
+  ["https://ADO.Contoso.LOCAL/tfs/DefaultCollection", { allowHttp: false }, "https://ado.contoso.local/tfs/DefaultCollection"],
+  ["https://ado.local:8443/tfs/C", { allowHttp: false }, "https://ado.local:8443/tfs/C"],
+  ["http://ado.local:8080/tfs/C", { allowHttp: true }, "http://ado.local:8080/tfs/C"],
+])("adoUrlsForCollection accepts %s", (url, opts, expected) => {
+  expect(adoUrlsForCollection(url, opts).ado).toBe(expected);
+});
+
+test("isServicesHost: the Microsoft hosts (any case), not a Server host", async () => {
+  const { isServicesHost } = await import("./ado-urls");
+  for (const h of ["dev.azure.com", "DEV.azure.com", "almsearch.dev.azure.com", "visualstudio.com", "contoso.visualstudio.com"]) {
+    expect(isServicesHost(h), h).toBe(true);
+  }
+  for (const h of ["ado.local", "dev.azure.com.evil.example", "notdev.azure.com", "[::1]"]) {
+    expect(isServicesHost(h), h).toBe(false);
+  }
+});
