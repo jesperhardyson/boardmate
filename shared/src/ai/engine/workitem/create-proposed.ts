@@ -1,6 +1,7 @@
 import { checkCreateProposal, type CreateProposal, type CreateWorkItemResponse } from "@boardmate/shared";
 import { markdownToHtml } from "@boardmate/shared/src/markdown-html";
 import { logError } from "../../log-sink";
+import { ADO_NOT_RESPONDING } from "../ado-fetch";
 import { acceptanceFieldFor, descriptionFieldFor, type ResolveRole } from "../../role-fields";
 import { settleWithin } from "../settle-within";
 import { PARENT_CHILD_REF_NAME, postNewWorkItem, relationOp, workItemApiUrl, type CreateCtx, type PatchOp } from "./create-work-item";
@@ -33,7 +34,6 @@ export interface CreateProposedReads {
 
 const TYPE_CHECK_TIMEOUT_MS = 1500;
 
-const ADO_DOWN = "Azure DevOps is not responding right now — try again in a moment";
 const ADO_THROTTLED = "Azure DevOps is limiting requests right now — nothing was created. Try again in a moment.";
 const MAYBE_CREATED = "The work item may have been created — check in Azure DevOps before you try again.";
 
@@ -54,7 +54,7 @@ function adoError(status: number): CreateRefusal {
   if (status === 404) return { ok: false, status: 400, error: "the type, the parent or the project was not found in Azure DevOps" };
   // Rejected before anything was created: 503 with our own text, so that the client does NOT say "may have been created".
   if (status === 429) return { ok: false, status: 503, error: ADO_THROTTLED };
-  return { ok: false, status: 502, error: ADO_DOWN };
+  return { ok: false, status: 502, error: ADO_NOT_RESPONDING };
 }
 
 const PATH_LABEL = { iteration: "The iteration", area: "The area" } as const;
@@ -133,7 +133,7 @@ export async function createProposedWorkItem(input: CreateProposal, reads: Creat
     } catch (e) {
       if (e instanceof AdoUnavailableError) return adoError(e.status);
       logError("create-proposed.ts: parent check", e);
-      return { ok: false, status: 502, error: ADO_DOWN };
+      return { ok: false, status: 502, error: ADO_NOT_RESPONDING };
     }
     if (!found) {
       return {

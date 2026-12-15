@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, test } from "vitest";
 import { suggestTestStepsLocally } from "./local-test-steps";
+import { ADO_NOT_RESPONDING } from "@boardmate/shared/src/ai/engine/ado-fetch";
 import type { KeyConnection } from "../ai-connection/connection";
 
 const ADO = "https://dev.azure.com/org";
@@ -82,7 +83,7 @@ describe("suggestTestStepsLocally", () => {
 
   test("Azure DevOps being down gets its own message", async () => {
     const s = fakeServices({ itemStatus: 500 });
-    expect((await failure(run(s))).message).toBe("Azure DevOps is not responding right now — try again in a moment");
+    expect((await failure(run(s))).message).toBe(ADO_NOT_RESPONDING);
   });
 
   test.each([

@@ -4,6 +4,7 @@ import type { FieldRoleMapping } from "@boardmate/shared/src/field-roles";
 import { collectAnswer } from "@boardmate/shared/src/ai/collect-answer";
 import { OpenRouterProvider } from "@boardmate/shared/src/ai/openai-compatible";
 import type { AdoCaller } from "@boardmate/shared/src/ai/engine/auth/caller";
+import { ADO_NOT_RESPONDING } from "@boardmate/shared/src/ai/engine/ado-fetch";
 import {
   checkCreateRequest,
   checkGenerateRequest,
@@ -119,7 +120,7 @@ export async function* localGenerateStream(
     fetchFn = b.fetchFn;
     prepared = await prepareBreakdown(body, b.reads);
   } catch {
-    if (!signal.aborted) yield failed("Azure DevOps is not responding right now — try again in a moment");
+    if (!signal.aborted) yield failed(ADO_NOT_RESPONDING);
     return;
   }
   if (!prepared.ok) {

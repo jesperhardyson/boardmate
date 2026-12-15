@@ -2,6 +2,7 @@ import { parseSteps } from "@boardmate/shared/src/test-steps";
 import { STEP_LIMITS, validateSuggestion } from "@boardmate/shared/src/test-steps-diff";
 import type { TestStepsResponse } from "@boardmate/shared/src/dto";
 import { collectAnswer } from "@boardmate/shared/src/ai/collect-answer";
+import { ADO_NOT_RESPONDING } from "@boardmate/shared/src/ai/engine/ado-fetch";
 import { OpenRouterProvider } from "@boardmate/shared/src/ai/openai-compatible";
 import { readTestCaseContext, type TestCaseRead } from "@boardmate/shared/src/ai/test-case-context";
 import { buildTestStepsMessages, parseTestStepsAnswer } from "@boardmate/shared/src/ai/test-steps-prompt";
@@ -46,7 +47,7 @@ export async function suggestTestStepsLocally(projectId: string, workItemId: num
       typeFieldRefs: (type) => typeFieldRefs(type, projectId, token, deps.adoBaseUrl, fetchFn),
     });
   } catch {
-    throw fail("Azure DevOps is not responding right now — try again in a moment");
+    throw fail(ADO_NOT_RESPONDING);
   }
   if (read.kind === "not-found") throw fail("work item not found");
   if (read.kind === "not-a-test-case") throw fail("Test steps are for test cases.", { code: "not-a-test-case" });

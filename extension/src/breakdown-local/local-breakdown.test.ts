@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import type { GenerateChildrenRequest, SseChunk } from "@boardmate/shared";
 import type { KeyConnection } from "../ai-connection/connection";
 import { adoUrlsFor } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
+import { ADO_NOT_RESPONDING } from "@boardmate/shared/src/ai/engine/ado-fetch";
 import { localChildTypePairs, localCreateChildren, localGenerateStream, type LocalBreakdownDeps } from "./local-breakdown";
 
 const AI = "https://openrouter.ai/api/v1";
@@ -150,7 +151,7 @@ describe("localGenerateStream", () => {
   test("unknown ADO addresses yield the not-responding error and call nothing", async () => {
     const s = services();
     const chunks = await generate(s, req, { getAdoUrls: async () => null });
-    expect(chunks).toEqual([{ type: "error", message: "Azure DevOps is not responding right now — try again in a moment" }]);
+    expect(chunks).toEqual([{ type: "error", message: ADO_NOT_RESPONDING }]);
     expect(s.calls).toHaveLength(0);
   });
 

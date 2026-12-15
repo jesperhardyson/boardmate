@@ -1,5 +1,6 @@
 import type { AdoCaller } from "@boardmate/shared/src/ai/engine/auth/caller";
 import type { AdoUrls } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
+import { ADO_NOT_RESPONDING } from "@boardmate/shared/src/ai/engine/ado-fetch";
 import { WorkItemSearchService } from "@boardmate/shared/src/ai/engine/chat/search/work-item-search";
 import type { ToolExecContext } from "@boardmate/shared/src/ai/engine/chat/tool-common";
 import { IdentitySearch } from "@boardmate/shared/src/ai/engine/workitem/identity-search";
@@ -26,7 +27,7 @@ export type GetAdoUrls = () => Promise<AdoUrls | null>;
 /** The page's addresses, or a throw before any call when they are unknown (the entry's "not responding" path). */
 export async function requireAdoUrls(getAdoUrls: GetAdoUrls): Promise<AdoUrls> {
   const urls = await getAdoUrls();
-  if (!urls) throw new Error("Azure DevOps is not responding right now — try again in a moment");
+  if (!urls) throw new Error(ADO_NOT_RESPONDING);
   return urls;
 }
 
