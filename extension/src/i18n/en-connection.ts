@@ -28,6 +28,7 @@ export const CONNECTION = {
   keyAgain: "Enter the key again for the new address.",
   invalid: "Enter a model and a key (your own server may not need one). An address must start with https://, or http:// for localhost, and hold no password.",
   saveFailed: "The key couldn't be saved. Check that you may change this setting, and try again.",
+  conflict: "Someone else changed the shared setting while you were editing. Reload the page to see it, then save again.",
   removeFailed: "The setting couldn't be removed. Try again.",
   readFailed: "The AI connection couldn't be read, so nothing can be changed right now. Reload the page to try again.",
   providers: { openai: "OpenAI", openrouter: "OpenRouter", "azure-openai": "Azure OpenAI", "openai-compatible": "OpenAI-compatible service", anthropic: "Anthropic" },

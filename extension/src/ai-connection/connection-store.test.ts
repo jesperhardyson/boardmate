@@ -36,7 +36,7 @@ test("the shared key lives in the organization's scope", async () => {
   }
 });
 
-test("a saved document replaces the old one whatever its version", async () => {
+test("without a version from a read, a shared save replaces the old one whatever its version", async () => {
   const p = port();
   await createConnectionStore(p).writeShared(personal);
   expect(vi.mocked(p.setDocument).mock.calls[0]![1]).toMatchObject({ id: "shared", __etag: -1, apiKey: "own-secret-key" });
@@ -68,4 +68,26 @@ test("clearing what isn't there is fine, other errors aren't", async () => {
   await expect(gone.clearPersonal()).resolves.toBeUndefined();
   const denied = createConnectionStore(port({ deleteDocument: async () => { throw Object.assign(new Error("denied"), { status: 403 }); } }));
   await expect(denied.clearShared()).rejects.toThrow("denied");
+});
+
+test("a shared save sends the version from the caller's read and gives the new one", async () => {
+  const p = port({ setDocument: vi.fn(async (_c, d) => ({ ...d, __etag: 5 })) });
+  expect(await createConnectionStore(p).writeShared(personal, 4)).toBe(5);
+  expect(vi.mocked(p.setDocument).mock.calls[0]![1]).toMatchObject({ id: "shared", __etag: 4 });
+  // A document that didn't exist at read time is created without a version.
+  await createConnectionStore(p).writeShared(personal, null);
+  expect(vi.mocked(p.setDocument).mock.calls[1]![1]).not.toHaveProperty("__etag");
+});
+
+test("a shared save after someone else's change is a conflict; other errors stay errors", async () => {
+  const { SharedConflict } = await import("./connection");
+  const refused = vi.fn(async () => {
+    throw { status: 400, message: "InvalidDocumentVersionException" };
+  });
+  const changed = createConnectionStore(port({ getDocument: vi.fn(async () => ({ __etag: 6 })), setDocument: refused }));
+  await expect(changed.writeShared(personal, 4)).rejects.toBeInstanceOf(SharedConflict);
+  const created = createConnectionStore(port({ getDocument: vi.fn(async () => ({ __etag: 1 })), setDocument: refused }));
+  await expect(created.writeShared(personal, null)).rejects.toBeInstanceOf(SharedConflict);
+  const same = createConnectionStore(port({ getDocument: vi.fn(async () => ({ __etag: 4 })), setDocument: refused }));
+  await expect(same.writeShared(personal, 4)).rejects.toMatchObject({ status: 400 });
 });

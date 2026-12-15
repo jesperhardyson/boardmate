@@ -1,5 +1,5 @@
 import { extensionDataManager, isDocumentMissing } from "../host";
-import { keyHash, type ConfirmedSetting, type ConnectionStore, type KeyConnection } from "./connection";
+import { keyHash, SharedConflict, versionOf, type ConfirmedSetting, type ConnectionStore, type KeyConnection } from "./connection";
 
 // Extension Data. The default scope is shared by everyone using the extension, who can both read and write it (measured
 // live 2026-11-06). The User scope belongs to one user.
@@ -22,7 +22,7 @@ export function createConnectionStore(port: DataPort): ConnectionStore {
       throw e;
     }
   };
-  // __etag -1: the last save wins.
+  // __etag -1: the last save wins (the user's own documents: only that user writes them).
   const write = async (id: string, value: object, options?: { scopeType: string }): Promise<void> => {
     await port.setDocument(COLLECTION, { ...value, id, __etag: -1 }, options);
   };
@@ -39,7 +39,18 @@ export function createConnectionStore(port: DataPort): ConnectionStore {
     writePersonal: (value) => write("personal", value, USER),
     clearPersonal: () => clear("personal", USER),
     readShared: () => read("shared"),
-    writeShared: (value) => write("shared", value),
+    writeShared: async (value, expected) => {
+      try {
+        const saved = await port.setDocument(COLLECTION, { ...value, id: "shared", ...(expected === undefined ? { __etag: -1 } : expected !== null ? { __etag: expected } : {}) });
+        // The saved document normally carries its new version; if not, it's read back (the next save needs it).
+        return versionOf(saved) ?? versionOf(await read("shared"));
+      } catch (e) {
+        // Changed, created or removed by someone else since the caller's read: a conflict, not an unknown error.
+        const now = expected === undefined ? undefined : await read("shared").then(versionOf, () => undefined);
+        if (now !== undefined && now !== expected) throw new SharedConflict();
+        throw e;
+      }
+    },
     clearShared: () => clear("shared"),
     readConfirmed: async () => {
       const raw = await read("confirmed", USER);
