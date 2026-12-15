@@ -37,13 +37,13 @@ export function ChatErrorNotice({ error, onRetry, onNewConversation }: ChatError
   if (error.code === "ai-too-long") {
     action = (
       <button type="button" className="btn-ghost" onClick={onNewConversation}>
-        Start a new conversation
+        {t("chat.errorNewConversation")}
       </button>
     );
   } else if (onRetry && !NO_RETRY.has(error.code ?? "")) {
     action = (
       <button type="button" className="btn-ghost" onClick={onRetry} disabled={wait > 0}>
-        {wait > 0 ? `Try again (${wait} s)` : "Try again"}
+        {wait > 0 ? fill(t("chat.errorRetryIn"), { n: wait }) : t("chat.errorRetry")}
       </button>
     );
   }

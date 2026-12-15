@@ -1,4 +1,5 @@
 import type { SaveState } from "./use-save-action";
+import { fill, t } from "../i18n/en-ui";
 
 export interface SaveBarProps {
   state: SaveState;
@@ -9,13 +10,12 @@ export function SaveBar({ state, onSave }: SaveBarProps) {
   return (
     <div className="dt-savebar">
       <button className="dt-btn-primary" onClick={onSave} disabled={state.status === "saving"}>
-        Save
+        {t("ui.save")}
       </button>
       <span className="dt-savestatus" role="status" aria-live="polite">
-        {state.status === "saving" && "Saving…"}
-        {state.status === "saved" && "Saved ✓"}
-        {state.status === "error" && `Couldn't save: ${state.error ?? "unknown error"}`}
-
+        {state.status === "saving" && t("ui.saving")}
+        {state.status === "saved" && t("ui.saved")}
+        {state.status === "error" && fill(t("ui.saveFailed"), { error: state.error ?? t("ui.unknownError") })}
       </span>
     </div>
   );
