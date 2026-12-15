@@ -34,7 +34,9 @@ Collection `settings` (default scope, `extension/src/host.ts`):
 - `fieldroles:<projectId>`: the field mapping.
 - `context:<projectId>`: the project context text written in the project settings and added to prompts.
 - `insights:<projectId>:<workItemId>`: the latest Insights report for a work item (check results and short AI-written
-  texts about the work item), shared so the same revision shows the same result. Read back as untrusted.
+  texts about the work item, which can include decisions and open questions taken from comments), shared so the same
+  revision shows the same result. Read back as untrusted. Stored for the whole organization and readable by every user of
+  the extension, including people without access to that project (accepted limit, see the threat model).
 
 Collections `prompt-templates-org` and `prompt-templates-project` (default scope,
 `extension/src/prompts/template-store.ts`): the organization's and the projects' prompt templates, as `tmpl:<id>` and

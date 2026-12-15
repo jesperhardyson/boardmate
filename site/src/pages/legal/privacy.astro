@@ -4,14 +4,13 @@ import { LEGAL } from "../../config";
 ---
 
 <Legal
-  updated="2026-12-15"
   title="Privacy Policy"
   description="How Boardmate for Azure DevOps handles personal data: the extension sends nothing to us, and what this website and our support collect."
   intro="Boardmate runs entirely in your browser inside Azure DevOps. We run no server for it, and nothing you do in the extension reaches us."
 >
   <h2 id="summary">Summary</h2>
   <ul>
-    <li>The extension has <strong>no Boardmate server, no telemetry and no analytics</strong>. We do not receive or store your work items, wiki pages, code, chats, settings or AI keys.</li>
+    <li>The extension has <strong>no Boardmate server, no telemetry and no analytics</strong>. We do not receive or store your work items, wiki pages, code, chats, settings or AI keys. (Insights reports are stored in your own Azure DevOps organization, not with us; see section 2.)</li>
     <li>Content goes from your browser to <strong>Azure DevOps</strong> and to the <strong>AI provider</strong> your organization or you chose, under your organization's own agreements with them.</li>
     <li>Settings and AI keys are stored in your own Azure DevOps organization. Chats stay in your browser.</li>
     <li>This website is hosted on GitHub Pages. It sets no cookies and has no analytics.</li>
@@ -63,6 +62,12 @@ import { LEGAL } from "../../config";
       <strong>Settings and AI keys</strong> are stored in Azure DevOps Extension Data in your own organization. A personal
       key is visible only to you. A shared key, saved by an administrator, can be read by everyone who uses the extension
       in the organization.
+    </li>
+    <li>
+      <strong>Insights reports</strong> are stored in Azure DevOps Extension Data in your own organization: the latest
+      report for each analyzed work item, with check results and short texts written from the work item and its
+      comments (for example decisions, open questions and check details). They are readable by everyone who uses the
+      extension in the organization, including people without access to that project. They are not sent to us.
     </li>
     <li>
       <strong>Chats</strong> are kept in your browser's session storage and disappear when you close the tab. Test
