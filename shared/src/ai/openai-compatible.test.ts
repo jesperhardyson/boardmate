@@ -65,10 +65,10 @@ describe("OpenRouterProvider.stream: SSE parsing", () => {
   });
 
   test("a multibyte character split across chunks is decoded whole", async () => {
-    const bytes = enc.encode(text("blåbär €"));
-    const cut = bytes.indexOf(0xc3) + 1; // inside "å"
+    const bytes = enc.encode(text("café 10 €"));
+    const cut = bytes.indexOf(0xe2) + 1; // inside the three-byte "€"
     const { fetchFn } = streamingFetch([bytes.slice(0, cut), bytes.slice(cut)]);
-    expect(textOf(await collect(fetchFn))).toBe("blåbär €");
+    expect(textOf(await collect(fetchFn))).toBe("café 10 €");
   });
 
   test("CRLF line endings are accepted", async () => {
