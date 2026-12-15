@@ -465,7 +465,7 @@ test("structured data: the product is free, with one offer at price 0", () => {
   const app = jsonLd(read("index.html"), "index.html").find((d) => d["@type"] === "SoftwareApplication");
   assert.equal(app.name, "Boardmate for Azure DevOps");
   assert.equal(app.applicationCategory, "BusinessApplication");
-  assert.equal(app.operatingSystem, "Web, Azure DevOps Services");
+  assert.equal(app.operatingSystem, "Web, Azure DevOps Services, Azure DevOps Server 2022+");
   assert.equal(app.url, "https://boardmate.hardyson.se/");
   assert.equal(app.publisher.name, "Hardyson");
   assert.equal(app.publisher.url, "https://hardyson.se");
