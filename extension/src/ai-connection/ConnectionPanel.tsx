@@ -8,7 +8,8 @@ import "./connection.css";
 // It stays in the field when a save fails and is cleared when it succeeds. A saved key is never shown again.
 
 type Mode = "personal" | "shared";
-type Saved = { provider: AiProviderKind; model: string } | null;
+/** What the panel knows about a saved setting: never the key, only whether one is saved. */
+type Saved = { provider: AiProviderKind; model: string; hasKey: boolean } | null;
 
 const PROVIDERS: Record<Mode, AiProviderKind[]> = {
   personal: ["openrouter", "openai", "azure-openai", "openai-compatible"],
@@ -33,7 +34,8 @@ export function ConnectionPanel({ store, modes = ["personal", "shared"] }: Conne
           modes.includes("personal") ? store.readPersonal() : null,
           modes.includes("shared") ? store.readShared() : null,
         ]);
-        const brief = (c: { provider: AiProviderKind; model: string } | null): Saved => (c ? { provider: c.provider, model: c.model } : null);
+        const brief = (c: { provider: AiProviderKind; model: string; apiKey: string } | null): Saved =>
+          c ? { provider: c.provider, model: c.model, hasKey: c.apiKey !== "" } : null;
         const next = { personal: brief(parsePersonalConnection(personal)), shared: brief(parseSharedConnection(shared)) };
         if (!live) return;
         setSaved(next);
@@ -104,7 +106,7 @@ function ModeForm({ mode, store, saved, onSaved }: { mode: Mode; store: Connecti
       if (!parsed) return setMessage({ role: "alert", text: T.invalid });
       await (mode === "shared" ? store.writeShared(value) : store.writePersonal(value));
       if (keyRef.current) keyRef.current.value = "";
-      onSaved({ provider, model });
+      onSaved({ provider, model, hasKey: value.apiKey !== "" });
       setMessage({ role: "status", text: T.didSave });
     } catch {
       setMessage({ role: "alert", text: T.saveFailed });
@@ -114,12 +116,13 @@ function ModeForm({ mode, store, saved, onSaved }: { mode: Mode; store: Connecti
   }
 
   async function remove() {
+    const hadKey = saved?.hasKey ?? false;
     setBusy(true);
     setMessage(null);
     try {
       await (mode === "shared" ? store.clearShared() : store.clearPersonal());
       onSaved(null);
-      setMessage({ role: "status", text: T.didRemove });
+      setMessage({ role: "status", text: hadKey ? T.didRemove : T.didRemoveSetting });
     } catch {
       setMessage({ role: "alert", text: T.removeFailed });
     } finally {
@@ -149,11 +152,15 @@ function ModeForm({ mode, store, saved, onSaved }: { mode: Mode; store: Connecti
       <div className="dt-field">
         <label htmlFor="aic-key">{keyOptional(provider) ? T.apiKeyOptional : T.apiKey}</label>
         <input id="aic-key" ref={keyRef} type="password" autoComplete="off" spellCheck={false} />
-        {saved && <span className="dt-hint">{T.saved}</span>}
+        {saved?.hasKey && <span className="dt-hint">{T.saved}</span>}
       </div>
       <div className="aic-actions">
         <button type="button" className="btn-primary" disabled={busy} onClick={() => void save()}>{T.save}</button>
-        {saved && <button type="button" className="btn-ghost" disabled={busy} onClick={() => void remove()}>{T.remove}</button>}
+        {saved && (
+          <button type="button" className="btn-ghost" disabled={busy} onClick={() => void remove()}>
+            {saved.hasKey ? T.remove : T.removeSetting}
+          </button>
+        )}
       </div>
       {mode === "shared" && <p className="ps-muted">{T.note}</p>}
       {message && <p className={message.role === "alert" ? "chat-error" : "ps-muted"} role={message.role}>{message.text}</p>}

@@ -29,7 +29,42 @@ test("each mode says who can read the key", async () => {
 test("the shared mode shows the risk before anything is saved", async () => {
   render(<ConnectionPanel store={fakeStore()} />);
   await chooseShared();
-  expect(screen.getByRole("note").textContent).toMatch(/can read this key with their browser's developer tools/);
+  expect(screen.getByRole("note").textContent).toMatch(/can read this setting, and any key, with their browser's developer tools/);
+});
+
+test("the shared mode's copy doesn't assume a key, since the organization's own server may need none", async () => {
+  render(<ConnectionPanel store={fakeStore()} />);
+  await chooseShared();
+  expect(screen.getByText(/One setting for everyone/)).toBeTruthy();
+  expect(screen.queryByText(/One key for everyone/)).toBeNull();
+  expect(screen.getByRole("note").textContent).toMatch(/If you use a key, make one only for Boardmate/);
+});
+
+test("a saved setting without a key shows no key hint and no Remove key, but can be removed", async () => {
+  const store = fakeStore({
+    readShared: vi.fn(async () => ({ provider: "openai-compatible", model: "qwen", apiKey: "", baseUrl: "https://llm.contoso.local/v1" })),
+  });
+  render(<ConnectionPanel store={store} />);
+  await screen.findByRole("button", { name: "Remove setting" });
+  expect(screen.queryByText(/A key is saved/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Remove key" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Remove setting" }));
+  await waitFor(() => expect(store.clearShared).toHaveBeenCalledOnce());
+  expect((await screen.findByRole("status")).textContent).toBe("The setting is removed.");
+});
+
+test("saving a setting without a key doesn't claim a key is saved", async () => {
+  const store = fakeStore();
+  render(<ConnectionPanel store={store} />);
+  await chooseShared();
+  fireEvent.change(screen.getByLabelText(/Provider/), { target: { value: "openai-compatible" } });
+  fill(/Address/, "https://llm.contoso.local/v1");
+  fill(/Model/, "qwen");
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await screen.findByRole("status");
+  expect(screen.queryByText(/A key is saved/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Remove key" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Remove setting" })).toBeTruthy();
 });
 
 test("saving a shared key sends the fields, clears the input and keeps the key out of the page", async () => {
