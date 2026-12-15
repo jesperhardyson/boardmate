@@ -17,7 +17,8 @@ export interface SettingsState {
   enabled: boolean;
   /** null = couldn't be read; the section shows the error and is never saved (a Save would overwrite). */
   insights: InsightsSettings | null;
-  generator: GeneratorSettings;
+  /** null = couldn't be read (or no saved pairs and the discovery failed); never saved. */
+  generator: GeneratorSettings | null;
   caps: DocCapabilities;
   code: CodeSettings | null;
   roles: FieldRoleMapping | null;
@@ -60,8 +61,9 @@ export function sectionChanges<K extends Section>(section: K, saved: SettingsSta
       return diff(a.enabled, b.enabled) + setDiff(a.checks, b.checks) + listOrAll(a.types, b.types);
     }
     case "generator": {
-      const a = saved as GeneratorSettings;
-      const b = draft as GeneratorSettings;
+      const a = saved as GeneratorSettings | null;
+      const b = draft as GeneratorSettings | null;
+      if (!a || !b) return 0;
       return setDiff(a.pairs.map(pairKey), b.pairs.map(pairKey)) + diff(a.maxSuggestions, b.maxSuggestions) + diff(a.inheritPaths, b.inheritPaths);
     }
     case "caps": {
@@ -73,8 +75,13 @@ export function sectionChanges<K extends Section>(section: K, saved: SettingsSta
       const a = saved as CodeSettings | null;
       const b = draft as CodeSettings | null;
       if (!a || !b) return 0;
+      // The diff choice only counts with pull requests on (what is written: see codeToSave).
       return (
-        diff(a.enabled, b.enabled) + diff(a.pullRequests, b.pullRequests) + diff(a.files, b.files) + diff(a.diff, b.diff) + listOrAll(a.repos, b.repos)
+        diff(a.enabled, b.enabled) +
+        diff(a.pullRequests, b.pullRequests) +
+        diff(a.files, b.files) +
+        diff(a.pullRequests && a.diff, b.pullRequests && b.diff) +
+        listOrAll(a.repos, b.repos)
       );
     }
     case "roles": {
@@ -110,6 +117,11 @@ export function totalChanges(saved: SettingsState, draft: SettingsState): number
   return SECTIONS.reduce((n, s) => n + sectionChanges(s, saved[s], draft[s]), 0);
 }
 
+/** The code section as it is written: the diff is only on with pull requests on. */
+export function codeToSave(v: CodeSettings): CodeSettings {
+  return { ...v, diff: v.pullRequests && v.diff };
+}
+
 export type Persisters = { [K in Section]: (value: NonNullable<SettingsState[K]>) => Promise<void> };
 
 export interface SaveOutcome {
@@ -125,13 +137,14 @@ export interface SaveOutcome {
 export async function saveChanged(saved: SettingsState, draft: SettingsState, persist: Persisters): Promise<SaveOutcome> {
   const sections = changedSections(saved, draft).filter((s) => draft[s] !== null);
   const results = await Promise.allSettled(
-    sections.map((s) => (persist[s] as (v: unknown) => Promise<void>)(draft[s])),
+    sections.map((s) => (persist[s] as (v: unknown) => Promise<void>)(s === "code" ? codeToSave(draft.code!) : draft[s])),
   );
   const next = { ...saved } as Record<Section, unknown>;
   const failed: SaveOutcome["failed"] = [];
   results.forEach((r, i) => {
     const s = sections[i]!;
-    if (r.status === "fulfilled") next[s] = draft[s];
+    // The saved state records what was written (the code section is normalized), so it matches the next read.
+    if (r.status === "fulfilled") next[s] = s === "code" ? codeToSave(draft.code!) : draft[s];
     else failed.push({ section: s, error: r.reason instanceof Error ? r.reason.message : String(r.reason) });
   });
   return { saved: next as unknown as SettingsState, failed };

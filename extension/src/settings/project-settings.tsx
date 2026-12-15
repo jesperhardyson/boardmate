@@ -216,8 +216,10 @@ export function ProjectSettings(props: ProjectSettingsProps) {
           <p className="chat-error" role="alert">{t("sum.loadFailed")}</p>
         );
       case "generator":
-        return (
+        return draft.generator ? (
           <GeneratorPanel value={draft.generator} onChange={(v) => update("generator", v)} discovered={props.discoveredTypePairs} colors={colors} backlog={props.backlog} />
+        ) : (
+          <p className="chat-error" role="alert">{t("sum.loadFailed")}</p>
         );
       case "sources":
         return (
