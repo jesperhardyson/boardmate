@@ -11,6 +11,7 @@ import {
   getDataStore,
   getToken,
   adoOrgBaseUrl,
+  adoOrgBaseUrlAtMount,
   getProjectSettingsUrl,
   getHostQueryParam,
   workItemUrl as buildWorkItemUrl,
@@ -55,7 +56,7 @@ function Loader() {
           // A read error → null: the chat works as before (never locked out).
           loadSettings(ds, projectId).catch(() => null),
           loadProjectContext(ds, projectId),
-          adoOrgBaseUrl(),
+          adoOrgBaseUrlAtMount(),
           // The chat's storage (lazy module) loads before the chat shows: the restore never flickers.
           // If it can't load, the chat still works, just without saved state.
           import("../chat/chat-persistence").then(

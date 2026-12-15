@@ -32,6 +32,7 @@ function mockHost(getValue: (key: string) => Promise<unknown>) {
     pageAdoUrls: async () => null,
     getDataStore: async () => ({ getValue, setValue: async () => {} }),
     adoOrgBaseUrl: async () => "https://dev.azure.com/o",
+    adoOrgBaseUrlAtMount: async () => "https://dev.azure.com/o",
     getProjectSettingsUrl: (o: string | undefined) => (o ? `${o}/p1/_settings/x.settings-hub` : ""),
     getHostQueryParam: async () => undefined,
     workItemUrl: () => "",
