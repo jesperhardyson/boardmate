@@ -199,16 +199,20 @@ export function RunView({ template, run, writer, readCurrent, orgUrl, openResult
 
   async function approveField(refName: string): Promise<void> {
     const f = multiFields.find((x) => x.refName === refName);
-    if (!f || f.proposal === null || !f.proposal.trim() || written.has(refName)) return;
-    setError(null);
-    try {
-      // The value is already converted for the field (fieldValueFor) — written as shown.
-      await writeSection(refName, f.proposal);
-    } catch (e) {
-      setError(errorText(e));
-      return;
-    }
-    setWritten((w) => new Set([...w, refName]));
+    const value = f?.proposal;
+    if (!value?.trim() || written.has(refName)) return;
+    await exclusive(async () => {
+      setError(null);
+      try {
+        // The value is already converted for the field (fieldValueFor) — written as shown.
+        await writeSection(refName, value);
+      } catch (e) {
+        setError(errorText(e));
+        return null;
+      }
+      setWritten((w) => new Set([...w, refName]));
+      return null;
+    });
   }
 
   /** Text only: copy the response as shown; the view stays. */
@@ -224,8 +228,30 @@ export function RunView({ template, run, writer, readCurrent, orgUrl, openResult
     });
   }
 
+  /**
+   * One write at a time (Use in field, Undo, one field of several). A second call while one is in flight (a double
+   * click, or the result dialog) gets the same result instead of writing again: a second Use in field would read the
+   * value the first one wrote as the value "from before", and Undo would then write the suggestion back.
+   */
+  const inflight = useRef<Promise<string | null> | null>(null);
+  const [busy, setBusy] = useState(false);
+  function exclusive(fn: () => Promise<string | null>): Promise<string | null> {
+    if (inflight.current) return inflight.current;
+    setBusy(true);
+    const p = fn().finally(() => {
+      inflight.current = null;
+      setBusy(false);
+    });
+    inflight.current = p;
+    return p;
+  }
+
   /** Use in field. Returns the error (also shown in the view), or null when the value was written. */
-  async function approve(): Promise<string | null> {
+  function approve(): Promise<string | null> {
+    return exclusive(approveNow);
+  }
+
+  async function approveNow(): Promise<string | null> {
     // A template that only shows text never writes (Copy goes via copy()).
     if (template.textOnly || !template.refName || applied) return null;
     abortRun();
@@ -258,7 +284,11 @@ export function RunView({ template, run, writer, readCurrent, orgUrl, openResult
   }
 
   /** Undo after Use in field: the fields get their values from before back; the suggestion shows again. */
-  async function undo(): Promise<string | null> {
+  function undo(): Promise<string | null> {
+    return exclusive(undoNow);
+  }
+
+  async function undoNow(): Promise<string | null> {
     setError(null);
     try {
       for (const { refName, value } of [...undoRef.current].reverse()) await writer.setFieldValue(refName, value);
@@ -327,6 +357,7 @@ export function RunView({ template, run, writer, readCurrent, orgUrl, openResult
         notice={notice}
         error={error}
         applied={applied}
+        busy={busy}
         onApprove={() => (template.textOnly ? copy() : void approve())}
         onCancel={cancel}
         onRerun={() => void start()}

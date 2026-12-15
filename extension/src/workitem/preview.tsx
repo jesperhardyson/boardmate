@@ -45,6 +45,8 @@ export interface PreviewProps {
   onUndo?: () => void;
   /** Done after Use in field: back to the templates. */
   onDone?: () => void;
+  /** A write (Use in field or Undo) is in flight: Use, Undo and Run again are disabled until it's done. */
+  busy?: boolean;
 }
 
 const imageLabel = (n: number): string => fill(t("run.image"), { n });
@@ -179,6 +181,7 @@ export function Preview({
   applied = false,
   onUndo,
   onDone,
+  busy = false,
 }: PreviewProps) {
   const backRef = useRef<HTMLButtonElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
@@ -265,7 +268,7 @@ export function Preview({
                   {t("run.done")}
                 </button>
                 {onUndo && (
-                  <button type="button" className="btn-ghost" onClick={onUndo}>
+                  <button type="button" className="btn-ghost" onClick={onUndo} disabled={busy}>
                     {t("run.undo")}
                   </button>
                 )}
@@ -274,11 +277,11 @@ export function Preview({
           ) : (
             <div className="btn-row run-actions" ref={actionsRef}>
               {notice ? null : (
-                <button type="button" className="btn-primary" onClick={onApprove} disabled={approveDisabled}>
+                <button type="button" className="btn-primary" onClick={onApprove} disabled={approveDisabled || busy}>
                   {approveLabel ?? t("run.apply")}
                 </button>
               )}
-              <button type="button" className="btn-ghost" onClick={onRerun}>
+              <button type="button" className="btn-ghost" onClick={onRerun} disabled={busy}>
                 <span aria-hidden="true">↻ </span>
                 {t("run.again")}
               </button>

@@ -810,6 +810,42 @@ test("Undo writes the field's value from before Use in field back, and the sugge
   expect(screen.queryByText(/save the work item/)).toBeNull();
 });
 
+test("a double click on Use in field writes once, and Undo still restores the value from before", async () => {
+  // The form's field: what Use in field writes is what the next read returns.
+  let value = "<p>Old</p>";
+  let release: () => void = () => {};
+  const setFieldValue = vi.fn(async (_ref: string, v: unknown) => {
+    await new Promise<void>((r) => (release = r));
+    value = String(v);
+  });
+  render(
+    <FieldActions
+      templates={[tmpl({ refName: "System.Description", title: "Write description" })]}
+      run={streamText("Hello")}
+      readCurrent={async () => value}
+      writer={{ setFieldValue }}
+    />,
+  );
+  fireEvent.click(screen.getByLabelText("Run Write description"));
+  const use = await screen.findByRole("button", { name: "Use in field" });
+  fireEvent.click(use);
+  await waitFor(() => expect(setFieldValue).toHaveBeenCalledTimes(1));
+  // While the write is in flight: Use and Run again are disabled, and a second click writes nothing.
+  expect((use as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: /Run again/ }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(use);
+  release();
+  const undo = await screen.findByRole("button", { name: "Undo" });
+  expect(setFieldValue).toHaveBeenCalledTimes(1);
+  fireEvent.click(undo);
+  fireEvent.click(undo); // a double click on Undo writes once too
+  await waitFor(() => expect(setFieldValue).toHaveBeenCalledTimes(2));
+  release();
+  await screen.findByRole("button", { name: "Use in field" });
+  expect(setFieldValue).toHaveBeenCalledTimes(2);
+  expect(setFieldValue).toHaveBeenLastCalledWith("System.Description", "<p>Old</p>");
+});
+
 test("a refused Undo says so and keeps Undo and Done", async () => {
   const setFieldValue = vi.fn(async () => {});
   render(
