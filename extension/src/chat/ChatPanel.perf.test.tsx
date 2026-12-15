@@ -1,6 +1,6 @@
 import { test, expect, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/preact";
-import type { ChatTurn, SseChunk } from "@boardmate/shared";
+import type { SseChunk } from "@boardmate/shared";
 import { ChatPanel } from "./ChatPanel";
 import { chatStore } from "./chat-persistence";
 import { t } from "../i18n/en-chat-lazy";

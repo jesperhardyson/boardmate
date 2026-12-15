@@ -174,8 +174,8 @@ test("a test case card offers Test steps (the dialog) instead of breaking down; 
 });
 
 test("the state dot only uses a validated hex color, and only the state's own entry", () => {
-  const appearance = (states: Record<string, string>) => ({ name: "User Story", color: "009CCC", states });
-  const dot = (c: HTMLElement) => c.querySelector<HTMLElement>(".item-state-dot");
+  const appearance = (states: Record<string, string>) => ({ name: "User Story", color: "009CCC", iconDataUri: null, states });
+  const dot = (c: Element) => c.querySelector<HTMLElement>(".item-state-dot");
   let c = renderCard({ appearance: appearance({ Active: "#00ff00" }) }).container;
   expect(dot(c)?.style.background).toBeTruthy();
   cleanup();
