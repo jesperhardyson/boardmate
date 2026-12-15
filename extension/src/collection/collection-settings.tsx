@@ -13,6 +13,7 @@ import type { OrgTemplateOps, OrgTemplatesPanelProps, TemplateWriteOps } from ".
 import { ProjectPicker } from "./ProjectPicker";
 import type { ProjectOverviewProps } from "./ProjectOverview";
 import type { ConnectionPanelProps } from "../ai-connection/ConnectionPanel";
+import { hostOf } from "../ai-connection/connection";
 import type { SetupChecklistProps } from "./SetupChecklist";
 import { setupSteps, type SetupInput } from "./setup-checklist";
 import { activeFor, hiddenCounts, scopeChanges, shortSummary, type OrgMode, type OrgScope, type Overview } from "./org-overview";
@@ -72,9 +73,10 @@ export interface CollectionSettingsProps {
   loadAiSetup: () => Promise<AiSetup>;
 }
 
-/** The shared connection (provider and model; never the key) and whether this user has a personal key. */
+/** The shared connection (provider, model, address and whether it has a key; never the key) and whether this user has
+ * a personal key. */
 export interface AiSetup {
-  shared: { provider: AiProviderKind; model: string } | null;
+  shared: { provider: AiProviderKind; model: string; hasKey: boolean; baseUrl: string } | null;
   personal: boolean;
 }
 
@@ -106,6 +108,11 @@ const ICONS: Record<OrgPanelId, ReactNode> = {
     </>
   ),
 };
+
+/** Where shared content goes: the provider, or for the organization's own server its host. */
+function aiTarget(shared: NonNullable<AiSetup["shared"]>): string {
+  return shared.provider === "openai-compatible" ? hostOf(shared.baseUrl) : t(`sum.aiKind.${shared.provider}`);
+}
 
 type Loaded<T> = { state: "loading" } | { state: "ok"; value: T } | { state: "failed"; error: string };
 
@@ -255,7 +262,7 @@ export function CollectionSettings(props: CollectionSettingsProps) {
   const aiSummary: Summary =
     ai.state === "ok"
       ? ai.value.shared
-        ? ok(fill(t("sum.aiShared"), { provider: t(`sum.aiKind.${ai.value.shared.provider}`), model: ai.value.shared.model }), t("pill.aiOn"))
+        ? ok(fill(t(ai.value.shared.hasKey ? "sum.aiShared" : "sum.aiSharedNoKey"), { provider: aiTarget(ai.value.shared), model: ai.value.shared.model }), t("pill.aiOn"))
         : ai.value.personal
           ? neutral(t("sum.aiPersonal"), t("pill.aiOwn"))
           : attention(t("sum.aiNone"))

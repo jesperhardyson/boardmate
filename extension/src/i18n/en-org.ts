@@ -33,6 +33,8 @@ export const enOrg = {
   "scope.list": "Projects",
 
   "sum.aiShared": "Shared key · {provider} · {model}",
+  /** A shared setting without a key: the organization's own server may need none. */
+  "sum.aiSharedNoKey": "Shared setting · {provider} · {model}",
   "sum.aiPersonal": "No shared key · you use your own; others add theirs",
   "sum.aiNone": "Not set up · share a key, or each person adds their own",
   "sum.aiLoading": "Loading AI connection …",

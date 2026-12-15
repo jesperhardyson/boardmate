@@ -36,7 +36,7 @@ const connectionStore = hostConnectionStore();
 const loadAiSetup: CollectionSettingsProps["loadAiSetup"] = async () => {
   const [shared, personal] = await Promise.all([connectionStore.readShared(), connectionStore.readPersonal()]);
   const s = parseSharedConnection(shared);
-  return { shared: s ? { provider: s.provider, model: s.model } : null, personal: parsePersonalConnection(personal) !== null };
+  return { shared: s ? { provider: s.provider, model: s.model, hasKey: s.apiKey !== "", baseUrl: s.baseUrl } : null, personal: parsePersonalConnection(personal) !== null };
 };
 
 function App() {
