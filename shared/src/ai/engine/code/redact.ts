@@ -40,7 +40,7 @@ function maskKeyBlocks(text: string): string {
 // The [:=] suffix right after keeps false matches down (tokenizer, path). No nested quantifiers.
 const KEY_VALUE = /(?:password|passwd|pwd|secret|token|apikey|api_key|client_secret|connectionstring|accountkey|pat)["']?(?:[ \t]+value)?[ \t]*[:=][ \t]*/gi;
 
-/** The value after "key=": inside quotes up to the next matching quote, otherwise up to end of line, ";" or a quote. */
+/** The value after "key=": inside quotes up to the next matching unescaped quote, otherwise up to end of line, ";" or a quote. */
 function maskValues(text: string): string {
   let out = "";
   let i = 0;
@@ -52,9 +52,10 @@ function maskValues(text: string): string {
     const q = text[start];
     if (q === '"' || q === "'") {
       start += 1;
-      const close = text.indexOf(q, start);
-      const nl = text.indexOf("\n", start);
-      end = close < 0 || (nl >= 0 && nl < close) ? (nl < 0 ? text.length : nl) : close;
+      // Up to the closing quote, skipping backslash-escaped ones ("abc\"def"); without one, to the end of the line.
+      end = start;
+      while (end < text.length && text[end] !== q && text[end] !== "\n") end += text[end] === "\\" && text[end + 1] !== "\n" ? 2 : 1;
+      end = Math.min(end, text.length);
     } else {
       end = start;
       while (end < text.length && !"\n\r;\"'".includes(text[end])) end++;
