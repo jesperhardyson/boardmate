@@ -1,7 +1,7 @@
 # Developer runbook
 
 How to run, test, build and publish Boardmate. There is no server to operate: the product is the extension, which
-runs in the user's browser inside Azure DevOps Services, plus the static product site.
+runs in the user's browser inside Azure DevOps (Services or Server 2022 and newer), plus the static product site.
 
 ## Running locally
 

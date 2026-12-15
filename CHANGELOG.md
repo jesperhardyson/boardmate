@@ -23,8 +23,9 @@ choose.
 ### Added
 
 - **Azure DevOps Server 2022 and newer**: Boardmate installs on Server as well as Services. On Server it talks only to
-  your collection's own address. Code and wiki search need the Search extension, and sprint and flow questions need
-  Analytics; when one is missing the chat says the tool isn't available.
+  your collection's own address. Wiki and work item search fall back to simpler searches when the Search extension
+  is missing; code search needs it, and sprint and flow questions need Analytics. When one is missing the chat says
+  the tool isn't available.
 - **Your own AI server**: an organization administrator can share the address of an OpenAI-compatible server with
   everyone. The address must be https (http only to localhost), the key is optional, and the server must allow
   Boardmate's origin through CORS (the docs say which; for Ollama, set `OLLAMA_ORIGINS`). Everyone sees the full

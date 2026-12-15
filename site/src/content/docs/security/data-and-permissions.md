@@ -61,7 +61,7 @@ Repo documentation and code are off by default. A project admin turns them on pe
 ## Removing your data
 
 Boardmate holds no copy of your data, so there is nothing to request from Hardyson. To remove a key, use **Remove key**
-in the AI connection and revoke the key at your provider. Settings and templates are removed in the settings pages.
+(**Remove setting** when no key is saved) in the AI connection, which removes the whole saved setting, and revoke the key at your provider. Settings and templates are removed in the settings pages.
 
 ## Legal
 

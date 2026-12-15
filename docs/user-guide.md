@@ -201,7 +201,7 @@ acceptance criteria, repro steps, priority and size for each type. Click a cell 
 choose a different field or **None**; **Reset** brings back the suggestions for the type.
 
 ## Organization settings
-The organization's administrators find Boardmate under Organization settings.
+The organization's administrators find Boardmate under Organization settings (Collection settings on Server).
 The page looks like the project's:
 - A **setup checklist** at the top shows the two steps until they're done: choose how people reach AI, and choose which
   projects use Boardmate.
@@ -230,19 +230,21 @@ An administrator chooses between two ways in Organization settings → Boardmate
   stored in Azure DevOps under that person's account and only they can read it. Nothing to set up for the
   organization. Providers: OpenRouter, OpenAI, Azure OpenAI or an OpenAI-compatible service.
 - **Shared key:** one key for everyone, saved once by the administrator. Providers: OpenRouter or OpenAI, at their fixed
-  addresses, or an OpenAI-compatible server of your own (https address; the key is optional). **Everyone who can use Boardmate here can read this key** with the browser's developer tools, and can
+  addresses, or an OpenAI-compatible server of your own (https address, or http to localhost; the key is optional, and
+  the server must allow Boardmate's origin through CORS). **Everyone who can use Boardmate here can read this key** with the browser's developer tools, and can
   replace it. Use a key made only for Boardmate, and set a spending limit at the provider.
 
 For either, choose the **provider**, enter the **model** (the recommended model is filled in, for example
 `openai/gpt-4.1-mini` for OpenRouter and `gpt-4.1-mini` for OpenAI) and the **API key**, and select **Save**. For Azure
 OpenAI and OpenAI-compatible services you also enter the **address** (https, for example
 `https://<resource>.openai.azure.com/openai/v1` for Azure OpenAI, where the model is your deployment name). The key
-field is cleared after saving, and a saved key is never shown again; leave it blank to keep the saved key. **Remove key** deletes it; also revoke it at the
-provider.
+field is cleared after saving, and a saved key is never shown again; leave it blank to keep the saved key, but only
+for the same address: for a new address, enter the key again. **Remove key** (**Remove setting** when no key is saved)
+removes the whole saved setting; also revoke the key at the provider.
 
 - A personal key wins over the shared key. Under each AI feature a line says where content goes, for example "Content
   is sent to OpenRouter with the organization's shared key." With a personal key, **Change key** replaces it.
-- **Confirming the shared key:** the first time you use the shared key, and whenever the provider, model or key
+- **Confirming the shared key:** the first time you use the shared key, and whenever the provider, model, address or key
   changes, Boardmate shows **Confirm the AI setting** (or **The AI setting has changed**) with what changed. Nothing is
   sent until you choose **Use this setting and send**. **Don't send** sends nothing. Boardmate can't show who changed
   the setting, so ask your administrator if you didn't expect it.

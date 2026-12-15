@@ -5,7 +5,7 @@ import { CodeSource, type CodeCtx } from "../code/code-source";
 import { PromptTemplateReader } from "../settings/prompt-template-reader";
 import { IdentitySearch } from "../workitem/identity-search";
 import { SearchUnavailableError, searchViaSearchApi } from "./search/search-api";
-import { ANALYTICS_UNAVAILABLE, executeAnalyticsTool } from "./analytics-tools";
+import { ANALYTICS_UNAVAILABLE, ANALYTICS_UNSUPPORTED_VERSION, executeAnalyticsTool } from "./analytics-tools";
 import type { ToolExecContext } from "./tool-common";
 
 // ADO Server: Search, identities, Extension Data and Analytics all live under the collection; Search (extension) and
@@ -73,10 +73,13 @@ describe("Analytics off on Server", () => {
   }
 
   for (const code of [404, 410, 501]) {
-    test(`${code} from {base}/{project}/_odata gives "Analytics isn't available"`, async () => {
+    test(`${code} from {base}/{project}/_odata gives the matching Analytics message`, async () => {
       const { ctx, fetchFn } = ctxFor(code);
       const res = await executeAnalyticsTool("get_flow_metrics", {}, ctx);
-      expect(res).toEqual({ ok: false, content: ANALYTICS_UNAVAILABLE });
+      expect(res).toEqual({
+        ok: false,
+        content: code === 410 ? ANALYTICS_UNSUPPORTED_VERSION : ANALYTICS_UNAVAILABLE,
+      });
       const odata = fetchFn.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("/_odata/"));
       expect(odata.length).toBeGreaterThan(0);
       for (const u of odata) expect(u.startsWith(`${BASE}/${PROJECT}/_odata/v4.0-preview/`)).toBe(true);

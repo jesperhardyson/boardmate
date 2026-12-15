@@ -20,7 +20,7 @@ Collection `boardmate-ai` (the AI connection, `extension/src/ai-connection/conne
 - `personal`, User scope: the user's own provider, model, address and API key.
 - `confirmed`, User scope: the shared setting the user last confirmed: provider, model, address (`baseUrl`) and a
   SHA-256 hash of the key (not the key itself).
-- `shared`, default scope: the shared provider, model and API key an administrator saved under Organization settings →
+- `shared`, default scope: the shared provider, model and API key an administrator saved under Organization settings (Collection settings on Server) →
   Boardmate → AI connection. An address is kept for the `openai-compatible` provider only (https, or http to
   `localhost`, `127.0.0.1` or `[::1]`; no credentials, query or fragment) and is shown in full on each user's
   confirmation card.
@@ -66,7 +66,8 @@ API keys are never kept in `localStorage` or `sessionStorage` (rule 1).
 
 - **To Azure DevOps** (on Services `dev.azure.com` and its `almsearch`, `vssps`, `extmgmt` and `analytics` hosts; on
   Server the page's own collection URL): the calls a
-  feature makes, with the user's own token. Microsoft is the customer's own platform.
+  feature makes, with the user's own token. Azure DevOps (Microsoft on Azure DevOps Services; your own server on
+  Azure DevOps Server) is the customer's own platform.
 - **To the AI provider** (the personal or shared setting; OpenAI, OpenRouter or an OpenAI-compatible server at the
   address the administrator entered for a shared key, also Azure OpenAI or any OpenAI-compatible https address for a
   personal key; http only to localhost): the API key, the prompt and the content the feature needs, for example work

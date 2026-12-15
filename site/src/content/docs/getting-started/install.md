@@ -38,10 +38,11 @@ other extensions to be on:
 
 | For | The server needs |
 |---|---|
-| Searching code and wiki | The **Search** extension |
+| Searching code | The **Search** extension |
 | Sprint and flow questions | **Analytics** |
 
-When one is missing, the chat tells you the tool isn't available and keeps answering from what it can read.
+Wiki and work item search still work without Search, with simpler searches. When code search or Analytics is
+missing, the chat tells you the tool isn't available and keeps answering from what it can read.
 
 ## Next
 

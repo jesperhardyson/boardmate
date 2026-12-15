@@ -6,7 +6,7 @@ repo. Read it before suggesting code. This file is the canonical source;
 
 ## What the project is
 
-**Boardmate for Azure DevOps** is an **Azure DevOps Services extension** with AI support for
+**Boardmate for Azure DevOps** is an **Azure DevOps Services and Server 2022+ extension** with AI support for
 work item management in work items and Boards (field prompts, chat, generation of
 child items, quality insights). It is free and open source, published by **Hardyson** (Jesper Hardyson, sole
 proprietorship); product site <https://boardmate.hardyson.se>.
@@ -840,7 +840,7 @@ renders (the hub announces `"ask-user"`, the sidebar doesn't).
 - **R9: writing cards are lazy-loaded.** All cards that write (create, move, link, node suggestion) are loaded
   via `lazyCard` so that the write code is never in the initial script.
 - **Identity search.** People search (`shared/src/ai/engine/workitem/identity-search.ts`) uses the identity API
-  (`vso.identity`) at `caller.ado.identity` (`vssps.dev.azure.com/{org}`). A missing scope (401/403/404) is negatively
+  (`vso.identity`) at `caller.ado.identity` (`vssps.dev.azure.com/{org}` on Services; on Server the collection URL). A missing scope (401/403/404) is negatively
   cached per org and user for 10 min, with a fallback to the project's people.
 - **Scopes.** The manifest's scopes are guarded in `extension/src/manifest.test.ts`: `vso.work_write`,
   `vso.extension.data_write`, `vso.wiki_write` (write includes read; the chat's approved wiki pages), `vso.code`,
@@ -1052,8 +1052,10 @@ Boardmate supports **Azure DevOps Services** (cloud) and **Azure DevOps Server 2
   URL from the SDK location service (`adoOrgBaseUrl`/`pageAdoUrls` in `host.ts`), which may sit under a virtual
   directory such as `/tfs/DefaultCollection`. `http:` is accepted for that collection on Server only, never on a hosted
   page. Never use `dev.azure.com` on Server (rule 6).
-- **Server prerequisites:** code and wiki search need the Search extension on the server; sprint and flow questions need
-  Analytics. When one is missing (404, 501 or 410) the chat says the tool isn't available instead of failing the turn.
+- **Server prerequisites:** code search needs the Search extension on the server; wiki and work item search fall back
+  to simpler searches (wiki page scan, WIQL) when it is missing. Sprint and flow questions need Analytics. Search
+  counts 404/501/503 as missing; Analytics counts 401/403/404/501 as unavailable, and 410 means the OData version
+  Boardmate uses isn't supported (its own message, not a permission issue). The chat says so instead of failing the turn.
 - Publishing: Marketplace under the publisher `Hardyson` (dev ID `boardmate-preview`, prod ID `boardmate`).
 - The iframe runs under Microsoft's CSP from a sandboxed origin, and the AI service is called straight from it. Verify
   CSP (`connect-src`) and the provider's CORS live from the browser before a provider or a new host is offered (rule 8).

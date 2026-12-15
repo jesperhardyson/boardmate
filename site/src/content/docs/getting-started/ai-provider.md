@@ -22,15 +22,16 @@ A personal key always wins over the shared key.
 
 ## Shared key
 
-1. Open **Organization settings › Boardmate › AI connection** and choose **Shared key**.
+1. Open **Organization settings › Boardmate › AI connection** (**Collection settings** on Server) and choose **Shared key**.
 2. Choose the **provider** (OpenRouter, OpenAI or OpenAI-compatible). OpenRouter and OpenAI use their fixed address; for
    OpenAI-compatible you enter the address of your own server (see [Your own AI server](#your-own-ai-server)).
 3. Check the **model**. The recommended model is filled in: `openai/gpt-4.1-mini` for OpenRouter, `gpt-4.1-mini` for
    OpenAI.
 4. Enter the **API key** (optional for an OpenAI-compatible server) and select **Save**.
 
-The key field is cleared after saving, and the key is never shown again. Leave it blank to keep the saved key.
-**Remove key** deletes it; also revoke it at the provider.
+The key field is cleared after saving, and the key is never shown again. Leave it blank to keep the saved key, but only
+for the same address: for a new address, enter the key again. **Remove key** (**Remove setting** when no key is saved)
+removes the whole saved setting; also revoke the key at the provider.
 
 <div class="callout callout-warning">
 
@@ -64,7 +65,8 @@ need their **address**.
 
 <div class="callout callout-note">
 
-The service must accept calls from the browser (CORS) over HTTPS. Boardmate never follows redirects from the AI
+The service must accept calls from the browser (CORS). A hosted provider needs an API key and https; your own server
+may need no key, and can use https or http to localhost. Boardmate never follows redirects from the AI
 service. Anthropic isn't offered yet.
 
 </div>
@@ -84,9 +86,10 @@ Rules for the address:
 - It must be `https`. `http` is allowed only for `localhost`, `127.0.0.1` and `[::1]`, and the address can't contain a
   user name, password, query or fragment.
 - The server must allow Boardmate's origin through **CORS**, because the browser calls it directly. On Azure DevOps
-  Services that is `https://hardyson.gallerycdn.vsassets.io`. On Azure DevOps Server it is your server's own origin
+  Services allow both `https://hardyson.gallerycdn.vsassets.io` and `https://hardyson.gallery.vsassets.io` (the work item
+  form and the hubs use different ones). On Azure DevOps Server it is your server's own origin
   (scheme, host and port, without the collection path), for example `https://ado.contoso.local`. For Ollama, set
-  `OLLAMA_ORIGINS=https://hardyson.gallerycdn.vsassets.io`. Without it the chat says it can't reach the AI service. If
+  `OLLAMA_ORIGINS=https://hardyson.gallerycdn.vsassets.io,https://hardyson.gallery.vsassets.io`. Without it the chat says it can't reach the AI service. If
   calls are still refused, the AI server's log or the browser's network panel shows the Origin to allow.
 - On top of CORS, browsers may ask for permission, or block the call, when a page on the internet calls a local or
   private-network address (localhost, an intranet). The AI server may then need to answer the browser's private-network

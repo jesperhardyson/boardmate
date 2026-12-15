@@ -5,7 +5,7 @@ description: The setup checklist, the AI connection, which projects use Boardmat
 order: 1
 ---
 
-Organization administrators find Boardmate under **Organization settings › Boardmate**. The page is a set of panels
+Organization administrators find Boardmate under **Organization settings › Boardmate** (**Collection settings** on Server). The page is a set of panels
 that expand with a click.
 
 ## Setup checklist

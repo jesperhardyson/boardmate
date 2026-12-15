@@ -30,8 +30,9 @@ The chat and the panels say what happened:
 
 The browser couldn't call the server. Check that the address is right and uses `https` (`http` works only for
 `localhost`, `127.0.0.1` and `[::1]`), and that the server allows Boardmate's origin through CORS:
-`https://hardyson.gallerycdn.vsassets.io` on Services, your server's own origin (no collection path) on Azure DevOps
-Server. For Ollama, set `OLLAMA_ORIGINS`. Browsers may also ask for permission, or block the call, when a page on the
+`https://hardyson.gallerycdn.vsassets.io` and `https://hardyson.gallery.vsassets.io` on Services (the work item form and
+the hubs differ; for Ollama, `OLLAMA_ORIGINS=https://hardyson.gallerycdn.vsassets.io,https://hardyson.gallery.vsassets.io`), your server's own origin (no collection path) on Azure DevOps
+Server. Browsers may also ask for permission, or block the call, when a page on the
 internet calls a local or private-network address (localhost, an intranet); the AI server may then need to answer the
 browser's private-network preflight. If it is still refused, the AI server's log or the browser's network panel shows
 the Origin to allow. A shared `http://localhost` address means each person's browser calls their own computer. See
@@ -39,8 +40,10 @@ the Origin to allow. A shared `http://localhost` address means each person's bro
 
 ## The chat says a tool isn't available (Azure DevOps Server)
 
-On Server, code and wiki search need the **Search** extension, and sprint and flow questions need **Analytics**. Ask a
-collection administrator to turn it on; the rest of the chat keeps working. See
+On Server, code search needs the **Search** extension, and sprint and flow questions need **Analytics**. Wiki and work
+item search still work without Search, with simpler searches. Ask a collection administrator to turn the missing one on;
+the rest of the chat keeps working. If the chat says the Analytics version Boardmate uses isn't supported (410), the
+server is too old for it and turning Analytics on won't help. See
 [Install from the Marketplace](/docs/getting-started/install/).
 
 ## A suggestion didn't reach the field

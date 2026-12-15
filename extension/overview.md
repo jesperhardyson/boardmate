@@ -52,8 +52,8 @@ The full guide is at [boardmate.hardyson.se/get-started](https://boardmate.hardy
 ## Requirements
 
 - Azure DevOps Services (cloud), or Azure DevOps Server 2022 and newer (on-premises). Older Server versions are not supported.
-- On Server, code and wiki search need the Search extension on the server, and sprint and flow questions need Analytics. Without them the chat says the tool isn't available.
-- An API key for an AI provider reachable from the browser over HTTPS, with a model that supports tool calling for the chat.
+- On Server, code search needs the Search extension on the server, and sprint and flow questions need Analytics; without them the chat says the tool isn't available. Wiki and work item search fall back to simpler searches when Search is missing.
+- An AI provider reachable from the browser, with a model that supports tool calling for the chat. A hosted provider needs an API key over HTTPS; your own server may need no key, and can use https or http to localhost.
 
 ## Support
 

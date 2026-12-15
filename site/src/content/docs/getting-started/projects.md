@@ -9,7 +9,7 @@ Boardmate can be on in every project, in the ones you pick, or wherever a projec
 
 ## In the organization
 
-Open **Organization settings › Boardmate › Which projects** and choose:
+Open **Organization settings › Boardmate › Which projects** (**Collection settings** on Server) and choose:
 
 - **Projects decide**: each project turns Boardmate on in its own settings.
 - **All projects**: on everywhere.
