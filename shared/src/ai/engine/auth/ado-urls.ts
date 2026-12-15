@@ -36,9 +36,12 @@ export function adoUrlsFor(orgName: string): AdoUrls {
  * The addresses for an ADO Server collection: Search, identities, Extension Data and Analytics all live under
  * the collection, so every field is the cleaned collection URL (origin + path, no trailing slash). `baseUrl`
  * must come from the SDK location service, never from a document or the model. Throws on anything that is
- * not a plain https (or http when `allowHttp`) URL, and on the Services hosts, which must use adoUrlsFor.
+ * not a plain https (or http when `allowHttp`) URL (also a bare "?" or "#" and a host with a trailing dot), and
+ * on the Services hosts, which must use adoUrlsFor.
  */
 export function adoUrlsForCollection(baseUrl: string, opts: { allowHttp: boolean }): AdoUrls {
+  // URL drops an empty query or fragment ("…/c?" has search ""), so check the raw text too.
+  if (baseUrl.includes("?") || baseUrl.includes("#")) throw new Error("invalid collection URL");
   let u: URL;
   try {
     u = new URL(baseUrl);
@@ -47,8 +50,14 @@ export function adoUrlsForCollection(baseUrl: string, opts: { allowHttp: boolean
   }
   const protocolOk = u.protocol === "https:" || (opts.allowHttp && u.protocol === "http:");
   const host = u.hostname.toLowerCase();
-  const isServices = host === "dev.azure.com" || host.endsWith(".dev.azure.com") || host.endsWith(".visualstudio.com");
-  if (!protocolOk || u.username || u.password || u.search || u.hash || isServices) {
+  // A trailing dot ("dev.azure.com.") is the same host to DNS; reject it outright so it can't dodge the check.
+  const trailingDot = host.endsWith(".");
+  const isServices =
+    host === "dev.azure.com" ||
+    host.endsWith(".dev.azure.com") ||
+    host === "visualstudio.com" ||
+    host.endsWith(".visualstudio.com");
+  if (!protocolOk || u.username || u.password || u.search || u.hash || trailingDot || isServices) {
     throw new Error("invalid collection URL");
   }
   const base = (u.origin + u.pathname).replace(/\/+$/, "");

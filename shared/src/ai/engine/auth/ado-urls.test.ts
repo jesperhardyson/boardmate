@@ -25,6 +25,13 @@ test.each([
   "ftp://ado.local/c",
   "https://dev.azure.com/contoso",
   "https://contoso.visualstudio.com",
+  "https://visualstudio.com/c",
+  "https://almsearch.dev.azure.com/contoso",
+  "https://dev.azure.com./contoso",
+  "https://contoso.visualstudio.com./c",
+  "https://ado.local./c",
+  "https://ado.local/c?",
+  "https://ado.local/c#",
   "not a url",
 ])("adoUrlsForCollection rejects %s", (url) => {
   expect(() => adoUrlsForCollection(url, { allowHttp: true })).toThrow("invalid collection URL");
