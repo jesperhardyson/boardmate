@@ -104,7 +104,7 @@ describe("cleanAddress", () => {
     expect(cleanAddress(raw)).toBe(clean);
   });
 
-  test.each(["http://llm.local/v1", "http://localhost.evil.example/v1", "http://127.0.0.2/v1", "https://llm.local/v1?x", "https://llm.local/v1#a", "https://u:p@llm.local/v1", "ftp://llm.local", "not a url", 3])("refuses %s", (raw) => {
+  test.each(["http://llm.local/v1", "http://localhost.evil.example/v1", "http://127.0.0.2/v1", "https://llm.local/v1?x", "https://llm.local/v1#a", "https://llm.local/v1?", "https://llm.local/v1#", "https://u:p@llm.local/v1", "ftp://llm.local", "not a url", 3])("refuses %s", (raw) => {
     expect(cleanAddress(raw)).toBeNull();
   });
 });

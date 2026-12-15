@@ -9,11 +9,13 @@ export interface ConfirmCardProps {
   changed: ChangedField[];
   /** This user has never confirmed a shared setting, so nothing "changed". */
   firstTime?: boolean;
+  /** Confirming: the accept button is off, so it can't be sent twice. */
+  busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
-export function ConfirmCard({ connection, changed, firstTime = false, onConfirm, onCancel }: ConfirmCardProps) {
+export function ConfirmCard({ connection, changed, firstTime = false, busy = false, onConfirm, onCancel }: ConfirmCardProps) {
   const c = CONNECTION.confirm;
   const keyText = !connection.apiKey ? c.keyNone : firstTime ? c.keyNew : changed.includes("key") ? c.keyValue : "";
   const rows: { label: string; value: string; field: ChangedField }[] = [
@@ -44,7 +46,7 @@ export function ConfirmCard({ connection, changed, firstTime = false, onConfirm,
       </table>
       <p className="ps-muted">{firstTime ? c.firstAdvice : c.advice}</p>
       <div className="aic-actions">
-        <button type="button" className="btn-primary" onClick={onConfirm}>{c.accept}</button>
+        <button type="button" className="btn-primary" disabled={busy} onClick={onConfirm}>{c.accept}</button>
         <button type="button" className="btn-ghost" onClick={onCancel}>{c.reject}</button>
       </div>
     </section>

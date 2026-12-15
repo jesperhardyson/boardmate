@@ -67,7 +67,8 @@ const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /** https, or http to this computer only; no credentials, query or fragment; a trailing slash is removed. */
 export function cleanAddress(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
+  // URL drops an empty query or fragment ("…/v1?"), so the raw text is checked too.
+  if (typeof raw !== "string" || /[?#]/.test(raw)) return null;
   try {
     const url = new URL(raw);
     const secure = url.protocol === "https:" || (url.protocol === "http:" && LOOPBACK.has(url.hostname));
@@ -75,6 +76,15 @@ export function cleanAddress(raw: unknown): string | null {
     return `${url.origin}${url.pathname}`.replace(/\/+$/, "");
   } catch {
     return null;
+  }
+}
+
+/** The host of an address, to name your own server; an address that can't be parsed is shown as it is. */
+export function hostOf(address: string): string {
+  try {
+    return new URL(address).host;
+  } catch {
+    return address;
   }
 }
 

@@ -25,6 +25,7 @@ export const CONNECTION = {
   didSave: "Saved.",
   didRemove: "The key is removed. Also revoke it at the provider.",
   didRemoveSetting: "The setting is removed.",
+  keyAgain: "Enter the key again for the new address.",
   invalid: "Enter a model and a key (your own server may not need one). An address must start with https://, or http:// for localhost, and hold no password.",
   saveFailed: "The key couldn't be saved. Check that you may change this setting, and try again.",
   removeFailed: "The setting couldn't be removed. Try again.",
@@ -34,7 +35,10 @@ export const CONNECTION = {
     personal: "Content is sent to {provider} with your personal key.",
     shared: "Content is sent to {provider} with the organization's shared key.",
     /** Your own AI server may need no key. */
-    noKey: "Content is sent to {provider} without a key.",
+    noKey: {
+      personal: "Content is sent to {provider} without a key (your personal setting).",
+      shared: "Content is sent to {provider} without a key (the organization's shared setting).",
+    },
   },
   chatOff: "Boardmate's chat stays off until you confirm the AI setting. Reload the page to see the setting again.",
   contextFailed: "The project's settings couldn't be read, so nothing was sent. Try again.",
@@ -49,6 +53,11 @@ export const CONNECTION = {
       401: "The AI service didn't accept the organization's shared key. It may be wrong, expired or removed. Ask your administrator to replace it.",
       403: "The AI service refused the request with the organization's shared key. The key may not be allowed to use this model. Ask your administrator to check it.",
     },
+  },
+  /** A 401 or 403 when no key was sent: the server wants one. */
+  needsKey: {
+    personal: "The AI server needs a key, and none is saved. Add a key with Change key.",
+    shared: "The AI server needs a key, and the organization's shared setting has none. Ask your administrator to add one.",
   },
   confirm: {
     changedTitle: "The AI setting has changed",

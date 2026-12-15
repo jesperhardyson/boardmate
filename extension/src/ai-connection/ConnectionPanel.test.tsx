@@ -226,3 +226,42 @@ test("switching to a provider that needs a key still asks for one", async () => 
   expect((await screen.findByRole("alert")).textContent).toMatch(/Enter a model and a key/);
   expect(store.writeShared).not.toHaveBeenCalled();
 });
+
+const ownServer = { provider: "openai-compatible", model: "qwen", apiKey: "k", baseUrl: "https://a/v1" };
+
+test("a blank key field doesn't carry the saved key to a new address", async () => {
+  const store = memoryStore();
+  await store.writeShared(ownServer);
+  vi.mocked(store.writeShared).mockClear();
+  render(<ConnectionPanel store={store} />);
+  await screen.findByText(/A key is saved/);
+  fill(/Address/, "https://b/v1");
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect((await screen.findByRole("alert")).textContent).toBe("Enter the key again for the new address.");
+  expect(store.writeShared).not.toHaveBeenCalled();
+});
+
+test("the same address, written differently, keeps the saved key", async () => {
+  const store = memoryStore();
+  await store.writeShared(ownServer);
+  vi.mocked(store.writeShared).mockClear();
+  render(<ConnectionPanel store={store} />);
+  await screen.findByText(/A key is saved/);
+  fill(/Address/, "https://a/v1/");
+  fill(/Model/, "qwen2");
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(store.writeShared).toHaveBeenCalledOnce());
+  expect(vi.mocked(store.writeShared).mock.calls[0]![0]).toMatchObject({ model: "qwen2", apiKey: "k" });
+});
+
+test("the saved address is shown, so a model-only edit of your own server needs no retyping", async () => {
+  const store = memoryStore();
+  await store.writeShared(ownServer);
+  vi.mocked(store.writeShared).mockClear();
+  render(<ConnectionPanel store={store} />);
+  expect(((await screen.findByLabelText(/Address/)) as HTMLInputElement).value).toBe("https://a/v1");
+  fill(/Model/, "qwen2");
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(store.writeShared).toHaveBeenCalledWith({ provider: "openai-compatible", model: "qwen2", apiKey: "k", baseUrl: "https://a/v1" }));
+  expect(screen.getByRole("status").textContent).toBe("Saved.");
+});

@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { AI_PROVIDER_PRESETS, type AiProviderKind } from "@boardmate/shared/src/ai-provider";
 import { CONNECTION as T } from "../i18n/en-connection";
-import { keyOptional, parsePersonalConnection, parseSharedConnection, type ConnectionStore } from "./connection";
+import { cleanAddress, keyOptional, parsePersonalConnection, parseSharedConnection, type ConnectionStore } from "./connection";
 import "./connection.css";
 
 // Where a key is saved. The key input is uncontrolled: the key is read from the DOM on Save and never put in state.
 // It stays in the field when a save fails and is cleared when it succeeds. A saved key is never shown again.
 
 type Mode = "personal" | "shared";
-/** What the panel knows about a saved setting: never the key, only whether one is saved. */
-type Saved = { provider: AiProviderKind; model: string; hasKey: boolean } | null;
+/** What the panel knows about a saved setting: never the key, only whether one is saved. The address isn't secret. */
+type Saved = { provider: AiProviderKind; model: string; baseUrl: string; hasKey: boolean } | null;
 
 const PROVIDERS: Record<Mode, AiProviderKind[]> = {
   personal: ["openrouter", "openai", "azure-openai", "openai-compatible"],
@@ -34,8 +34,8 @@ export function ConnectionPanel({ store, modes = ["personal", "shared"] }: Conne
           modes.includes("personal") ? store.readPersonal() : null,
           modes.includes("shared") ? store.readShared() : null,
         ]);
-        const brief = (c: { provider: AiProviderKind; model: string; apiKey: string } | null): Saved =>
-          c ? { provider: c.provider, model: c.model, hasKey: c.apiKey !== "" } : null;
+        const brief = (c: { provider: AiProviderKind; model: string; apiKey: string; baseUrl: string } | null): Saved =>
+          c ? { provider: c.provider, model: c.model, baseUrl: c.baseUrl, hasKey: c.apiKey !== "" } : null;
         const next = { personal: brief(parsePersonalConnection(personal)), shared: brief(parseSharedConnection(shared)) };
         if (!live) return;
         setSaved(next);
@@ -86,12 +86,18 @@ function ModeForm({ mode, store, saved, onSaved }: { mode: Mode; store: Connecti
   const addressRef = useRef<HTMLInputElement>(null);
   const editable = AI_PROVIDER_PRESETS[provider].baseUrlEditable;
 
-  /** A blank key field keeps the key already saved for this provider, as the hint says. "Remove key" removes it. */
-  async function keptKey(): Promise<string> {
+  /** A blank key field keeps the key already saved for this provider and address, as the hint says. "Remove key"
+   * removes it. A saved key never goes to a new address on its own: null means the key must be entered again. */
+  async function keptKey(baseUrl: string): Promise<string | null> {
     if (saved?.provider !== provider) return "";
     const stored = await (mode === "shared" ? store.readShared() : store.readPersonal());
-    const { provider: storedProvider, apiKey: storedKey } = (typeof stored === "object" && stored !== null ? stored : {}) as Record<string, unknown>;
-    return storedProvider === provider && typeof storedKey === "string" ? storedKey : "";
+    const { provider: storedProvider, apiKey: storedKey, baseUrl: storedAddress } = (typeof stored === "object" && stored !== null ? stored : {}) as Record<string, unknown>;
+    if (storedProvider !== provider || typeof storedKey !== "string" || !storedKey) return "";
+    // A fixed provider's address is fixed, so the provider is enough. An address that can't be used fails the save anyway.
+    if (!editable) return storedKey;
+    const typed = cleanAddress(baseUrl);
+    if (!typed) return "";
+    return typed === cleanAddress(storedAddress) ? storedKey : null;
   }
 
   async function save() {
@@ -101,12 +107,14 @@ function ModeForm({ mode, store, saved, onSaved }: { mode: Mode; store: Connecti
     setBusy(true);
     setMessage(null);
     try {
-      const value = { provider, model, apiKey: typedKey || (await keptKey()), ...(editable ? { baseUrl } : {}) };
+      const apiKey = typedKey || (await keptKey(baseUrl));
+      if (apiKey === null) return setMessage({ role: "alert", text: T.keyAgain });
+      const value = { provider, model, apiKey, ...(editable ? { baseUrl } : {}) };
       const parsed = mode === "shared" ? parseSharedConnection(value) : parsePersonalConnection(value);
       if (!parsed) return setMessage({ role: "alert", text: T.invalid });
       await (mode === "shared" ? store.writeShared(value) : store.writePersonal(value));
       if (keyRef.current) keyRef.current.value = "";
-      onSaved({ provider, model, hasKey: value.apiKey !== "" });
+      onSaved({ provider, model, baseUrl: parsed.baseUrl, hasKey: value.apiKey !== "" });
       setMessage({ role: "status", text: T.didSave });
     } catch {
       setMessage({ role: "alert", text: T.saveFailed });
@@ -142,7 +150,7 @@ function ModeForm({ mode, store, saved, onSaved }: { mode: Mode; store: Connecti
       {editable && (
         <div className="dt-field">
           <label htmlFor="aic-address">{T.address}</label>
-          <input id="aic-address" ref={addressRef} autoComplete="off" spellCheck={false} />
+          <input id="aic-address" ref={addressRef} defaultValue={saved?.provider === provider ? saved.baseUrl : ""} autoComplete="off" spellCheck={false} />
         </div>
       )}
       <div className="dt-field">
