@@ -1,10 +1,15 @@
-import { test, expect, vi } from "vitest";
+import { test, expect, vi, beforeEach } from "vitest";
 import type { SourceRef } from "@boardmate/shared";
 
 const getHost = vi.fn();
 vi.mock("azure-devops-extension-sdk", () => ({ getHost: () => getHost() }));
 
 import { hostedOrgName, sourceHref } from "./source-href";
+
+// (A braced body: mockReset() returns the spy, and vitest would run a returned function as a teardown.)
+beforeEach(() => {
+  getHost.mockReset();
+});
 
 const wiki = (url: string): SourceRef => ({ key: "s00000001", kind: "wiki", title: "Release", url });
 const repo = (url: string): SourceRef => ({ key: "s00000002", kind: "repo", title: "README.md", url });
@@ -74,4 +79,36 @@ test("on a Server page the dev.azure.com base is never linked, only the collecti
   expect(sourceHref(wiki("https://dev.azure.com/DefaultCollection/Proj/_wiki/x"), COLL, "DefaultCollection", false)).toBeUndefined();
   expect(sourceHref(repo("https://dev.azure.com/contoso/proj/_git/app"), COLL, "contoso", false)).toBeUndefined();
   expect(sourceHref(wiki("https://other.local/tfs/DefaultCollection/Proj/_wiki/x"), COLL, undefined, false)).toBeUndefined();
+});
+
+test("a dot segment that climbs out of the collection or org is not linked", () => {
+  const COLL = "https://ado.local/tfs/DefaultCollection";
+  for (const url of [
+    `${COLL}/../Other/Proj/_wiki/x`,
+    `${COLL}/%2e%2e/Other/Proj/_wiki/x`,
+    `${COLL}/Proj/../../Other/_git/app`,
+  ]) {
+    expect(sourceHref(wiki(url), COLL, undefined, false), url).toBeUndefined();
+  }
+  expect(sourceHref(wiki("https://dev.azure.com/contoso/../fabrikam/proj/_wiki/x"), undefined, "contoso", true)).toBeUndefined();
+});
+
+test("a sibling collection that only shares a prefix is not linked", () => {
+  const url = "https://ado.local/tfs/DefaultCollection/Proj/_wiki/x";
+  expect(sourceHref(wiki(url), "https://ado.local/tfs/Default", undefined, false)).toBeUndefined();
+});
+
+test("the link is the normalized URL, and host case does not matter", () => {
+  const COLL = "https://ado.local/tfs/DefaultCollection";
+  expect(sourceHref(wiki("https://ADO.local/tfs/DefaultCollection/Proj/./_wiki/x"), COLL, undefined, false)).toBe(
+    "https://ado.local/tfs/DefaultCollection/Proj/_wiki/x",
+  );
+});
+
+test("another scheme or port on the same host is not linked; a source URL that can't be parsed is not linked", () => {
+  const COLL = "https://ado.local/tfs/DefaultCollection";
+  expect(sourceHref(wiki("http://ado.local/tfs/DefaultCollection/Proj/_wiki/x"), COLL, undefined, false)).toBeUndefined();
+  expect(sourceHref(wiki("https://ado.local:8443/tfs/DefaultCollection/Proj/_wiki/x"), COLL, undefined, false)).toBeUndefined();
+  expect(sourceHref(wiki("not a url"), COLL, undefined, false)).toBeUndefined();
+  expect(sourceHref(wiki("javascript:alert(1)//https://ado.local/tfs/DefaultCollection/"), COLL, undefined, false)).toBeUndefined();
 });

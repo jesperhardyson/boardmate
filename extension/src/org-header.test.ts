@@ -38,11 +38,15 @@ test("isHostedPage is true on ADO Services and false on Server", () => {
   expect(isHostedPage()).toBe(false);
 });
 
-test("isHostedPage falls back to true when the host is missing or getHost throws", () => {
+test("isHostedPage is false (fail closed) when the host is missing, has no isHosted, or getHost throws", () => {
   getHost.mockReturnValue(undefined);
-  expect(isHostedPage()).toBe(true);
+  expect(isHostedPage()).toBe(false);
+  getHost.mockReturnValue({ name: "contoso" });
+  expect(isHostedPage()).toBe(false);
+  getHost.mockReturnValue({ name: "contoso", isHosted: "yes" });
+  expect(isHostedPage()).toBe(false);
   getHost.mockImplementation(() => {
     throw new Error("SDK not initialized");
   });
-  expect(isHostedPage()).toBe(true);
+  expect(isHostedPage()).toBe(false);
 });
