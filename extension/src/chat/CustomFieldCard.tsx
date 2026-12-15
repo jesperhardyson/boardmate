@@ -43,7 +43,13 @@ function customTrace(p: CustomFieldProposal): string {
  * the same rules as the engine on every change. Nothing is written until Apply.
  */
 export function CustomFieldCard({ proposal, onApply, onDone, onBusy, onOutcome, onInvalid, onReadCurrent }: CustomFieldCardProps) {
-  const [checked] = useState(() => checkCustomFieldProposal(proposal));
+  // A revision is only ever the card's own read: one that came with the suggestion is dropped.
+  const [checked] = useState(() => {
+    const c = checkCustomFieldProposal(proposal);
+    if (!c) return null;
+    const { rev: _streamRev, ...rest } = c;
+    return rest as CustomFieldProposal;
+  });
   useInvalid(!checked, onInvalid);
   const [value, setValue] = useState(() => {
     if (!checked) return "";
@@ -56,6 +62,8 @@ export function CustomFieldCard({ proposal, onApply, onDone, onBusy, onOutcome, 
   const [error, setError] = useState<string | null>(null);
   // Short fields: current → new, like the field panel (one read, never a write). A failed read shows no row.
   const [current, setCurrent] = useState<string | null>(null);
+  // The revision from that read: the write tests it, so a change since the user saw the value writes nothing.
+  const [readRev, setReadRev] = useState<number | undefined>(undefined);
   const short = !!checked && checked.mode === "replace" && checked.kind !== "html" && checked.kind !== "multiline";
   useEffect(() => {
     if (!short || !onReadCurrent || !checked) return;
@@ -64,7 +72,9 @@ export function CustomFieldCard({ proposal, onApply, onDone, onBusy, onOutcome, 
       (r) => {
         const v = typeof r === "string" ? r : r.value;
         const b = checked.kind === "bool" && v ? checkCustomFieldValue("bool", v) : null;
-        if (live) setCurrent(b?.ok ? (b.value === true ? t("custom.yes") : t("custom.no")) : v);
+        if (!live) return;
+        setCurrent(b?.ok ? (b.value === true ? t("custom.yes") : t("custom.no")) : v);
+        if (typeof r !== "string" && r.rev !== undefined) setReadRev(r.rev);
       },
       () => {},
     );
@@ -78,7 +88,7 @@ export function CustomFieldCard({ proposal, onApply, onDone, onBusy, onOutcome, 
   const p = checked;
   const valueCheck = checkCustomFieldValue(p.kind, value, p.allowed);
   const invalid = valueCheck.ok ? null : valueCheck.error;
-  const edited: CustomFieldProposal = { ...p, newValue: value };
+  const edited: CustomFieldProposal = { ...p, newValue: value, ...(readRev !== undefined ? { rev: readRev } : {}) };
 
   if (status === "uncertain") {
     // May have been saved: locked (no new Apply), so an addition is never made twice.

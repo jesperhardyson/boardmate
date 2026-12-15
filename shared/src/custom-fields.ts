@@ -128,6 +128,9 @@ export interface CustomFieldProposal {
   mode: "replace" | "append";
   /** The picklist's allowed values. */
   allowed?: string[];
+  /** Set by the card, never by the engine: the work item's revision from the card's read of the current value. The
+   * write tests it on `/rev`, so nothing is written if the item changed since the user saw it. */
+  rev?: number;
 }
 
 const APPENDABLE: ReadonlySet<CustomFieldKind> = new Set(["html", "multiline"]);
@@ -152,5 +155,6 @@ export function checkCustomFieldProposal(x: unknown): CustomFieldProposal | null
     allowed = o.allowed.filter((a): a is string => typeof a === "string" && a.length <= 256);
   }
   if (!checkCustomFieldValue(k, newValue, allowed).ok) return null;
-  return { workItemId, field, fieldName, kind: k, newValue, mode, ...(allowed ? { allowed } : {}) };
+  const rev = typeof o.rev === "number" && Number.isSafeInteger(o.rev) && o.rev > 0 ? o.rev : undefined;
+  return { workItemId, field, fieldName, kind: k, newValue, mode, ...(allowed ? { allowed } : {}), ...(rev !== undefined ? { rev } : {}) };
 }

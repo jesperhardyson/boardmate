@@ -400,12 +400,10 @@ export async function applyFieldProposal(p: ApprovedFieldChange, rw: FieldAccess
 /** Custom HTML fields: markdown → HTML; image markers are removed (the card doesn't read the field's images). */
 const dropTokens = (text: string): string => placeImages(markdownToHtml(text), "").html;
 
-/** An approved custom field suggestion, with the revision from the card's read when it has one. */
-export type ApprovedCustomField = CustomFieldProposal & {
-  /** As ApprovedFieldChange.rev: `test` on `/rev` against the revision the card showed, instead of a new read — so
-   * nothing is written if the work item changed since the user saw the value. Ignored for append (live value). */
-  rev?: number;
-};
+/** An approved custom field suggestion. Its `rev` (CustomFieldProposal.rev, the card's read) works as
+ * ApprovedFieldChange.rev: `test` on `/rev` against the revision the card showed, instead of a new read — so nothing is
+ * written if the work item changed since the user saw the value. Ignored for append (live value). */
+export type ApprovedCustomField = CustomFieldProposal;
 
 /**
  * Writes an approved suggestion for a custom field (field-proposal-v2). The suggestion and
@@ -430,8 +428,8 @@ export async function applyCustomField(p: ApprovedCustomField, rw: FieldAccess):
       throw e;
     }
   }
-  // checkCustomFieldProposal keeps only the proposal's own fields: the card's revision is read from `p`.
-  const rev = validRev(p.rev) ?? (await rw.readRev(id));
+  // The card's revision, kept (when valid) by checkCustomFieldProposal; without it, read right before the write.
+  const rev = ok.rev ?? (await rw.readRev(id));
   const value = ok.kind === "html" ? dropTokens(ok.newValue) : check.value;
   return (await rw.setFieldValue(id, ok.field, value, rev)) ?? null;
 }
