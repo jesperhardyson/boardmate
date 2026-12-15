@@ -1155,6 +1155,11 @@ input[type="radio"] {
   padding: 0;
 }
 
+.bubble pre:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: -2px;
+}
+
 .tok-keyword { color: var(--dt-tok-keyword); }
 .tok-string { color: var(--dt-tok-string); }
 .tok-comment { color: var(--dt-tok-comment); font-style: italic; }
