@@ -24,8 +24,12 @@ export interface FormEvents {
   /** Called after the SDK handshake (the contribution id only exists then). */
   ensureRegistered(): void;
   subscribe(listener: (event: FormEvent) => void): () => void;
-  /** @param loadedId id of the work item the panel currently shows (null = nothing loaded yet). */
-  useFormSession(loadedId: number | null): FormSession;
+  /**
+   * @param loadedId id of the work item the panel currently shows (null = nothing loaded yet).
+   * @param loadedRevision the revision that work item was read for (the panel's last finished read). Omitted: a
+   *   changed id counts as a finished read, and a read in flight isn't tracked (A → B → A can show B's late read).
+   */
+  useFormSession(loadedId: number | null, loadedRevision?: number): FormSession;
 }
 
 function eventId(args: unknown): number | undefined {
@@ -67,14 +71,20 @@ export function createFormEvents(sdk: FormEventsSdk): FormEvents {
         listeners.delete(listener);
       };
     },
-    useFormSession(loadedId) {
+    useFormSession(loadedId, loadedRevision) {
       const [revision, setRevision] = useState(0);
       const [stale, setStale] = useState(false);
-      const loadedRef = useRef(loadedId);
-      loadedRef.current = loadedId;
+      // Refs: the subscriber below is set up once and must see the latest values.
+      const revisionRef = useRef(0);
+      const loadedRef = useRef({ id: loadedId, revision: loadedRevision });
+      loadedRef.current = { id: loadedId, revision: loadedRevision };
 
-      // A new work item has finished loading — the panel is current again.
-      useEffect(() => setStale(false), [loadedId]);
+      // The read for the latest revision has finished — the panel is current again. A read for an older
+      // revision (the user stepped on before it was done) doesn't count; nor does an unchanged id alone
+      // (an onLoaded without an id re-reads the same work item).
+      useEffect(() => {
+        if (loadedRevision === undefined || loadedRevision === revisionRef.current) setStale(false);
+      }, [loadedId, loadedRevision]);
 
       useEffect(
         () =>
@@ -85,12 +95,17 @@ export function createFormEvents(sdk: FormEventsSdk): FormEvents {
               setStale(true);
               return;
             }
-            if (type === "loaded" && id !== undefined && id === loadedRef.current) {
-              setStale(false); // the same work item that's already shown — no reload
+            const shown = loadedRef.current;
+            const inFlight = shown.revision !== undefined && shown.revision !== revisionRef.current;
+            if (type === "loaded" && id !== undefined && id === shown.id && !inFlight) {
+              setStale(false); // the same work item that's already shown, and no read in flight — no reload
               return;
             }
+            // Otherwise a new read: also when a read is still in flight (A → B → A), whose result belongs
+            // to another work item than the form now shows — the bump discards it.
             if (type === "loaded") setStale(true);
-            setRevision((r) => r + 1);
+            revisionRef.current += 1;
+            setRevision(revisionRef.current);
           }),
         [],
       );
