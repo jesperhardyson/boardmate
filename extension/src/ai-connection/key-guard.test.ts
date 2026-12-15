@@ -1,14 +1,22 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { expect, test } from "vitest";
 import { sourceFiles, stripComments } from "../api/guard-utils";
 
 // Guard: the code that handles AI keys never logs, stores them in the browser, or keeps them in component state.
-const files = [...sourceFiles(__dirname), ...sourceFiles(join(__dirname, "../chat-local")), ...sourceFiles(join(__dirname, "../teststeps")).filter((f) => /local-test-steps|LocalGate/.test(f))];
+// The list is derived: every non-test source file in extension/src and shared/src that mentions apiKey, so a new
+// file that touches the key is covered without anyone remembering to add it here.
+const roots = [join(__dirname, ".."), join(__dirname, "../../../shared/src")];
+const files = roots.flatMap((root) => sourceFiles(root)).filter((f) => /apiKey/i.test(stripComments(readFileSync(f, "utf8"))));
 
 test("the guard reads the files it should", () => {
   expect(files.map((f) => f.split("/").pop())).toEqual(expect.arrayContaining(["connection.ts", "ConnectionPanel.tsx", "local-test-steps.ts", "local-chat.ts"]));
+});
+
+test("the guard covers every file that mentions apiKey, not just the AI connection folder", () => {
+  const names = files.map((f) => relative(join(__dirname, "../../.."), f));
+  expect(names).toEqual(expect.arrayContaining(["extension/src/collection/index.tsx", "shared/src/ai/openai-compatible.ts", "extension/src/insights-local/local-insights.ts"]));
 });
 
 test.each(files)("%s has no logging, browser storage or HTML injection", (file) => {
