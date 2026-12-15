@@ -25,7 +25,8 @@ function Loader() {
   useEffect(() => {
     void (async () => {
       try {
-        await initSdk();
+        // The dialog reports its own load below (succeeded or failed), so the handshake doesn't.
+        await initSdk({ reportsLoad: true });
         // From the panel's or the menu's iframe via the host: validated before anything is read.
         const cfg = parseTestStepsConfig(SDK.getConfiguration());
         if (!cfg) throw new Error(t("ts.badConfig"));
