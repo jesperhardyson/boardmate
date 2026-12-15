@@ -24,10 +24,10 @@ export async function listProjects(deps: ProjectsClientDeps): Promise<AdoProject
   const projects: AdoProject[] = [];
   let continuation: string | null = null;
   for (let pageNo = 0; pageNo < MAX_PAGES; pageNo++) {
-    const url = `${deps.adoBaseUrl}/_apis/projects?api-version=${ADO_API_VERSION}&$top=1000${
+    const url: string = `${deps.adoBaseUrl}/_apis/projects?api-version=${ADO_API_VERSION}&$top=1000${
       continuation ? `&continuationToken=${encodeURIComponent(continuation)}` : ""
     }`;
-    const res = await fetchFn(url, {
+    const res: Response = await fetchFn(url, {
       headers: { Authorization: `Bearer ${token}` },
       redirect: "error", // the token never follows a redirect
     });

@@ -84,7 +84,7 @@ test("applyArtifactLink: a network error after sending the change is uncertain (
     message: t("chat.maybeSaved"),
   });
   // A failed read sent nothing: not uncertain.
-  const readFail = await applyArtifactLink(LINK, deps([new TypeError("fetch failed")])).catch((e: unknown) => e as { uncertain?: boolean });
+  const readFail = (await applyArtifactLink(LINK, deps([new TypeError("fetch failed")])).catch((e: unknown) => e)) as { uncertain?: boolean };
   expect(readFail.uncertain).toBeUndefined();
 });
 
