@@ -277,7 +277,7 @@ export function ChatPanel(props: ChatPanelProps) {
   projectOff,
   settingsUrl,
 } = props;
-  // The avatar in the ADO theme's variant (light or dark), read once per render for every message.
+  // The avatar in the ADO theme's variant (light or dark); brand.ts builds each variant once.
   const avatar = brandAvatar();
   // The saved chat (if any) is read once on mount. A response that was in progress when
   // the iframe was left isn't resumed — only the saved history is shown.
@@ -438,6 +438,19 @@ export function ChatPanel(props: ChatPanelProps) {
   const fieldValues = cards
     .filter((c) => c.at === lastAsked && /^(proposal|field-)/.test(c.chunks[0].type))
     .map((c) => ({ newValue: String((c.chunks[0].proposal as { newValue?: unknown; addition?: unknown })?.newValue ?? (c.chunks[0].proposal as { addition?: unknown })?.addition ?? "") }));
+  const fieldValuesKey = fieldValues.map((v) => v.newValue).join("\u0000");
+  // The shown text per turn, kept until its inputs change: a streamed delta re-renders every turn, and the earlier
+  // answers' text (and the cards) are the same as before.
+  const shownRef = useRef(new WeakMap<TimedTurn, { fn: unknown; items: unknown; cards: unknown; complete: boolean; values: string; out: string }>());
+  const shownText = (turn: TimedTurn, complete: boolean, latest: boolean): string => {
+    if (!hideRepeats) return turn.content;
+    const values = latest ? fieldValuesKey : "";
+    const hit = shownRef.current.get(turn);
+    if (hit && hit.fn === hideRepeats && hit.items === items && hit.cards === codeCards && hit.complete === complete && hit.values === values) return hit.out;
+    const out = hideRepeats(turn.content, items, codeCards, complete, latest ? fieldValues : []);
+    shownRef.current.set(turn, { fn: hideRepeats, items, cards: codeCards, complete, values, out });
+    return out;
+  };
   /** "[card:<key>]" on a line of its own: the code card if there is one, otherwise nothing. */
   const renderCard = (cardKey: string, key: string): ReactNode => {
     const c = codeCards.get(cardKey);
@@ -1067,7 +1080,7 @@ export function ChatPanel(props: ChatPanelProps) {
                       <SourcesRow text={turn.content} sources={sources} origin />
                     )}
                     <Markdown
-                      text={hideRepeats ? hideRepeats(turn.content, items, codeCards, turn !== streamingTurn, i > lastQuestion ? fieldValues : []) : turn.content}
+                      text={shownText(turn, turn !== streamingTurn, i > lastQuestion)}
                       renderRef={renderRef}
                       renderSource={(k, key) => <SourceChip key={key} k={k} text={turn.content} sources={sources} orgUrl={orgUrl} />}
                       renderItem={renderItemFor()}

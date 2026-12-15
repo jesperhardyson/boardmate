@@ -30,9 +30,14 @@ const path = (d: string, fill: string) => `<path d='${d}' fill='${fill}'/>`;
  * The assistant's avatar: the mark's cards on a circle, with a smile in place of the bottom hole.
  * The same drawing as design/logo/boardmate-avatar.svg (brand.test.ts compares them).
  */
-export function brandAvatar(dark?: boolean): string {
+const avatars = new Map<boolean, string>();
+
+export function brandAvatar(dark = isDarkSurface()): string {
+  // Built once per theme: the chat reads it on every render (every streamed delta).
+  const cached = avatars.get(dark);
+  if (cached) return cached;
   const [tile, top, bottom, ink] = brandPalette(dark);
-  return svgUri(
+  const uri = svgUri(
     128,
     `<circle cx='64' cy='64' r='64' fill='${tile}'/>` +
       path("M42 28H68a16 16 0 0 1 16 16a16 16 0 0 1 -16 16H42a6 6 0 0 1 -6 -6V34a6 6 0 0 1 6 -6Z", top) +
@@ -40,6 +45,8 @@ export function brandAvatar(dark?: boolean): string {
       path("M54 39H66a5 5 0 0 1 5 5a5 5 0 0 1 -5 5H54a5 5 0 0 1 -5 -5a5 5 0 0 1 5 -5Z", ink) +
       `<path d='M51 79q12.5 10 25 0' fill='none' stroke='${ink}' stroke-width='8' stroke-linecap='round'/>`,
   );
+  avatars.set(dark, uri);
+  return uri;
 }
 
 /** The Boardmate mark, the same drawing as design/logo/boardmate-mark.svg (brand.test.ts compares them). */
