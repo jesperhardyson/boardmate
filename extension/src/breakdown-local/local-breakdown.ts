@@ -136,7 +136,7 @@ export async function* localGenerateStream(
   const answer = await collectAnswer(provider, messages, { model: connection.model, signal, timeoutMs: AI_TIMEOUT_MS });
   if (signal.aborted) return;
   if (answer.error !== undefined) {
-    yield { type: "error", ...classifyForKey(answer.error, connection.source) };
+    yield { type: "error", ...classifyForKey(answer.error, connection.source, connection.apiKey !== "") };
     return;
   }
   const suggestions = parseSuggestions(answer.raw, maxSuggestions);

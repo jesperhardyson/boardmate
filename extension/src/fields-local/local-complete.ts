@@ -124,7 +124,7 @@ export async function* localCompleteStream(req: CompleteRequest, deps: LocalComp
       signal,
       timeoutMs: AI_TIMEOUT_MS,
       write,
-      classifyError: (error) => classifyForKey(error, connection.source),
+      classifyError: (error) => classifyForKey(error, connection.source, connection.apiKey !== ""),
     });
   }, signal);
 }

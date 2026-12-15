@@ -256,7 +256,7 @@ export async function* localChatStream(req: ChatRequest, deps: LocalChatDeps): A
       features,
       toolCtx,
       write,
-      classifyError: (error) => classifyForKey(error, connection.source),
+      classifyError: (error) => classifyForKey(error, connection.source, connection.apiKey !== ""),
       typeAppearance: loadAppearance,
       // The note's wait already settled the appearance: timeout or error → null, so the loop doesn't wait again.
       initialAppearance: Array.isArray(types) ? types : null,

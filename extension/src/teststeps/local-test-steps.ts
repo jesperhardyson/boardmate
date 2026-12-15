@@ -60,7 +60,7 @@ export async function suggestTestStepsLocally(projectId: string, workItemId: num
   const provider = new OpenRouterProvider({ apiKey: connection.apiKey, baseUrl: connection.baseUrl, auth: connection.auth, name: connection.provider, fetchFn });
   const answer = await collectAnswer(provider, buildTestStepsMessages(ctx, base), { model: connection.model, signal: new AbortController().signal, timeoutMs: AI_TIMEOUT_MS });
   if (answer.error !== undefined) {
-    const failure = classifyForKey(answer.error, connection.source);
+    const failure = classifyForKey(answer.error, connection.source, connection.apiKey !== "");
     throw fail(failure.message, { code: failure.code, ...(failure.retryAfter ? { retryAfter: failure.retryAfter } : {}) });
   }
   const checked = validateSuggestion(base, parseTestStepsAnswer(answer.raw), STEP_LIMITS);

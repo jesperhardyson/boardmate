@@ -104,7 +104,7 @@ export async function localAnalyzeInsights(
   const provider = new OpenRouterProvider({ apiKey: connection.apiKey, baseUrl: connection.baseUrl, auth: connection.auth, name: connection.provider, fetchFn });
   const answer = await collectAnswer(provider, messages, { model: connection.model, timeoutMs: AI_TIMEOUT_MS, signal: deps.signal ?? new AbortController().signal });
   if (answer.error !== undefined) {
-    const failure = classifyForKey(answer.error, connection.source);
+    const failure = classifyForKey(answer.error, connection.source, connection.apiKey !== "");
     throw fail(failure.message, failure.code);
   }
   const parsed = check(answer.raw);
