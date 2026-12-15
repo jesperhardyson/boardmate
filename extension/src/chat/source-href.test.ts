@@ -65,3 +65,13 @@ test("hostedOrgName: the host name on ADO Services only (never a Server collecti
   });
   expect(hostedOrgName()).toBeUndefined();
 });
+
+test("on a Server page the dev.azure.com base is never linked, only the collection URL", () => {
+  const COLL = "https://ado.local/tfs/DefaultCollection";
+  const own = `${COLL}/Proj/_wiki/wikis/W/1/Release`;
+  expect(sourceHref(wiki(own), COLL, undefined, false)).toBe(own);
+  // Even with a host name passed, a dev.azure.com URL is not linked when the page is not hosted.
+  expect(sourceHref(wiki("https://dev.azure.com/DefaultCollection/Proj/_wiki/x"), COLL, "DefaultCollection", false)).toBeUndefined();
+  expect(sourceHref(repo("https://dev.azure.com/contoso/proj/_git/app"), COLL, "contoso", false)).toBeUndefined();
+  expect(sourceHref(wiki("https://other.local/tfs/DefaultCollection/Proj/_wiki/x"), COLL, undefined, false)).toBeUndefined();
+});
