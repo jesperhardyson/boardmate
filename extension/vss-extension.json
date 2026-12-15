@@ -21,7 +21,10 @@
     "support": { "uri": "https://boardmate.hardyson.se/support" }
   },
   "CustomerQnASupport": { "enablemarketplaceqna": true },
-  "targets": [{ "id": "Microsoft.VisualStudio.Services.Cloud" }],
+  "targets": [
+    { "id": "Microsoft.VisualStudio.Services.Cloud" },
+    { "id": "Microsoft.TeamFoundation.Server", "version": "[19.0,)" }
+  ],
   "scopes": [
     "vso.work_write",
     "vso.extension.data_write",

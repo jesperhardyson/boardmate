@@ -194,10 +194,12 @@ type Listing = {
 };
 const listing = manifest as unknown as Listing;
 
-test("the extension installs on Azure DevOps Services only, never on Azure DevOps Server", () => {
-  // "Microsoft.VisualStudio.Services" alone means Services and Server; ".Cloud" limits it to the cloud.
-  const targets = (manifest as unknown as { targets?: { id: string }[] }).targets ?? [];
-  expect(targets.map((t) => t.id)).toEqual(["Microsoft.VisualStudio.Services.Cloud"]);
+test("the extension installs on Azure DevOps Services and on Azure DevOps Server 2022 and newer", () => {
+  // Server 2022 is version 19.0; "Microsoft.VisualStudio.Services" alone would also allow older Server versions.
+  expect((manifest as unknown as { targets?: unknown }).targets).toEqual([
+    { id: "Microsoft.VisualStudio.Services.Cloud" },
+    { id: "Microsoft.TeamFoundation.Server", version: "[19.0,)" },
+  ]);
 });
 
 test("the listing packages overview.md as its details page, and has no pricing page (Boardmate is free)", () => {
