@@ -72,7 +72,7 @@ describe("Analytics off on Server", () => {
     return { ctx, fetchFn };
   }
 
-  for (const code of [404, 410]) {
+  for (const code of [404, 410, 501]) {
     test(`${code} from {base}/{project}/_odata gives "Analytics isn't available"`, async () => {
       const { ctx, fetchFn } = ctxFor(code);
       const res = await executeAnalyticsTool("get_flow_metrics", {}, ctx);
