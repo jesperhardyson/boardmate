@@ -644,6 +644,20 @@ export function ChatPanel(props: ChatPanelProps) {
     let assistantText = "";
     // The response's timestamp is set when the response is created (first delta) and then stays.
     let assistantAt: number | null = null;
+    /** The response failed (an error chunk, or the run threw): the error shows, a started response is marked interrupted. */
+    const fail = (err: SseChunk): void => {
+      setError(err);
+      setSuggestions(undefined);
+      // A started response the error aborted is marked interrupted (and sent that way to the engine).
+      const partial = streamTurns.assistant;
+      if (partial && !partial.interrupted) {
+        const marked: TimedTurn = { ...partial, interrupted: true };
+        streamTurns.assistant = marked;
+        setHistory((prev) => prev.map((x) => (x === partial ? marked : x)));
+      }
+      // Try again removes just this question and its response, nothing else (trace turns remain).
+      failedRef.current = { user: streamTurns.user, assistant: streamTurns.assistant };
+    };
     try {
       const mentioned = referencedPeople(text, latestRef.current.people).slice(0, 5);
       const extras: ChatRunExtras = {
@@ -717,17 +731,7 @@ export function ChatPanel(props: ChatPanelProps) {
           setHistory((prev) => prev.filter((x) => x !== streamTurns.user));
           if (override === undefined) setInput(text);
         } else if (chunk.type === "error") {
-          setError(chunk.message ? chunk : { ...chunk, message: t("error.generic") });
-          setSuggestions(undefined);
-          // A started response the error aborted is marked interrupted (and sent that way to the engine).
-          const partial = streamTurns.assistant;
-          if (partial && !partial.interrupted) {
-            const marked: TimedTurn = { ...partial, interrupted: true };
-            streamTurns.assistant = marked;
-            setHistory((prev) => prev.map((x) => (x === partial ? marked : x)));
-          }
-          // Try again removes just this question and its response, nothing else (trace turns remain).
-          failedRef.current = { user: streamTurns.user, assistant: streamTurns.assistant };
+          fail(chunk.message ? chunk : { ...chunk, message: t("error.generic") });
         } else if (chunk.type === "turn-tools" && (chunk.firstTool === null || typeof chunk.firstTool === "string")) {
           // The response's first tool on the question turn: only then can the question be saved as a test question.
           const asked = streamTurns.user;
@@ -736,6 +740,12 @@ export function ChatPanel(props: ChatPanelProps) {
         } else if (chunk.type === "done") {
           setStatus(null);
         }
+      }
+    } catch (e: unknown) {
+      // A thrown run (network, a bug in a chunk handler): unless Stop or a newer question took over, it's an error.
+      if (myGen === genRef.current && !controller.signal.aborted) {
+        console.error("Boardmate: the chat's response failed", e);
+        fail({ type: "error", message: t("error.generic") });
       }
     } finally {
       if (myGen === genRef.current) setSending(false);
