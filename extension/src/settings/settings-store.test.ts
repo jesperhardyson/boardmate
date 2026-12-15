@@ -157,7 +157,7 @@ test("settings-store: load/save code:<projectId>, wrong shape → default", asyn
   expect(await loadCodeSettings(ds, "p1")).toEqual(on);
 });
 
-test("loadActivation: on/off from the org and project documents; a read error → on (never locked out)", async () => {
+test("loadActivation: on/off from the org and project documents; a read error is thrown, never read as on (rule 18)", async () => {
   const { loadActivation } = await import("./settings-store");
   const ds = memStore();
   expect(await loadActivation(ds, "p1")).toBe(false);
@@ -166,7 +166,7 @@ test("loadActivation: on/off from the org and project documents; a read error �
   await saveSettings(ds, "p2", { enabledProjects: ["p2"] });
   expect(await loadActivation(ds, "p2")).toBe(true);
   const broken: DataStore = { getValue: () => Promise.reject(new Error("no access")), setValue: async () => {} };
-  expect(await loadActivation(broken, "p1")).toBe(true);
+  await expect(loadActivation(broken, "p1")).rejects.toThrow("no access");
 });
 
 test("malformed org and project documents give the defaults (a string enabledProjects never substring-matches)", async () => {

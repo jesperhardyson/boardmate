@@ -78,15 +78,11 @@ export function isEffectivelyEnabled(s: Settings, projectId?: string): boolean {
 }
 
 /**
- * Whether Boardmate is on for the project A read error
- * counts as on: users are never locked out because Extension Data can't be read.
+ * Whether Boardmate is on for the project. A read error is thrown, never read as on: the caller shows an error with a
+ * retry and sends nothing (fail closed, rule 18).
  */
 export async function loadActivation(ds: DataStore, projectId: string): Promise<boolean> {
-  try {
-    return isEffectivelyEnabled(await loadSettings(ds, projectId), projectId);
-  } catch {
-    return true;
-  }
+  return isEffectivelyEnabled(await loadSettings(ds, projectId), projectId);
 }
 
 // The same document the chat reads (chat-local/settings-readers.ts).
