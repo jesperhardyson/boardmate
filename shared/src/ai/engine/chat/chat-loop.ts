@@ -404,7 +404,8 @@ export async function runChatLoop(args: {
         }
         if (notes.length > 0) {
           separateNextText = true;
-          messages.push({ role: "assistant", content: roundText });
+          // An empty answer is left out: some servers reject an assistant message without content.
+          if (roundText) messages.push({ role: "assistant", content: roundText });
           messages.push({ role: "user", content: notes.join("\n\n") });
           continue;
         }
