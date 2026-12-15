@@ -22,6 +22,12 @@ choose.
 
 ### Added
 
+- **Azure DevOps Server 2022 and newer**: Boardmate installs on Server as well as Services. On Server it talks only to
+  your collection's own address. Code and wiki search need the Search extension, and sprint and flow questions need
+  Analytics; when one is missing the chat says the tool isn't available.
+- **Your own AI server**: an organization administrator can share the address of an OpenAI-compatible server with
+  everyone. The address must be https (http only to localhost), the key is optional, and the server must allow your
+  Azure DevOps address through CORS (for Ollama, set `OLLAMA_ORIGINS`). Everyone sees the full address and confirms it.
 - **Your own AI key**: an organization administrator can share one OpenAI or OpenRouter key with everyone, or each
   person adds their own key for OpenAI, OpenRouter, Azure OpenAI or any OpenAI-compatible service such as LiteLLM.
   A personal key is stored under your own Azure DevOps account and only you can read it.

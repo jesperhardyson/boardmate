@@ -29,7 +29,7 @@ On a test case, **Write test steps** suggests real steps — action and expected
 
 ## Bring your own AI, with no Boardmate server
 
-- **Your AI provider, your key.** An organization admin can share one OpenAI or OpenRouter key with everyone, or each person adds their own key for OpenAI, OpenRouter, Azure OpenAI or any OpenAI-compatible endpoint such as LiteLLM. A personal key is stored under your own Azure DevOps account, and only you can read it.
+- **Your AI provider, your key.** An organization admin can share one OpenAI or OpenRouter key, or the address of your own OpenAI-compatible server, with everyone, or each person adds their own key for OpenAI, OpenRouter, Azure OpenAI or any OpenAI-compatible endpoint such as LiteLLM. A personal key is stored under your own Azure DevOps account, and only you can read it.
 - **Know what a shared key means.** Everyone who uses Boardmate in the organization can read a shared key, so use a key made only for Boardmate with a spending limit. Each person confirms the shared setting before anything is sent, and again when it changes.
 - **No server, nothing to us.** Boardmate has no server of its own. Work items, wiki pages and code go only to Azure DevOps and to the AI provider you chose. There is no telemetry and no analytics; we never see your content, your keys or your usage.
 - **Your permissions, enforced in code.** Every read and write runs with the signed-in user's own Azure DevOps token, through a fixed list of operations. Destructive operations such as deleting projects or mass deletes are not available at all.
@@ -51,7 +51,8 @@ The full guide is at [boardmate.hardyson.se/get-started](https://boardmate.hardy
 
 ## Requirements
 
-- Azure DevOps Services (cloud). Azure DevOps Server (on-premises) is not supported, and the extension can't be installed there.
+- Azure DevOps Services (cloud), or Azure DevOps Server 2022 and newer (on-premises). Older Server versions are not supported.
+- On Server, code and wiki search need the Search extension on the server, and sprint and flow questions need Analytics. Without them the chat says the tool isn't available.
 - An API key for an AI provider reachable from the browser over HTTPS, with a model that supports tool calling for the chat.
 
 ## Support

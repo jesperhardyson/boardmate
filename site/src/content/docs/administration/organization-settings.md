@@ -16,8 +16,8 @@ projects use Boardmate.
 ## AI connection
 
 How people reach your AI service: **Personal keys** (each person adds their own; nothing to set up here) or a
-**Shared key** (one key for everyone, saved here once, with OpenAI or OpenRouter). The panel says plainly who can read
-the key: everyone who uses Boardmate can read a shared key. Each person confirms a shared setting before anything is
+**Shared key** (one key for everyone, saved here once, with OpenAI, OpenRouter or your own OpenAI-compatible server). The panel says plainly who can read
+the key: everyone who uses Boardmate can read a shared key. Each person confirms a shared setting, including the server address, before anything is
 sent, and again when it changes. Setup is described in
 [Connect your AI provider](/docs/getting-started/ai-provider/).
 

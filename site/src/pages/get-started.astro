@@ -38,7 +38,9 @@ const toc = [
           it.
         </p>
         <p>
-          Boardmate supports <strong>Azure DevOps Services</strong> (dev.azure.com). Azure DevOps Server is not supported.
+          Boardmate supports <strong>Azure DevOps Services</strong> (dev.azure.com) and <strong>Azure DevOps Server 2022 and newer</strong>.
+          On Server, install it from the Marketplace or upload the downloaded file under Collection settings → Extensions →
+          Browse local extensions. Code and wiki search need the Search extension, and sprint and flow questions need Analytics.
           Boardmate is free, with everything included and nothing to buy.
         </p>
 
@@ -49,8 +51,9 @@ const toc = [
         </p>
         <ul>
           <li>
-            <strong>Shared key:</strong> the administrator chooses <strong>OpenRouter</strong> or <strong>OpenAI</strong>,
-            checks the model and saves one key for everyone. Everyone who uses Boardmate in the organization can read a
+            <strong>Shared key:</strong> the administrator chooses <strong>OpenRouter</strong>, <strong>OpenAI</strong> or an
+            <strong>OpenAI-compatible</strong> server of your own, checks the model and saves one key for everyone. Everyone sees
+            the server address and confirms it. Everyone who uses Boardmate in the organization can read a
             shared key, so use a key made only for Boardmate and set a spending limit at the provider.
           </li>
           <li>
@@ -68,7 +71,7 @@ const toc = [
               <tr><td>OpenRouter</td><td>Fixed address. Use a model that supports tool calls. Recommended: <code>openai/gpt-4.1-mini</code>.</td></tr>
               <tr><td>OpenAI</td><td>Fixed address. Recommended: <code>gpt-4.1-mini</code>.</td></tr>
               <tr><td>Azure OpenAI</td><td>Personal keys only. The v1 API: <code>https://&lt;resource&gt;.openai.azure.com/openai/v1</code>; the model is your deployment name.</td></tr>
-              <tr><td>OpenAI-compatible</td><td>Personal keys only. Any service with the OpenAI chat completions API, streaming and tool calls. Enter its <code>https://…/v1</code> address.</td></tr>
+              <tr><td>OpenAI-compatible</td><td>Personal or shared. Any service with the OpenAI chat completions API, streaming and tool calls. Enter its <code>https://…/v1</code> address (http only to localhost). The key is optional, and the server must allow your Azure DevOps address through CORS (for Ollama, set <code>OLLAMA_ORIGINS</code>).</td></tr>
             </tbody>
           </table>
         </div>

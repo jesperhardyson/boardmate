@@ -7,7 +7,7 @@ Last reviewed: 2026-12-14.
 
 ## Architecture in one paragraph
 
-Boardmate is an Azure DevOps Services extension. All of its code runs in the user's browser, in the extension's iframes
+Boardmate is an Azure DevOps extension (Azure DevOps Services and Azure DevOps Server 2022 and newer). All of its code runs in the user's browser, in the extension's iframes
 inside Azure DevOps. It calls the Azure DevOps hosts with the user's own token and the AI provider the organization or
 the user chose with an API key. There is no Boardmate server, database or telemetry: Hardyson receives nothing from the
 extension. Settings live in Azure DevOps Extension Data, the chat in the browser's `sessionStorage`.
@@ -25,10 +25,12 @@ extension. Settings live in Azure DevOps Extension Data, the chat in the browser
 
 ## Trust boundaries
 
-1. **The user's browser ↔ Azure DevOps.** The token goes only to `dev.azure.com` and its `almsearch`, `vssps`,
-   `extmgmt` and `analytics` hosts (rule 6). Azure DevOps enforces the user's permissions on every call (rule 9).
+1. **The user's browser ↔ Azure DevOps.** On Services the token goes only to `dev.azure.com` and its `almsearch`,
+   `vssps`, `extmgmt` and `analytics` hosts. On Server it goes only to the collection URL the page itself runs on,
+   read from the SDK location service (rule 6). Azure DevOps enforces the user's permissions on every call (rule 9).
 2. **The user's browser ↔ the AI provider.** Content the feature needs and the AI key go to the provider's address.
-   For a shared key that address is fixed in the source (OpenAI or OpenRouter, rule 2); for a personal key it is the
+   For a shared OpenAI or OpenRouter key that address is fixed in the source; for a shared OpenAI-compatible server it
+   is the address in the shared document, which every user sees and confirms (rule 2); for a personal key it is the
    user's own choice. The provider processes the content under the customer's own agreement with it.
 3. **Extension Data scopes.** The default scope (organization-wide) is readable *and writable* by everyone who uses the
    extension in the organization, not only by administrators (measured live 2026-11-06). The User scope belongs to one
@@ -45,10 +47,15 @@ receives nothing from the extension.
 
 Anyone who can use the extension can write the shared `boardmate-ai` document.
 
-- **Swapping the address.** A shared key only goes to a fixed provider address in the source; `parseSharedConnection`
-  ignores any address in the document (rule 2). Custom addresses exist only in the personal mode, in the User scope.
+- **Swapping the address.** For OpenAI and OpenRouter the address is fixed in the source and `parseSharedConnection`
+  ignores any address in the document. The shared `openai-compatible` provider does carry an address in the document,
+  so a colleague who can write it could point everyone at their own server and receive their content and key. This is
+  mitigated by the per-user confirmation: the confirmation card shows the full address and nothing is sent until each
+  user confirms, again after every change (rule 2, rule 3). The address must be `https:` (`http:` only to `localhost`,
+  `127.0.0.1` and `[::1]`) and have no credentials, query or fragment. A shared `http://localhost` address means each
+  user's browser calls their own computer.
 - **Swapping the key or provider** (a key on the attacker's own provider account would let the attacker read
-  colleagues' content in that account's logs). Each user stores a fingerprint (SHA-256 of provider, model and key) in
+  colleagues' content in that account's logs). Each user stores a fingerprint (SHA-256 of provider, model, key and address) in
   the User scope. When it is missing or differs, the client shows "The AI setting has changed" and sends no content
   until the user confirms (rule 3, `ConfirmCard`).
 - **Hiding where content goes.** The UI always shows the provider and whether the key is personal or shared (rule 7).
@@ -57,8 +64,9 @@ Anyone who can use the extension can write the shared `boardmate-ai` document.
 
 ### The ADO token leaks
 
-- The token is only sent to the Azure DevOps hosts above, never to an AI provider and never to an address from a scope
-  ordinary users can write (rule 6).
+- The token is only sent to the page's own Azure DevOps addresses above (on Server, exactly the collection URL from the
+  SDK location service, never `dev.azure.com`), never to an AI provider and never to an address from a scope ordinary
+  users can write (rule 6).
 - Every call with a credential sets `redirect: "error"`, so a redirect can't carry the token to another host (rule 6,
   `extension/src/api/redirect-guard.test.ts`).
 - A token or key is never put in a query string; streaming uses `fetch` with headers (rule 13).

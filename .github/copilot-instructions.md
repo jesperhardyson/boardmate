@@ -13,7 +13,7 @@ proprietorship); product site <https://boardmate.hardyson.se>.
 
 - **English only.** UI text, prompts, rules, eval, docs, code comments and commit messages are in
   English. The assistant answers in the language the user writes in (English by default).
-- **Azure DevOps Services only.** ADO Server/on-prem is not supported.
+- **Azure DevOps Services and Azure DevOps Server 2022 and newer.** Older Server versions are not supported.
 
 **There is no Boardmate server.** Everything runs in the user's browser, inside Azure DevOps: the extension calls
 Azure DevOps with the user's own token and the organization's or the user's own AI service with its key. Hardyson
@@ -46,8 +46,8 @@ Monorepo, npm workspaces, shared TypeScript types:
   through `adoFetch` and the AI service only through `openai-compatible.ts`.
 - **AI connection** (`extension/src/ai-connection/`): a **personal key** in the User scope of Extension Data, or a
   **shared key** an administrator saves in the organization's Extension Data. The personal key wins. A shared key
-  only goes to a fixed provider address (OpenAI or OpenRouter); a personal key may also use Azure OpenAI or any
-  OpenAI-compatible address. Anthropic is in the provider list but not offered until it has been verified live from
+  goes to OpenAI, OpenRouter or an OpenAI-compatible address the administrator enters (every user confirms the full
+  address, rule 2); a personal key may also use Azure OpenAI. Anthropic is in the provider list but not offered until it has been verified live from
   the browser. A gateway mode (a server the organization runs) is designed but not built.
 - **Storage:** everything is in ADO's Extension Data Service (project settings, field mapping, prompt templates,
   connection settings) or in the browser's `sessionStorage` (chat). There is no database.
@@ -61,18 +61,22 @@ browser with that user's rights. These rules are non-negotiable. Rules 1–7 are
    secret from users belongs in a gateway. Still: a key is never logged, put in a URL, kept in `localStorage` or
    `sessionStorage`, kept in component state after Save, or rendered back (the panel shows that a key is saved, not the
    key). Guard: `extension/src/ai-connection/key-guard.test.ts`.
-2. **Nothing others can write may choose a free-form address.** A shared key only goes to a fixed provider address in
-   the source (`parseSharedConnection` ignores any address in the document). Custom addresses exist only in the
-   personal mode, in the User scope.
+2. **A shared address is shown and confirmed by every user.** The shared document may carry an address only for the
+   `openai-compatible` provider; for OpenAI and OpenRouter `parseSharedConnection` ignores any address in the
+   document and uses the fixed one in the source. The address must be `https:` (`http:` only to `localhost`,
+   `127.0.0.1` and `[::1]`) and have no credentials, query or fragment. The confirmation card shows the full address,
+   and a changed address needs each user's confirmation again (rule 3). Azure OpenAI stays personal only.
 3. **A changed shared setting needs the user's confirmation.** Each user stores a fingerprint (SHA-256 of provider,
-   model and key) in the User scope. When it's missing or differs, the client shows "The AI setting has changed" and
+   model, key and address) in the User scope. When it's missing or differs, the client shows "The AI setting has changed" and
    sends no content until the user confirms (`ConfirmCard`). Without this, anyone who can write the shared document
    could swap in a key on their own provider account and receive colleagues' content.
 4. **A gateway, when it is built, outranks a shared key, and its address is confirmed too**, before the ADO token is
    sent to it.
 5. **A personal setting affects only that user.** It's never read from or written to a shared scope.
-6. **The ADO token only goes to Azure DevOps** (`dev.azure.com` and its `almsearch`, `vssps`, `extmgmt` and
-   `analytics` hosts). Never to an AI provider, and never to an address from a scope ordinary users can write.
+6. **The ADO token only goes to the page's own Azure DevOps addresses.** On Services that is `dev.azure.com` and its
+   `almsearch`, `vssps`, `extmgmt` and `analytics` hosts for the organization. On Server it is exactly the collection
+   URL from the SDK location service (for example `https://ado.contoso.local/tfs/DefaultCollection`), never
+   `dev.azure.com`, never a guessed address. Never to an AI provider, and never to an address from a scope ordinary users can write.
    **Every call with a credential sets `redirect: "error"`**: in the extension in the same call, in the engine through
    `adoFetch` and `fetchWithoutRedirect`. Guard: `extension/src/api/redirect-guard.test.ts`.
 7. **The UI always shows where content goes:** the provider, and whether the key is personal or shared.
@@ -616,8 +620,8 @@ renders (the hub announces `"ask-user"`, the sidebar doesn't).
   path links, the settings link) comes from the SDK's location service
   (`ms.vss-features.location-service`, `getServiceLocation()` without arguments =
   the organization's root URL), once per iframe, without a trailing
-  slash (`adoOrgBaseUrl`/`resolveAdoBaseUrl` in `host.ts`); only https is accepted, with
-  `https://dev.azure.com/{org}` as the fallback. Fail closed: if it can't be determined, the cards read/write nothing
+  slash (`adoOrgBaseUrl`/`resolveAdoBaseUrl` in `host.ts`); https is accepted (http only on Server, never on a hosted page), with
+  `https://dev.azure.com/{org}` as the fallback on Services only. Fail closed: if it can't be determined, the cards read/write nothing
   and say "Couldn't determine the Azure DevOps address — nothing was read or written.", and links become text.
 - Icon URLs are always built from `adoBaseUrl` (`type-appearance.ts`);
   `icon.url` in ADO's response is never followed.
@@ -802,7 +806,7 @@ renders (the hub announces `"ask-user"`, the sidebar doesn't).
   the client from the known source's URL (never from model text) and shown as a lazy-loaded numbered chip
   (`SourceChip`); in the same lazy chunk, the origin line at the top ("From the project wiki" …) and the "Sources" cards at the end
   of the answer (`SourcesRow`, `SourceRef.detail` = heading or path). "Tip: …" becomes a gray box, `> …` a quote. The source
-  chips' wiki and repo URLs must start with `orgUrl` (the iframe's ADO root) or `https://dev.azure.com/{org}/`
+  chips' wiki and repo URLs must start with `orgUrl` (the iframe's ADO root) or, on Services, `https://dev.azure.com/{org}/`
   (`chat/source-href.ts`); otherwise they aren't linked.
 - **`clientFeatures`.** Each entry announces in `ChatRequest.clientFeatures` which cards it renders
   (`"sources"`, `"create-node"`, `"plan"` etc.; `LOCAL_CHAT_FEATURES` and `LOCAL_HUB_CHAT_FEATURES` in
@@ -1037,13 +1041,18 @@ actual types. Unknown types/fields → graceful degradation, never errors.
 
 ## Platform: Azure DevOps Services
 
-Boardmate supports **Azure DevOps Services** (cloud) only; ADO Server/on-prem is not supported.
-- ADO REST: use `ADO_API_VERSION` from shared (7.0 today, which Services supports) — abstract
-  the API version, never hard-code it in the calls.
-- The ADO hosts are built from the organization name (`adoUrlsFor` in `shared/src/ai/engine/auth/ado-urls.ts`), never
-  from configuration (rule 6).
-- Some code and comments still mention Server variants (e.g. base URLs); don't add new
-  Server-specific behavior, and replace leftovers with Services when you touch them.
+Boardmate supports **Azure DevOps Services** (cloud) and **Azure DevOps Server 2022 and newer** (manifest target
+`Microsoft.TeamFoundation.Server` `[19.0,)`). Older Server versions are not supported.
+- ADO REST: use `ADO_API_VERSION` from shared (7.0 today, which Services and Server 2022 both support) — abstract
+  the API version, never hard-code it in the calls. There is no version fallback code.
+- **Services:** the ADO hosts are built from the organization name (`adoUrlsFor` in
+  `shared/src/ai/engine/auth/ado-urls.ts`), never from configuration (rule 6).
+- **Server:** all ADO calls (work items, Search, identities, Extension Data, Analytics) go to the page's own collection
+  URL from the SDK location service (`adoOrgBaseUrl`/`pageAdoUrls` in `host.ts`), which may sit under a virtual
+  directory such as `/tfs/DefaultCollection`. `http:` is accepted for that collection on Server only, never on a hosted
+  page. Never use `dev.azure.com` on Server (rule 6).
+- **Server prerequisites:** code and wiki search need the Search extension on the server; sprint and flow questions need
+  Analytics. When one is missing (404, 501 or 410) the chat says the tool isn't available instead of failing the turn.
 - Publishing: Marketplace under the publisher `Hardyson` (dev ID `boardmate-preview`, prod ID `boardmate`).
 - The iframe runs under Microsoft's CSP from a sandboxed origin, and the AI service is called straight from it. Verify
   CSP (`connect-src`) and the provider's CORS live from the browser before a provider or a new host is offered (rule 8).

@@ -230,14 +230,14 @@ An administrator chooses between two ways in Organization settings → Boardmate
   stored in Azure DevOps under that person's account and only they can read it. Nothing to set up for the
   organization. Providers: OpenRouter, OpenAI, Azure OpenAI or an OpenAI-compatible service.
 - **Shared key:** one key for everyone, saved once by the administrator. Providers: OpenRouter or OpenAI, at their fixed
-  addresses. **Everyone who can use Boardmate here can read this key** with the browser's developer tools, and can
+  addresses, or an OpenAI-compatible server of your own (https address; the key is optional). **Everyone who can use Boardmate here can read this key** with the browser's developer tools, and can
   replace it. Use a key made only for Boardmate, and set a spending limit at the provider.
 
 For either, choose the **provider**, enter the **model** (the recommended model is filled in, for example
 `openai/gpt-4.1-mini` for OpenRouter and `gpt-4.1-mini` for OpenAI) and the **API key**, and select **Save**. For Azure
 OpenAI and OpenAI-compatible services you also enter the **address** (https, for example
 `https://<resource>.openai.azure.com/openai/v1` for Azure OpenAI, where the model is your deployment name). The key
-field is cleared after saving, and a saved key is never shown again. **Remove key** deletes it; also revoke it at the
+field is cleared after saving, and a saved key is never shown again; leave it blank to keep the saved key. **Remove key** deletes it; also revoke it at the
 provider.
 
 - A personal key wins over the shared key. Under each AI feature a line says where content goes, for example "Content

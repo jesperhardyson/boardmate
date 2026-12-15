@@ -7,7 +7,8 @@ order: 2
 
 ## Which Azure DevOps versions are supported?
 
-Azure DevOps Services (dev.azure.com). Azure DevOps Server installed on your own servers is not supported.
+Azure DevOps Services (dev.azure.com) and Azure DevOps Server 2022 and newer. Older Server versions are not supported. See
+[Install from the Marketplace](/docs/getting-started/install/).
 
 ## What does Boardmate cost?
 
@@ -16,7 +17,7 @@ your own agreement with it.
 
 ## Do we need our own AI key?
 
-Yes. Either an administrator saves one shared key for the organization (OpenAI or OpenRouter), or each person adds their
+Yes. Either an administrator saves one shared key for the organization (OpenAI, OpenRouter or your own OpenAI-compatible server), or each person adds their
 own key (OpenAI, OpenRouter, Azure OpenAI or an OpenAI-compatible service with streaming and tool calls). See
 [Connect your AI provider](/docs/getting-started/ai-provider/).
 

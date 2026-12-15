@@ -26,6 +26,19 @@ The chat and the panels say what happened:
 - If the provider limits your requests or your credits have run out, the message says so; check your account at the
   provider.
 
+## "Can't reach the AI service" with your own AI server
+
+The browser couldn't call the server. Check that the address is right and uses `https` (`http` works only for
+`localhost`, `127.0.0.1` and `[::1]`), and that the server allows your Azure DevOps address through CORS. For Ollama,
+set `OLLAMA_ORIGINS`. A shared `http://localhost` address means each person's browser calls their own computer. See
+[Your own AI server](/docs/getting-started/ai-provider/#your-own-ai-server).
+
+## The chat says a tool isn't available (Azure DevOps Server)
+
+On Server, code and wiki search need the **Search** extension, and sprint and flow questions need **Analytics**. Ask a
+collection administrator to turn it on; the rest of the chat keeps working. See
+[Install from the Marketplace](/docs/getting-started/install/).
+
 ## A suggestion didn't reach the field
 
 - After **Use in field**, the text is only in the form: **save the work item** to keep it.

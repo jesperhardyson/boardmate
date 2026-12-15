@@ -29,10 +29,10 @@ Pull requests are merged by the maintainer; by contributing you agree that your 
 ## Conventions
 
 - **English only**: UI text, prompts, docs, code comments and commit messages.
-- **Azure DevOps Services only**; Azure DevOps Server is not supported.
+- **Azure DevOps Services and Azure DevOps Server 2022 and newer**; older Server versions are not supported.
 - **Security rules come first.** Read the security rules in
   [`.github/copilot-instructions.md`](.github/copilot-instructions.md) before changing anything that calls Azure
-  DevOps or an AI provider: the Azure DevOps token goes only to Azure DevOps hosts, the AI key only to the AI
+  DevOps or an AI provider: the Azure DevOps token goes only to the page's own Azure DevOps addresses, the AI key only to the AI
   provider, every credentialed call refuses redirects, and nothing is written without the user's approval.
 - **Use synthetic test data** only, in tests and when trying the extension.
 

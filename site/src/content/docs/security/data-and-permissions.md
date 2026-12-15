@@ -17,8 +17,10 @@ flow) and to write wiki pages (only the pages you approve in the chat).
 Boardmate runs entirely in your browser, inside Azure DevOps. It has no server of its own, and Hardyson receives no
 content, usage data or telemetry. Your browser talks to only two kinds of services:
 
-- **Azure DevOps**, with your own sign-in. Your Azure DevOps token is never sent anywhere else.
-- **The AI provider** in your personal key or in your organization's shared key, with that key.
+- **Azure DevOps**, with your own sign-in: on Services its Microsoft addresses, on Server your collection's own address.
+  Your Azure DevOps token is never sent anywhere else.
+- **The AI provider** in your personal key or in your organization's shared key, with that key. That can be your
+  organization's own AI server.
 
 ## What is stored, and where
 
@@ -38,7 +40,9 @@ A key used from the browser can be read by the people who use it:
 - A **shared key** can be read, and replaced, by everyone who uses Boardmate in the organization, with the browser's
   developer tools. Use a key made only for Boardmate and set a spending limit at the provider.
 
-When the shared setting changes, each person sees what changed and confirms it before anything more is sent.
+When the shared setting changes, each person sees what changed and confirms it before anything more is sent. For a
+shared OpenAI-compatible server, the confirmation shows the full server address, so nobody's content goes to a new
+address without their say.
 
 ## What the AI provider sees
 

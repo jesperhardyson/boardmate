@@ -1,7 +1,7 @@
 # Boardmate for Azure DevOps
 
 Your AI teammate in Azure Boards: better work items, smarter breakdowns, and answers from the
-project's documentation and code. Boardmate is a free extension for **Azure DevOps Services**. It has no server of
+project's documentation and code. Boardmate is a free extension for **Azure DevOps Services** and **Azure DevOps Server 2022 and newer**. It has no server of
 its own: everything runs in the user's browser, inside Azure DevOps, and AI requests go straight to the AI service the
 organization or the user chooses.
 
@@ -57,9 +57,9 @@ Each organization chooses how its users reach an AI service:
 - **Personal key:** each user adds their own key. It is stored in Azure DevOps under that user's account (the User
   scope of Extension Data). Providers: OpenAI, OpenRouter, Azure OpenAI or any OpenAI-compatible https address.
 - **Shared key:** an organization administrator saves one key for everyone in **Organization settings › Boardmate ›
-  AI connection**. Providers: OpenAI or OpenRouter, at fixed addresses. Everyone who can use Boardmate can read this
+  AI connection**. Providers: OpenAI, OpenRouter, or your own OpenAI-compatible server at an https address you enter (http only to localhost). Everyone who can use Boardmate can read this
   key with the browser's developer tools, so it should be a key made only for Boardmate, with a spending limit.
-  Each user confirms the shared setting once, and again whenever it changes, before any content is sent.
+  Each user confirms the shared setting, including the full server address, once, and again whenever it changes, before any content is sent. Your own server must allow the Azure DevOps address through CORS.
 
 A personal key wins over a shared key. Work item content and chat text go from the browser straight to the chosen
 provider, under the customer's own agreement with that provider. Hardyson receives no content, usage data or
