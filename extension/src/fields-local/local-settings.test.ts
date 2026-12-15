@@ -2,6 +2,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { DEFAULT_DOC_CAPABILITIES, type SseChunk } from "@boardmate/shared";
 import type { ConnectionStore } from "../ai-connection/connection";
+import { adoUrlsFor } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
 import { STANDARD_EDITOR_FIELDS } from "../api/project-fields-client";
 import { CONNECTION } from "../i18n/en-connection";
 import type { StoredPromptTemplate } from "../prompts/template-store";
@@ -38,10 +39,12 @@ function services(over: (u: string) => Response | undefined = () => undefined) {
 }
 
 const session = { orgName: "my-org", orgId: "org-id", user: { id: "user-id" } };
-const settingsDeps = (fetchFn: typeof fetch): LocalSettingsDeps => ({ session, getToken: async () => "ado-token", extensionId: "boardmate", readFieldRoles: async () => null, fetchFn });
+const getAdoUrls = async () => adoUrlsFor("my-org");
+const settingsDeps = (fetchFn: typeof fetch): LocalSettingsDeps => ({ session, getToken: async () => "ado-token", getAdoUrls, extensionId: "boardmate", readFieldRoles: async () => null, fetchFn });
 const previewDeps = (fetchFn: typeof fetch): LocalPreviewDeps => ({
   session,
   getToken: async () => "ado-token",
+  getAdoUrls,
   extension: { publisherId: "Hardyson", extensionId: "boardmate" },
   readProjectContext: async () => "",
   readCapabilities: async () => DEFAULT_DOC_CAPABILITIES,
@@ -83,6 +86,15 @@ describe("local settings reads", () => {
   test("the field roles table is null when the project's types can't be read", async () => {
     const s = services(() => new Response(null, { status: 500 }));
     expect(await localFieldRoles(PROJECT, settingsDeps(s.fetchFn))).toBeNull();
+  });
+
+  test("unknown ADO addresses make no call", async () => {
+    const s = services();
+    const deps = { ...settingsDeps(s.fetchFn), getAdoUrls: async () => null };
+    expect(await localFieldRoles(PROJECT, deps)).toBeNull();
+    expect(await localEditorFields(PROJECT, deps)).toBe(STANDARD_EDITOR_FIELDS);
+    await expect(localPromptPreview(PROJECT, 7, template, { ...previewDeps(s.fetchFn), getAdoUrls: async () => null })).rejects.toThrow();
+    expect(s.urls).toEqual([]);
   });
 });
 

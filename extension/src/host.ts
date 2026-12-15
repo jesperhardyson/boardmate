@@ -9,6 +9,7 @@ import { SETTINGS_CONFLICT, SETTINGS_READ_FAILED, WRITE_REFUSED } from "./i18n/e
 import { fieldTitle } from "./i18n/field-names";
 import { fill } from "./i18n/en";
 import { openSidebar, PANEL_SIZE_LARGE } from "./host-panel";
+import { adoUrlsFor, adoUrlsForCollection, type AdoUrls } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
 
 // Stable contribution IDs (the package's enums are AMD modules that don't bundle cleanly;
 // the values are stable). Verified live against ADO Services.
@@ -73,6 +74,35 @@ export function adoOrgBaseUrl(): Promise<string | undefined> {
     isHosted: host.isHosted,
     hostName: host.name,
   }));
+}
+
+/**
+ * The ADO addresses every browser entry calls (the only place outside tests that builds them):
+ * - Services (`isHosted`): the Microsoft hosts for the org name (adoUrlsFor);
+ * - Server: all five are the collection URL from the location service (adoUrlsForCollection), http allowed.
+ * Anything that can't be resolved, including a Services host on a non-hosted page, gives null: the entry
+ * then makes no call. NEVER dev.azure.com on Server.
+ */
+export async function resolveAdoUrls(deps: {
+  isHosted: boolean;
+  hostName: string;
+  getBaseUrl: () => Promise<string | undefined>;
+}): Promise<AdoUrls | null> {
+  try {
+    if (deps.isHosted) return adoUrlsFor(deps.hostName);
+    const base = await deps.getBaseUrl();
+    return base ? adoUrlsForCollection(base, { allowHttp: !deps.isHosted }) : null;
+  } catch {
+    return null;
+  }
+}
+
+let adoUrlsPromise: Promise<AdoUrls | null> | undefined;
+
+/** The page's ADO addresses (see resolveAdoUrls), determined once per iframe. */
+export function pageAdoUrls(): Promise<AdoUrls | null> {
+  const host = SDK.getHost();
+  return (adoUrlsPromise ??= resolveAdoUrls({ isHosted: host.isHosted, hostName: host.name, getBaseUrl: adoOrgBaseUrl }));
 }
 
 /**

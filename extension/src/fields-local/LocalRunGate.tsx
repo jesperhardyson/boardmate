@@ -5,7 +5,7 @@ import { ConnectionGate } from "../ai-connection/ConnectionGate";
 import { hostConnectionStore } from "../ai-connection/connection-store";
 import type { KeyConnection } from "../ai-connection/connection";
 import { loadProjectContext } from "../context/project-context-store";
-import { getDataStore, getToken } from "../host";
+import { getDataStore, getToken, pageAdoUrls } from "../host";
 import { currentOrg, currentUser } from "../host-session";
 import { loadDocCapabilities } from "../settings/settings-store";
 import type { FieldRun } from "../workitem/field-actions";
@@ -26,6 +26,7 @@ export function localRunComplete(connection: KeyConnection): RunComplete {
     localCompleteStream(req, {
       connection,
       getToken,
+      getAdoUrls: pageAdoUrls,
       session: { orgName: org.name, orgId: org.id, user: currentUser() },
       extension: { publisherId, extensionId },
       readProjectContext: async (projectId) => loadProjectContext(await getDataStore(), projectId),

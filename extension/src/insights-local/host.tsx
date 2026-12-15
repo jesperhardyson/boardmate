@@ -5,7 +5,7 @@ import { ConnectionGate } from "../ai-connection/ConnectionGate";
 import { hostConnectionStore } from "../ai-connection/connection-store";
 import { loadProjectContext } from "../context/project-context-store";
 import { localRunComplete } from "../fields-local/LocalRunGate";
-import { getDataStore, getToken } from "../host";
+import { getDataStore, getToken, pageAdoUrls } from "../host";
 import { currentOrg, currentUser } from "../host-session";
 import { LOCAL_GATES as T } from "../i18n/en-local-gates";
 import type { InsightsCalls } from "../insights/insights-entry";
@@ -20,6 +20,7 @@ function deps(): LocalInsightsDeps {
   return {
     session: { orgName: org.name, orgId: org.id, user: currentUser() },
     getToken,
+    getAdoUrls: pageAdoUrls,
     extensionId: SDK.getExtensionContext().extensionId,
     readSettings: async (projectId) => loadInsightsSettings(await getDataStore(), projectId),
     readFieldRoles: async (projectId) => loadFieldRoles(await getDataStore(), projectId),

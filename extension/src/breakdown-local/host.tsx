@@ -5,7 +5,7 @@ import type { CreateChildrenResponse } from "@boardmate/shared";
 import { ConnectionGate } from "../ai-connection/ConnectionGate";
 import { hostConnectionStore } from "../ai-connection/connection-store";
 import type { ChildGeneratorProps } from "../childgen/ChildGenerator";
-import { getDataStore, getToken } from "../host";
+import { getDataStore, getToken, pageAdoUrls } from "../host";
 import { currentOrg, currentUser } from "../host-session";
 import { LOCAL_GATES as T } from "../i18n/en-local-gates";
 import { loadFieldRoles } from "../settings/settings-store";
@@ -19,6 +19,7 @@ function deps(): LocalBreakdownDeps {
   return {
     session: { orgName: org.name, orgId: org.id, user: currentUser() },
     getToken,
+    getAdoUrls: pageAdoUrls,
     extensionId: SDK.getExtensionContext().extensionId,
     // The same document the settings page writes (childgen/type-pairs-store.ts).
     readGeneratorDoc: async (projectId) => (await getDataStore()).getValue<unknown>(`childgen:${projectId}`),

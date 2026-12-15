@@ -1,4 +1,4 @@
-import { currentProjectName, extensionVersion, getToken } from "../host";
+import { currentProjectName, extensionVersion, getToken, pageAdoUrls } from "../host";
 import { openTestStepsDialog } from "../host-panel";
 import { currentOrg, currentUser } from "../host-session";
 import { App, type AppProps } from "./App";
@@ -16,10 +16,10 @@ export type LocalHubProps = Omit<AppProps, "run" | "version" | "onCreateWorkItem
 export function LocalHub(props: LocalHubProps) {
   const writes = useMemo((): LocalWritesDeps => {
     const org = currentOrg();
-    return { getToken, orgName: org.name, orgId: org.id, userId: currentUser().id, readFieldRoles: chatSettingsReaders.readFieldRoles };
+    return { getToken, getAdoUrls: pageAdoUrls, orgName: org.name, orgId: org.id, userId: currentUser().id, readFieldRoles: chatSettingsReaders.readFieldRoles };
   }, []);
   const suggestions = useMemo(
-    () => localSuggestions({ getToken, org: currentOrg(), user: currentUser(), projectId: props.projectId, projectName: currentProjectName() }),
+    () => localSuggestions({ getToken, getAdoUrls: pageAdoUrls, org: currentOrg(), user: currentUser(), projectId: props.projectId, projectName: currentProjectName() }),
     [props.projectId],
   );
   const hub = (run: AppProps["run"]) => (
@@ -44,7 +44,7 @@ export function LocalHub(props: LocalHubProps) {
     <LocalChatEntry
       projectId={props.projectId}
       projectName={currentProjectName()}
-      session={{ getToken, org: currentOrg(), user: currentUser() }}
+      session={{ getToken, getAdoUrls: pageAdoUrls, org: currentOrg(), user: currentUser() }}
       readers={chatSettingsReaders}
     >
       {hub}

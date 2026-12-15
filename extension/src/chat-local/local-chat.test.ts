@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 import { DEFAULT_CODE_SETTINGS, DEFAULT_DOC_CAPABILITIES, type ChatRequest, type SseChunk } from "@boardmate/shared";
 import type { KeyConnection } from "../ai-connection/connection";
 import { CONNECTION } from "../i18n/en-connection";
+import { adoUrlsFor } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
 import { questionFromHistory, type CapturedTurn } from "../chat/test-questions";
 import { LOCAL_CHAT_FEATURES, LOCAL_CHAT_TOOL_NAMES, LOCAL_HUB_CHAT_FEATURES, localChatStream, type LocalChatDeps } from "./local-chat";
 
@@ -51,6 +52,7 @@ const req: ChatRequest = {
 const deps = (s: ReturnType<typeof services>, over: Partial<LocalChatDeps> = {}): LocalChatDeps => ({
   connection,
   getToken: async () => "ado-token",
+  getAdoUrls: async () => adoUrlsFor("my-org"),
   orgName: "my-org",
   orgId: "org-id",
   user: { id: "user-id", displayName: "A User" },
@@ -341,9 +343,9 @@ describe("localChatStream", () => {
     }
   });
 
-  test("an invalid organization name gives an error chunk, and no call", async () => {
+  test("unknown ADO addresses give an error chunk, and no call", async () => {
     const s = services([]);
-    const chunks = await run(s, { orgName: "../evil" });
+    const chunks = await run(s, { getAdoUrls: async () => null });
     expect(chunks.map((c) => c.type)).toEqual(["error"]);
     expect(s.calls).toEqual([]);
   });

@@ -2,6 +2,7 @@
 import { describe, expect, test } from "vitest";
 import { SuggestionsFailed } from "@boardmate/shared/src/ai/engine/chat/suggest";
 import { localSuggestions, type LocalSuggestDeps } from "./local-suggest";
+import { adoUrlsFor } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
 
 const fields = (id: number, project: string) => ({
   "System.Title": `Item ${id}`,
@@ -29,6 +30,7 @@ function ado(identity: () => Response = () => Response.json({ value: [] })) {
 let org = 0;
 const deps = (a: ReturnType<typeof ado>, over: Partial<LocalSuggestDeps> = {}): LocalSuggestDeps => ({
   getToken: async () => "ado-token",
+  getAdoUrls: async () => adoUrlsFor("my-org"),
   // A fresh org id per test, so the page-level caches never carry over between tests.
   org: { id: `org-${++org}`, name: "my-org" },
   user: { id: "user-id", displayName: "A User" },
@@ -71,9 +73,9 @@ describe("localSuggestions", () => {
     expect(a.calls).toEqual([]);
   });
 
-  test("an invalid organization name throws SuggestionsFailed, and no call is made", async () => {
+  test("unknown ADO addresses throw SuggestionsFailed, and no call is made", async () => {
     const a = ado();
-    await expect(localSuggestions(deps(a, { org: { id: "o", name: "../evil" } })).suggestWorkItems("item")).rejects.toBeInstanceOf(SuggestionsFailed);
+    await expect(localSuggestions(deps(a, { getAdoUrls: async () => null })).suggestWorkItems("item")).rejects.toBeInstanceOf(SuggestionsFailed);
     expect(a.calls).toEqual([]);
   });
 

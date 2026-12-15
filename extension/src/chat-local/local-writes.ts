@@ -1,11 +1,11 @@
 import type { CreateWorkItemRequest, CreateWorkItemResponse, ProjectPathsResponse } from "@boardmate/shared";
 import type { AdoCaller } from "@boardmate/shared/src/ai/engine/auth/caller";
-import { adoUrlsFor } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
 import { resolveIterationKeyword } from "@boardmate/shared/src/ai/engine/chat/iteration-resolve";
 import { checkCreateWorkItemRequest, createProposedWorkItem } from "@boardmate/shared/src/ai/engine/workitem/create-proposed";
 import type { FieldRole, FieldRoleMapping } from "@boardmate/shared/src/field-roles";
 import { defaultFetch, localServices } from "../ai-local/services";
 import { t } from "../i18n/en-chat-lazy";
+import { requireAdoUrls, type GetAdoUrls } from "./local-tools";
 
 // The hub chat's cards in the browser: creating an approved work item and the path pickers, with the shared checks
 // (shared/src/ai/engine/workitem/create-proposed.ts) and the user's own token.
@@ -18,6 +18,7 @@ export class MaybeCreatedError extends Error {
 
 export interface LocalWritesDeps {
   getToken: () => Promise<string>;
+  getAdoUrls: GetAdoUrls;
   orgName: string;
   orgId: string;
   userId: string;
@@ -27,7 +28,7 @@ export interface LocalWritesDeps {
 }
 
 async function callerFor(deps: LocalWritesDeps): Promise<AdoCaller> {
-  const ado = adoUrlsFor(deps.orgName);
+  const ado = await requireAdoUrls(deps.getAdoUrls);
   return { token: await deps.getToken(), userId: deps.userId, org: { id: deps.orgId, name: deps.orgName }, ado };
 }
 

@@ -1,18 +1,33 @@
 import type { AdoCaller } from "@boardmate/shared/src/ai/engine/auth/caller";
-import { adoUrlsFor } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
+import type { AdoUrls } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
 import { WorkItemSearchService } from "@boardmate/shared/src/ai/engine/chat/search/work-item-search";
 import type { ToolExecContext } from "@boardmate/shared/src/ai/engine/chat/tool-common";
 import { IdentitySearch } from "@boardmate/shared/src/ai/engine/workitem/identity-search";
 import { identityId, ProjectPeopleService } from "@boardmate/shared/src/ai/engine/workitem/project-people";
 
 // The tools' context in the browser, shared by the local chat and the # and @ suggestions: the user's own token and
-// the organization's hosts (callerCtx).
+// the page's Azure DevOps addresses (callerCtx).
 
 export interface LocalSession {
   token: string;
   orgName: string;
   orgId: string;
   user: { id: string; displayName?: string; uniqueName?: string };
+  /** The page's ADO addresses (host.ts pageAdoUrls); never built from the org name here. */
+  adoUrls: AdoUrls;
+}
+
+/** The session as an entry's host gives it: the token and the page's addresses are read per call. */
+export type HostSession = Omit<LocalSession, "token" | "adoUrls">;
+
+/** How an entry gets the page's ADO addresses (host.ts pageAdoUrls); null = unknown, so no call is made. */
+export type GetAdoUrls = () => Promise<AdoUrls | null>;
+
+/** The page's addresses, or a throw before any call when they are unknown (the entry's "not responding" path). */
+export async function requireAdoUrls(getAdoUrls: GetAdoUrls): Promise<AdoUrls> {
+  const urls = await getAdoUrls();
+  if (!urls) throw new Error("Azure DevOps is not responding right now — try again in a moment");
+  return urls;
 }
 
 const defaultFetch: typeof fetch = (url, init) => fetch(url, init);
@@ -31,10 +46,9 @@ function servicesFor(fetchFn: typeof fetch) {
   return s;
 }
 
-/** Throws on an invalid organization name (adoUrlsFor). */
 export function localToolContext(session: LocalSession, projectId: string, opts: { projectName?: string; signal?: AbortSignal; fetchFn?: typeof fetch }): ToolExecContext {
   const fetchFn = opts.fetchFn ?? defaultFetch;
-  const urls = adoUrlsFor(session.orgName);
+  const urls = session.adoUrls;
   const caller: AdoCaller = { token: session.token, userId: session.user.id, org: { id: session.orgId, name: session.orgName }, ado: urls };
   const { identities, people } = servicesFor(fetchFn);
   const { displayName, uniqueName } = session.user;

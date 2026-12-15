@@ -2,6 +2,7 @@
 import { describe, expect, test } from "vitest";
 import type { GenerateChildrenRequest, SseChunk } from "@boardmate/shared";
 import type { KeyConnection } from "../ai-connection/connection";
+import { adoUrlsFor } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
 import { localChildTypePairs, localCreateChildren, localGenerateStream, type LocalBreakdownDeps } from "./local-breakdown";
 
 const AI = "https://openrouter.ai/api/v1";
@@ -72,6 +73,7 @@ function services(opts: { ai?: () => Response; parentType?: string; created?: ()
 const deps = (s: ReturnType<typeof services>, over: Partial<LocalBreakdownDeps> = {}): LocalBreakdownDeps => ({
   session: { orgName: "my-org", orgId: "org-id", user: { id: "user-id" } },
   getToken: async () => "ado-token",
+  getAdoUrls: async () => adoUrlsFor("my-org"),
   extensionId: "boardmate",
   readGeneratorDoc: async () => undefined,
   readFieldRoles: async () => null,
@@ -142,6 +144,13 @@ describe("localGenerateStream", () => {
     const s = services();
     const chunks = await generate(s, { ...req, parentId: -1 });
     expect(chunks).toEqual([{ type: "error", message: "invalid request" }]);
+    expect(s.calls).toHaveLength(0);
+  });
+
+  test("unknown ADO addresses yield the not-responding error and call nothing", async () => {
+    const s = services();
+    const chunks = await generate(s, req, { getAdoUrls: async () => null });
+    expect(chunks).toEqual([{ type: "error", message: "Azure DevOps is not responding right now — try again in a moment" }]);
     expect(s.calls).toHaveLength(0);
   });
 

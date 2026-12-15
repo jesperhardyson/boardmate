@@ -31,19 +31,23 @@ const session = (over: Partial<LocalSession> = {}): LocalSession => ({
   orgName: "my-org",
   orgId: "org-id",
   user: { id: "user-id", displayName: "A User" },
+  adoUrls: adoUrlsFor("my-org"),
   ...over,
 });
 
 describe("localToolContext", () => {
-  test("the context's hosts come from the organization name", () => {
+  test("the context's hosts are the session's ADO addresses", () => {
     const ctx = localToolContext(session(), "p1", {});
     expect(ctx.adoBaseUrl).toBe("https://dev.azure.com/my-org");
     expect(ctx.searchBaseUrl).toBe(adoUrlsFor("my-org").search);
     expect(ctx).toMatchObject({ token: "ado-token", projectId: "p1", userId: "user-id", org: { id: "org-id", name: "my-org" } });
   });
 
-  test("an invalid organization name throws", () => {
-    expect(() => localToolContext(session({ orgName: "../evil" }), "p1", {})).toThrow();
+  test("a Server collection's addresses are used as given, never the org name's Services hosts", () => {
+    const base = "https://ado.contoso.local/tfs/DefaultCollection";
+    const adoUrls = { ado: base, search: base, identity: base, extmgmt: base, analytics: base };
+    const ctx = localToolContext(session({ orgName: "DefaultCollection", adoUrls }), "p1", {});
+    expect(ctx).toMatchObject({ adoBaseUrl: base, searchBaseUrl: base, analyticsBaseUrl: base });
   });
 
   test("searchIdentities calls only the organization's identity host with the ADO token", async () => {

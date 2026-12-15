@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, test } from "vitest";
 import type { CreateWorkItemRequest } from "@boardmate/shared";
+import { adoUrlsFor } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
 import { localChatStream } from "./local-chat";
 import { localCreateWorkItem, localProjectPaths, type LocalWritesDeps } from "./local-writes";
 
@@ -51,6 +52,7 @@ function ado(f: Fake = {}) {
 let orgSeq = 0;
 const deps = (fetchFn: typeof fetch, over: Partial<LocalWritesDeps> = {}): LocalWritesDeps => ({
   getToken: async () => "ado-token",
+  getAdoUrls: async () => adoUrlsFor("my-org"),
   orgName: "my-org",
   // A new org per test: the page's caches key on it.
   orgId: `org-${++orgSeq}`,
@@ -119,6 +121,12 @@ describe("localCreateWorkItem", () => {
     expect(f.calls).toEqual([]);
   });
 
+  test("unknown ADO addresses create nothing, and make no call", async () => {
+    const f = ado();
+    await expect(localCreateWorkItem(req(), deps(f.fetchFn, { getAdoUrls: async () => null }))).rejects.toThrow();
+    expect(f.calls).toEqual([]);
+  });
+
   test("a network error while creating may have created it: the user is told to check first", async () => {
     const f = ado({
       create: () => {
@@ -162,6 +170,12 @@ describe("localProjectPaths", () => {
     expect(await localProjectPaths(PROJECT, "area", deps(fetchFn))).toBeNull();
   });
 
+  test("unknown ADO addresses give free text (null), and make no call", async () => {
+    const f = ado();
+    expect(await localProjectPaths(PROJECT, "area", deps(f.fetchFn, { getAdoUrls: async () => null }))).toBeNull();
+    expect(f.calls).toEqual([]);
+  });
+
   test("a chat turn after a new iteration makes the pickers read the paths again", async () => {
     const f = ado();
     const d = deps(f.fetchFn);
@@ -176,6 +190,7 @@ describe("localProjectPaths", () => {
       {
         connection: { source: "personal", provider: "openrouter", model: "m", apiKey: "k", baseUrl: "https://openrouter.ai/api/v1", auth: "bearer" },
         getToken: d.getToken,
+        getAdoUrls: d.getAdoUrls,
         orgName: d.orgName,
         orgId: d.orgId,
         user: { id: d.userId },

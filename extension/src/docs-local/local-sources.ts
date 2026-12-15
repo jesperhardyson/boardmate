@@ -1,26 +1,27 @@
 import { DEFAULT_CODE_SETTINGS, type DocSourcesFound, type DocSourcesStatus } from "@boardmate/shared";
-import { adoUrlsFor } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
 import type { AdoCaller } from "@boardmate/shared/src/ai/engine/auth/caller";
 import type { ToolExecContext } from "@boardmate/shared/src/ai/engine/chat/tool-common";
 import { defaultFetch } from "../ai-local/services";
 import { localDocServices } from "../ai-local/doc-services";
 import type { WikiPageOption } from "../api/wiki-pages-client";
+import { requireAdoUrls, type GetAdoUrls } from "../chat-local/local-tools";
 
 // What the project settings show about the documentation and code sources, read in the browser
 // with the user's own token. Only names, counts and status, never content.
 
 export interface LocalSourcesDeps {
   getToken: () => Promise<string>;
+  getAdoUrls: GetAdoUrls;
   org: { id: string; name: string };
   user: { id: string };
   fetchFn?: typeof fetch;
 }
 
-/** The caller context (callerCtx): the organization's hosts (never configuration) and the user's token. Throws on an invalid
- * organization name. */
+/** The caller context (callerCtx): the page's ADO addresses (never configuration) and the user's token. Throws when the
+ * addresses are unknown. */
 async function callerContext(projectId: string, deps: LocalSourcesDeps) {
   const fetchFn = deps.fetchFn ?? defaultFetch;
-  const ado = adoUrlsFor(deps.org.name);
+  const ado = await requireAdoUrls(deps.getAdoUrls);
   const token = await deps.getToken();
   const caller: AdoCaller = { token, userId: deps.user.id, org: deps.org, ado };
   const ctx = { token, projectId, org: deps.org, userId: deps.user.id, adoBaseUrl: ado.ado, searchBaseUrl: ado.search, fetchFn } as ToolExecContext;
