@@ -66,3 +66,10 @@ test("unknown kind, missing parent and wrong types give an error", () => {
 test("nodePath gives parent\\name", () => {
   expect(nodePath({ parentPath: "Proj\\Web", name: "Team A" })).toBe("Proj\\Web\\Team A");
 });
+
+test("the parent path has no empty, . or .. segments (they would move the write elsewhere in the tree)", () => {
+  for (const parentPath of ["Proj\\..\\Other", "Proj\\.", "..", "Proj\\\\Sprints", "Proj\\ .. ", "\\Proj", "Proj\\"]) {
+    expect(fails({ kind: "iteration", parentPath, name: "Sprint 1" }), parentPath).toMatch(/parent/);
+  }
+  expect(ok({ kind: "iteration", parentPath: "Proj\\Release 1\\.hidden", name: "Sprint 1" }).parentPath).toBe("Proj\\Release 1\\.hidden");
+});
