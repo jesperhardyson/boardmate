@@ -1,6 +1,7 @@
-import { test, expect, vi, beforeEach } from "vitest";
+import { test, expect, vi, beforeEach, afterEach } from "vitest";
 
-// pageAdoUrls: a successful lookup is kept for the iframe; a failed one (null) is tried again on the next call.
+// pageAdoUrls / adoOrgBaseUrl: a successful lookup is kept for the iframe; a failed one is remembered for
+// FAILED_LOOKUP_BACKOFF_MS (so rapid callers don't hammer the SDK) and then tried again.
 
 const getServiceLocation = vi.fn<() => Promise<string>>();
 
@@ -14,14 +15,38 @@ const allFive = { ado: BASE, search: BASE, identity: BASE, extmgmt: BASE, analyt
 
 beforeEach(() => {
   vi.resetModules();
+  vi.useFakeTimers();
   getServiceLocation.mockReset();
 });
 
-test("a failed lookup is not kept: the next call tries again and gets the addresses", async () => {
-  const { pageAdoUrls } = await import("./host");
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+test("a failed lookup is remembered for the back-off, then the next call tries again", async () => {
+  const { pageAdoUrls, FAILED_LOOKUP_BACKOFF_MS } = await import("./host");
+  expect(FAILED_LOOKUP_BACKOFF_MS).toBe(2000);
   getServiceLocation.mockRejectedValueOnce(new Error("no service")).mockResolvedValue(`${BASE}/`);
   expect(await pageAdoUrls()).toBeNull();
+  expect(await pageAdoUrls()).toBeNull();
+  await vi.advanceTimersByTimeAsync(FAILED_LOOKUP_BACKOFF_MS - 1);
+  expect(await pageAdoUrls()).toBeNull();
+  expect(getServiceLocation).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(1);
   expect(await pageAdoUrls()).toEqual(allFive);
+  expect(getServiceLocation).toHaveBeenCalledTimes(2);
+});
+
+test("adoOrgBaseUrl remembers a failure for the back-off, then looks up again", async () => {
+  const { adoOrgBaseUrl, FAILED_LOOKUP_BACKOFF_MS } = await import("./host");
+  getServiceLocation.mockRejectedValueOnce(new Error("no service")).mockResolvedValue(BASE);
+  expect(await adoOrgBaseUrl()).toBeUndefined();
+  expect(await adoOrgBaseUrl()).toBeUndefined();
+  expect(getServiceLocation).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(FAILED_LOOKUP_BACKOFF_MS);
+  expect(await adoOrgBaseUrl()).toBe(BASE);
+  expect(await adoOrgBaseUrl()).toBe(BASE);
+  expect(getServiceLocation).toHaveBeenCalledTimes(2);
 });
 
 test("a successful lookup is kept for the iframe", async () => {

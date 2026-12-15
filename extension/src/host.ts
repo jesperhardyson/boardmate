@@ -66,15 +66,24 @@ export async function resolveAdoBaseUrl(deps: {
 
 let baseUrlPromise: Promise<string | undefined> | undefined;
 
-/** Keeps a lookup for the iframe once it has a value; an empty result is dropped, so the next call tries again. */
+/** How long a failed lookup is remembered, so rapid callers don't hammer the SDK; after it a new lookup runs. */
+export const FAILED_LOOKUP_BACKOFF_MS = 2000;
+
+/**
+ * Keeps a lookup for the iframe once it has a value; an empty result is kept for FAILED_LOOKUP_BACKOFF_MS and
+ * then dropped, so a later call tries again.
+ */
 function keepIfFound<T>(promise: Promise<T>, isEmpty: (value: T) => boolean, clear: (stale: Promise<T>) => void): Promise<T> {
   void promise.then((value) => {
-    if (isEmpty(value)) clear(promise);
+    if (isEmpty(value)) setTimeout(() => clear(promise), FAILED_LOOKUP_BACKOFF_MS);
   });
   return promise;
 }
 
-/** The ADO root URL for the iframe (see resolveAdoBaseUrl), kept once found; a failed lookup is tried again next call. */
+/**
+ * The ADO root URL for the iframe (see resolveAdoBaseUrl), kept once found; a failed lookup is tried again after
+ * the back-off.
+ */
 export function adoOrgBaseUrl(): Promise<string | undefined> {
   if (baseUrlPromise) return baseUrlPromise;
   const host = SDK.getHost();
@@ -112,7 +121,7 @@ export async function resolveAdoUrls(deps: {
 
 let adoUrlsPromise: Promise<AdoUrls | null> | undefined;
 
-/** The page's ADO addresses (see resolveAdoUrls), kept once found; null is not kept, so the next call tries again. */
+/** The page's ADO addresses (see resolveAdoUrls), kept once found; null is kept only for the back-off. */
 export function pageAdoUrls(): Promise<AdoUrls | null> {
   if (adoUrlsPromise) return adoUrlsPromise;
   const host = SDK.getHost();
