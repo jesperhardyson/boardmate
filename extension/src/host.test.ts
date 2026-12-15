@@ -97,6 +97,18 @@ test("Services: failed resolution or non-https → the org URL on dev.azure.com"
   }
 });
 
+test("Services: a location outside the Microsoft hosts falls back to dev.azure.com/{org}", async () => {
+  for (const url of ["https://evil.example/Contoso/", "https://dev.azure.com.evil.example/Contoso", "https://ado.contoso.local/tfs/C"]) {
+    expect(await resolveAdoBaseUrl({ getLocation: loc(url), isHosted: true, hostName: "Contoso" }), url).toBe("https://dev.azure.com/Contoso");
+  }
+});
+
+test("Services: a legacy {org}.visualstudio.com location is kept", async () => {
+  expect(await resolveAdoBaseUrl({ getLocation: loc("https://contoso.visualstudio.com/"), isHosted: true, hostName: "contoso" })).toBe(
+    "https://contoso.visualstudio.com",
+  );
+});
+
 test("the address has no query, fragment or credentials", async () => {
   expect(
     await resolveAdoBaseUrl({ getLocation: loc("https://u:p@ado.contoso.local/tfs/Coll/?x=1#y"), isHosted: false, hostName: "Coll" }),

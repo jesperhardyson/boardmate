@@ -87,19 +87,60 @@ test("getValue: other errors aren't read as empty settings but are shown", async
   await expect((await host.getDataStore()).getValue("org")).rejects.toThrow(/Couldn't read the settings: Internal error/);
 });
 
-test("setValue uses the etag from the first read: a change by someone else gives a clear error", async () => {
+test("setValue uses the etag from the latest read: a change by someone else since then gives a clear error", async () => {
   const docs: Record<string, Doc> = { org: { id: "org", model: "a", __etag: 1 } };
   const { setDocument } = manager(docs);
   const host = await import("./host");
   const ds = await host.getDataStore();
   await ds.getValue("org"); // the page loads
   docs.org = { id: "org", model: "b", __etag: 2 }; // someone else saves
-  const fresh = await ds.getValue<Doc>("org"); // read just before the save
-  await expect(ds.setValue("org", { ...fresh, model: "c" })).rejects.toThrow(
+  await expect(ds.setValue("org", { model: "c" })).rejects.toThrow(
     "The settings were changed by someone else – reload the page.",
   );
   expect(setDocument.mock.calls[0][1].__etag).toBe(1);
   expect(docs.org.model).toBe("b");
+});
+
+test("a later read refreshes the etag, so a read-merge-write after someone else's save works (no conflict forever)", async () => {
+  const docs: Record<string, Doc> = { org: { id: "org", model: "a", __etag: 1 } };
+  manager(docs);
+  const host = await import("./host");
+  const ds = await host.getDataStore();
+  await ds.getValue("org");
+  docs.org = { id: "org", model: "b", other: "kept", __etag: 2 };
+  const fresh = (await ds.getValue<Doc>("org"))!;
+  await ds.setValue("org", { ...fresh, model: "c" });
+  expect(docs.org).toMatchObject({ model: "c", other: "kept", __etag: 3 });
+  // A whole-document writer without a new read also uses the fresh etag.
+  await ds.getValue("org");
+  await ds.setValue("org", { model: "d" });
+  expect(docs.org.model).toBe("d");
+});
+
+test("the value's own __etag (the caller's read) wins over a later read in the iframe", async () => {
+  const docs: Record<string, Doc> = { org: { id: "org", model: "a", __etag: 1 } };
+  manager(docs);
+  const host = await import("./host");
+  const ds = await host.getDataStore();
+  const mine = (await ds.getValue<Doc>("org"))!; // this caller's read
+  docs.org = { id: "org", model: "b", __etag: 2 }; // someone else saves
+  await ds.getValue("org"); // another reader in the iframe sees the new etag
+  await expect(ds.setValue("org", { ...mine, model: "c" })).rejects.toThrow(/changed by someone else/);
+  expect(docs.org.model).toBe("b");
+});
+
+test("setValue: a non-conflict write error is shown as text, not [object Object]", async () => {
+  const docs: Record<string, Doc> = { org: { id: "org", model: "a", __etag: 1 } };
+  getExtensionDataManager.mockResolvedValue({
+    getDocument: vi.fn(async () => ({ ...docs.org })),
+    setDocument: vi.fn(async () => {
+      throw { status: 403, message: "Access denied" };
+    }),
+  });
+  const host = await import("./host");
+  const ds = await host.getDataStore();
+  await ds.getValue("org");
+  await expect(ds.setValue("org", { model: "b" })).rejects.toThrow("Couldn't save the settings: Access denied");
 });
 
 test("setValue: after our own save the new etag is used (two saves in a row work)", async () => {
@@ -120,9 +161,9 @@ test("setValue: a document that was missing at read time but created by someone 
   const ds = await host.getDataStore();
   await ds.getValue("org"); // missing
   docs.org = { id: "org", model: "b", __etag: 1 };
-  const fresh = await ds.getValue<Doc>("org");
-  await expect(ds.setValue("org", { ...fresh, model: "c" })).rejects.toThrow(/changed by someone else/);
+  await expect(ds.setValue("org", { model: "c" })).rejects.toThrow(/changed by someone else/);
   expect(setDocument.mock.calls[0][1].__etag).toBeUndefined();
+  expect(docs.org.model).toBe("b");
 });
 
 test("setValue without an earlier read reads the etag as before", async () => {
