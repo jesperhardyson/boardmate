@@ -1,4 +1,4 @@
-import { SOURCE_MARKER } from "./source-marker";
+import { FENCE_CLOSE, FENCE_OPEN, SOURCE_MARKER } from "./source-marker";
 import type { ReactNode } from "react";
 import type { PathRef } from "@boardmate/shared";
 import { codeLang } from "./code-lang";
@@ -359,10 +359,6 @@ function renderInline(text: string, ctx: Ctx, opts: InlineOpts): ReactNode[] {
   return out;
 }
 
-// An opening fence may have an info string (```ts) but no more backticks;
-// a closing fence is only ``` (possibly surrounded by whitespace).
-const FENCE_OPEN = /^[ \t]*```[^`]*$/;
-const FENCE_CLOSE = /^[ \t]*```[ \t]*$/;
 // The s flag: "." also matches U+2028/U+2029, so "(.*)$" always succeeds and
 // the regexes can't backtrack quadratically on a line with such characters.
 const HEADING = /^(#{1,3})[ \t]+(.*)$/s;

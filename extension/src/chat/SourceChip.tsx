@@ -1,4 +1,4 @@
-import { SOURCE_MARKER } from "./source-marker";
+import { SOURCE_MARKER, withoutFencedCode } from "./source-marker";
 import type { ReactNode } from "react";
 import { useMemo } from "preact/hooks";
 import type { SourceKind, SourceRef } from "@boardmate/shared";
@@ -71,7 +71,7 @@ export interface SourcesRowProps extends Omit<SourceChipProps, "k"> {
 /** The answer's unique known sources in the order they were first used (the same numbering as the number chips). */
 function usedSources(text: string, sources: ReadonlyMap<string, SourceRef>): SourceRef[] {
   const out = new Map<string, SourceRef>();
-  for (const m of text.matchAll(KEY_RE)) {
+  for (const m of withoutFencedCode(text).matchAll(KEY_RE)) {
     const s = sources.get(m[1]!.toLowerCase());
     if (s) out.set(s.key, s);
   }
