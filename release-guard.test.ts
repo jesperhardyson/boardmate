@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 
@@ -153,11 +153,13 @@ test("ci.yml: a push to main or a manual run is never cancelled by a newer run; 
   expect(job(ci, "publish-prod")).toMatch(/group: publish-prod\s*\n\s+cancel-in-progress: false/);
 });
 
-test("ci.yml: read-only by default, third-party actions pinned by commit SHA, tfx pinned through the lockfile", () => {
-  expect(workflow("ci.yml")).toMatch(/^permissions:\s*\n\s+contents: read\s*$/m);
+test("ci.yml and site.yml: read-only by default, third-party actions pinned by commit SHA, tfx pinned through the lockfile", () => {
+  for (const name of ["ci.yml", "site.yml"]) expect(workflow(name), name).toMatch(/^permissions:\s*\n\s+contents: read\s*$/m);
+  // Every workflow, so a new one is covered without anyone remembering to add it here.
+  const names = readdirSync(join(import.meta.dirname, ".github/workflows")).filter((n) => /\.ya?ml$/.test(n));
+  expect(names).toEqual(expect.arrayContaining(["ci.yml", "site.yml", "entra-whoami.yml"]));
   const files = [
-    workflow("ci.yml"),
-    workflow("entra-whoami.yml"),
+    ...names.map(workflow),
     readFileSync(join(import.meta.dirname, ".github/actions/marketplace-token/action.yml"), "utf8"),
   ];
   for (const yml of files) {
