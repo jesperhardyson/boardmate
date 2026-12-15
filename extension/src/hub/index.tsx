@@ -18,7 +18,7 @@ import {
   pathUrl as buildPathUrl,
   openQuestionsDialog,
 } from "../host";
-import { isEffectivelyEnabled, loadSettings } from "../settings/settings-store";
+import { isEffectivelyEnabled, loadSettings } from "../settings/activation-store";
 import { loadProjectContext, saveProjectContext } from "../context/project-context-store";
 import { Spinner } from "../ui/Spinner";
 import { LoadError, errorText } from "../ui/load-error";

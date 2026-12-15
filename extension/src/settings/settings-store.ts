@@ -2,51 +2,8 @@ import { checkFieldRoleMapping, type FieldRoleMapping } from "@boardmate/shared/
 import { DEFAULT_DOC_CAPABILITIES, type DocCapabilities } from "@boardmate/shared/src/dto";
 import { DEFAULT_INSIGHTS_SETTINGS, checkInsightsSettings, type InsightsSettings } from "@boardmate/shared/src/insights";
 
-// An old `backendUrl` in the org document is never read or written.
-export interface Settings {
-  projectEnabled: boolean;
-  activateEverywhere: boolean;
-  enabledProjects?: string[];
-  model?: string;
-}
-
-export interface DataStore {
-  getValue<T>(key: string): Promise<T | undefined>;
-  setValue<T>(key: string, value: T): Promise<void>;
-}
-
-interface OrgDoc {
-  activateEverywhere?: boolean;
-  enabledProjects?: string[];
-  model?: string;
-}
-
-interface ProjectDoc {
-  projectEnabled?: boolean;
-}
-
-const ORG_KEY = "org";
-const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
-const projectKey = (projectId: string) => `project:${projectId}`;
-
-export async function loadSettings(ds: DataStore, projectId: string): Promise<Settings> {
-  // Independent documents — fetch in parallel so the panel waits for one
-  // network round trip instead of two.
-  const [orgDoc, projDoc] = await Promise.all([
-    ds.getValue<OrgDoc>(ORG_KEY),
-    ds.getValue<ProjectDoc>(projectKey(projectId)),
-  ]);
-  // Anyone with the extension can write these documents: a value of the wrong type gives the default (a string
-  // enabledProjects must never substring-match a project ID).
-  const org = (isRecord(orgDoc) ? orgDoc : {}) as Record<string, unknown>;
-  const proj = (isRecord(projDoc) ? projDoc : {}) as Record<string, unknown>;
-  return {
-    projectEnabled: proj.projectEnabled === true,
-    activateEverywhere: org.activateEverywhere === true,
-    enabledProjects: Array.isArray(org.enabledProjects) ? org.enabledProjects.filter((x): x is string => typeof x === "string") : undefined,
-    model: typeof org.model === "string" ? org.model : undefined,
-  };
-}
+export { isEffectivelyEnabled, loadActivation, loadSettings, type DataStore, type Settings } from "./activation-store";
+import { ORG_KEY, projectKey, type DataStore, type OrgDoc, type ProjectDoc, type Settings } from "./activation-store";
 
 export async function saveSettings(
   ds: DataStore,
@@ -69,20 +26,6 @@ export async function saveSettings(
     proj.projectEnabled = patch.projectEnabled;
     await ds.setValue(projectKey(projectId), proj);
   }
-}
-
-export function isEffectivelyEnabled(s: Settings, projectId?: string): boolean {
-  if (s.activateEverywhere) return true;
-  if (projectId && s.enabledProjects?.includes(projectId)) return true;
-  return s.projectEnabled;
-}
-
-/**
- * Whether Boardmate is on for the project. A read error is thrown, never read as on: the caller shows an error with a
- * retry and sends nothing (fail closed, rule 18).
- */
-export async function loadActivation(ds: DataStore, projectId: string): Promise<boolean> {
-  return isEffectivelyEnabled(await loadSettings(ds, projectId), projectId);
 }
 
 // The same document the chat reads (chat-local/settings-readers.ts).

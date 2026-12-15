@@ -4,7 +4,7 @@ import { StrictMode, useEffect, useState } from "react";
 import type { TypePair } from "@boardmate/shared";
 import { initSdk } from "../sdk-init";
 import { adoOrgBaseUrl, currentProjectId, getDataStore, getFormService, getProjectSettingsUrl, workItemUrl } from "../host";
-import { loadActivation } from "../settings/settings-store";
+import { loadActivation } from "../settings/activation-store";
 import { isProjectOffError } from "../api/project-off";
 import { loadChildTypePairs } from "../api/child-type-pairs";
 import { lazyPanel } from "../settings/lazy-panel";
@@ -13,7 +13,7 @@ import { ChildGenerator, type ChildGeneratorProps } from "./ChildGenerator";
 import { offChildgenCalls } from "./connect";
 import { formEvents } from "../workitem/form-events";
 import { Spinner } from "../ui/Spinner";
-import { LoadError } from "../ui/load-error";
+import { RetryError } from "../ui/retry-error";
 import { t } from "../i18n/en-childgen";
 
 /** The generator waits for this user's AI connection (a lazy chunk). */
@@ -159,7 +159,7 @@ function Loader() {
   }, [revision, retry]);
   if (error) {
     return (
-      <LoadError
+      <RetryError
         message={error}
         onRetry={() => {
           setError(null);

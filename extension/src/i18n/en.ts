@@ -7,7 +7,6 @@ export const en = {
     "verifying that the information is correct before you use it.",
   "preview.approve": "Apply",
   "error.generic": "Something went wrong. Try again.",
-  "load.retry": "Try again",
 } as const;
 
 /** Only the form's and the child generator's strings — kept out of `en` so that

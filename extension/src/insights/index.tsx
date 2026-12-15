@@ -4,12 +4,13 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import * as SDK from "azure-devops-extension-sdk";
 import { initSdk } from "../sdk-init";
 import { adoOrgBaseUrl, currentProjectName, getDataStore, getToken, workItemUrl } from "../host";
-import { loadActivation } from "../settings/settings-store";
+import { loadActivation } from "../settings/activation-store";
 import { readSidebarItems, readTitle, type SidebarItem } from "../api/sidebar-items-client";
 import { Sidebar, type PanelChatProps, type SidebarBreakdownProps, type SidebarInsightsProps } from "./Sidebar";
 import { lazyTab } from "./lazy-tab";
 import { openFeedback } from "../feedback-open";
 import { LoadError, errorText } from "../ui/load-error";
+import { RetryError } from "../ui/retry-error";
 import type { PanelChatConfig } from "./panel-chat-entry";
 import type { BreakdownConfig } from "./breakdown-entry";
 import { foreignItems, joinIds, parsePanelConfig, type PanelConfig } from "./panel-logic";
@@ -162,7 +163,7 @@ function Loader() {
   if (error) return <LoadError message={error} />;
   if (settingsError) {
     return (
-      <LoadError
+      <RetryError
         message={settingsError}
         onRetry={() => {
           setSettingsError(null);

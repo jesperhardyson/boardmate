@@ -5,7 +5,7 @@ import type { FeedbackSurface } from "@boardmate/shared/src/feedback";
 // Send feedback: opens a new GitHub issue in a new tab, its body prefilled with the technical details below. The
 // details are fixed values only (surface, version, whether an error was showing) — never on-screen text, which can quote
 // work item content or ADO's messages and would sit in the URL (history, logs) even if the issue is never submitted.
-// Only the SDK here, so the sidebar and the field panel carry a few hundred bytes.
+// Only the SDK here, so the sidebar carries a few hundred bytes; the hub and the field panel load it on click.
 
 /** Where issues are filed (the public repository). */
 export const FEEDBACK_ISSUES_URL = "https://github.com/jesperhardyson/boardmate/issues/new";
