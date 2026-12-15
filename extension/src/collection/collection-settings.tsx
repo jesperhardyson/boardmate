@@ -141,12 +141,25 @@ export function CollectionSettings(props: CollectionSettingsProps) {
       (value) => live && setOverview({ state: "ok", value }),
       (e: unknown) => live && setOverview({ state: "failed", error: errorOf(e) }),
     );
-    props.loadAiSetup().then(
-      (value) => live && setAi({ state: "ok", value }),
-      (e: unknown) => live && setAi({ state: "failed", error: errorOf(e) }),
-    );
     return () => {
       live = false;
+    };
+  }, []);
+
+  // The AI summary and the setup checklist: read at load and again after the AI connection panel saves or removes.
+  // Only the latest read counts.
+  const aiRead = useRef(0);
+  const reloadAi = (): void => {
+    const n = ++aiRead.current;
+    props.loadAiSetup().then(
+      (value) => n === aiRead.current && setAi({ state: "ok", value }),
+      (e: unknown) => n === aiRead.current && setAi({ state: "failed", error: errorOf(e) }),
+    );
+  };
+  useEffect(() => {
+    reloadAi();
+    return () => {
+      aiRead.current++;
     };
   }, []);
 
@@ -305,7 +318,7 @@ export function CollectionSettings(props: CollectionSettingsProps) {
   function body(id: OrgPanelId) {
     switch (id) {
       case "ai":
-        return <ConnectionPanel store={props.connectionStore} />;
+        return <ConnectionPanel store={props.connectionStore} onSaved={reloadAi} />;
       case "scope":
         return (
           <div className="ps-stack">
