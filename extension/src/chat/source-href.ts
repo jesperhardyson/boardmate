@@ -16,7 +16,12 @@ const LEARN_PREFIX = "https://learn.microsoft.com/";
  * - On a Server page (`isHosted` false) the dev.azure.com base is never used; only `orgUrl` (the collection URL) counts.
  * Without orgUrl and hostName (the ADO address not determined) wiki and repo are never linked.
  */
-export function sourceHref(source: SourceRef, orgUrl: string | undefined, hostName?: string, isHosted = true): string | undefined {
+export function sourceHref(
+  source: SourceRef,
+  orgUrl: string | undefined,
+  hostName: string | undefined,
+  isHosted: boolean,
+): string | undefined {
   if (source.kind === "msdocs") return source.url.startsWith(LEARN_PREFIX) ? source.url : undefined;
   const prefixes = [orgUrl && `${orgUrl}/`, isHosted && hostName && `https://dev.azure.com/${encodeURIComponent(hostName)}/`];
   return prefixes.some((p) => p && source.url.startsWith(p)) ? source.url : undefined;

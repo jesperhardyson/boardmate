@@ -12,16 +12,16 @@ const LEGACY = "https://contoso.visualstudio.com";
 
 test("a wiki source at https://dev.azure.com/contoso/... is linked when orgUrl is https://contoso.visualstudio.com", () => {
   const url = "https://dev.azure.com/contoso/proj/_wiki/wikis/W/1/Release";
-  expect(sourceHref(wiki(url), LEGACY, "contoso")).toBe(url);
+  expect(sourceHref(wiki(url), LEGACY, "contoso", true)).toBe(url);
   const code = "https://dev.azure.com/contoso/proj/_git/app?path=/README.md";
-  expect(sourceHref(repo(code), LEGACY, "contoso")).toBe(code);
+  expect(sourceHref(repo(code), LEGACY, "contoso", true)).toBe(code);
   // The orgUrl form itself is still linked.
-  expect(sourceHref(wiki(`${LEGACY}/proj/_wiki/wikis/W/1/Release`), LEGACY, "contoso")).toBe(`${LEGACY}/proj/_wiki/wikis/W/1/Release`);
+  expect(sourceHref(wiki(`${LEGACY}/proj/_wiki/wikis/W/1/Release`), LEGACY, "contoso", true)).toBe(`${LEGACY}/proj/_wiki/wikis/W/1/Release`);
 });
 
 test("the engine's base is built from the encoded host name, like the engine builds it", () => {
   const url = "https://dev.azure.com/My%20Org/proj/_wiki/x";
-  expect(sourceHref(wiki(url), undefined, "My Org")).toBe(url);
+  expect(sourceHref(wiki(url), undefined, "My Org", true)).toBe(url);
 });
 
 test("a source for another org is not linked", () => {
@@ -41,14 +41,14 @@ test("a source for another org is not linked", () => {
     [{ ...wiki("https://dev.azure.com/contoso/x"), kind: "msdocs" }, LEGACY, "contoso"],
   ];
   for (const [source, orgUrl, hostName] of cases) {
-    expect(sourceHref(source, orgUrl, hostName), `${source.url} (${hostName})`).toBeUndefined();
+    expect(sourceHref(source, orgUrl, hostName, true), `${source.url} (${hostName})`).toBeUndefined();
   }
 });
 
 test("msdocs sources are linked under learn.microsoft.com only", () => {
   const learn: SourceRef = { key: "s3", kind: "msdocs", title: "Sprints", url: "https://learn.microsoft.com/en-us/x" };
-  expect(sourceHref(learn, undefined, "contoso")).toBe(learn.url);
-  expect(sourceHref({ ...learn, url: "https://learn.microsoft.com.evil.example/x" }, LEGACY, "contoso")).toBeUndefined();
+  expect(sourceHref(learn, undefined, "contoso", true)).toBe(learn.url);
+  expect(sourceHref({ ...learn, url: "https://learn.microsoft.com.evil.example/x" }, LEGACY, "contoso", true)).toBeUndefined();
 });
 
 test("hostedOrgName: the host name on ADO Services only (never a Server collection name)", () => {
