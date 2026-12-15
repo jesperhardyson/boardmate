@@ -26,6 +26,7 @@ interface ProjectDoc {
 }
 
 const ORG_KEY = "org";
+const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 const projectKey = (projectId: string) => `project:${projectId}`;
 
 export async function loadSettings(ds: DataStore, projectId: string): Promise<Settings> {
@@ -35,13 +36,15 @@ export async function loadSettings(ds: DataStore, projectId: string): Promise<Se
     ds.getValue<OrgDoc>(ORG_KEY),
     ds.getValue<ProjectDoc>(projectKey(projectId)),
   ]);
-  const org = orgDoc ?? {};
-  const proj = projDoc ?? {};
+  // Anyone with the extension can write these documents: a value of the wrong type gives the default (a string
+  // enabledProjects must never substring-match a project ID).
+  const org = (isRecord(orgDoc) ? orgDoc : {}) as Record<string, unknown>;
+  const proj = (isRecord(projDoc) ? projDoc : {}) as Record<string, unknown>;
   return {
-    projectEnabled: proj.projectEnabled ?? false,
-    activateEverywhere: org.activateEverywhere ?? false,
-    enabledProjects: org.enabledProjects,
-    model: org.model,
+    projectEnabled: proj.projectEnabled === true,
+    activateEverywhere: org.activateEverywhere === true,
+    enabledProjects: Array.isArray(org.enabledProjects) ? org.enabledProjects.filter((x): x is string => typeof x === "string") : undefined,
+    model: typeof org.model === "string" ? org.model : undefined,
   };
 }
 

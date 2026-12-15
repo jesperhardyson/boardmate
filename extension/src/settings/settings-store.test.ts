@@ -168,3 +168,19 @@ test("loadActivation: on/off from the org and project documents; a read error â†
   const broken: DataStore = { getValue: () => Promise.reject(new Error("no access")), setValue: async () => {} };
   expect(await loadActivation(broken, "p1")).toBe(true);
 });
+
+test("malformed org and project documents give the defaults (a string enabledProjects never substring-matches)", async () => {
+  const ds = memStore();
+  await ds.setValue("org", { activateEverywhere: "yes", enabledProjects: "proj-1,proj-2", model: 5 });
+  await ds.setValue("project:proj-1", { projectEnabled: "true" });
+  const s = await loadSettings(ds, "proj-1");
+  expect(s).toEqual({ projectEnabled: false, activateEverywhere: false, enabledProjects: undefined, model: undefined });
+  expect(isEffectivelyEnabled(s, "proj-1")).toBe(false);
+  expect(isEffectivelyEnabled(s, "proj")).toBe(false);
+
+  await ds.setValue("org", { enabledProjects: ["proj-1", 7, null] });
+  await ds.setValue("project:proj-1", "not an object");
+  const t = await loadSettings(ds, "proj-1");
+  expect(t.enabledProjects).toEqual(["proj-1"]);
+  expect(t.projectEnabled).toBe(false);
+});
