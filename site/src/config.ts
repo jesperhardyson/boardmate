@@ -20,7 +20,7 @@ export const LINKS = {
 } as const;
 
 /** The date shown on every legal page. */
-export const LEGAL_UPDATED = "2026-12-14";
+export const LEGAL_UPDATED = "2026-12-15";
 
 export const SITE = {
   name: "Boardmate for Azure DevOps",

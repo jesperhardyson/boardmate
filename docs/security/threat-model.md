@@ -3,7 +3,7 @@
 What Boardmate protects, where the trust boundaries are, the threats that matter and the controls against them. The
 numbers refer to the security rules in [`.github/copilot-instructions.md`](../../.github/copilot-instructions.md). What is stored where is in [`data-inventory.md`](data-inventory.md).
 
-Last reviewed: 2026-12-14.
+Last reviewed: 2026-12-15.
 
 ## Architecture in one paragraph
 

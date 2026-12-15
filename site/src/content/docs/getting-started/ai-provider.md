@@ -83,9 +83,11 @@ Rules for the address:
 
 - It must be `https`. `http` is allowed only for `localhost`, `127.0.0.1` and `[::1]`, and the address can't contain a
   user name, password, query or fragment.
-- The server must allow the Azure DevOps address through **CORS**, because the browser calls it directly. For Ollama,
-  set `OLLAMA_ORIGINS` to your Azure DevOps address (for example `https://dev.azure.com` or your server's address).
-  Without it the chat says it can't reach the AI service.
+- The server must allow Boardmate's origin through **CORS**, because the browser calls it directly. On Azure DevOps
+  Services that is `https://hardyson.gallerycdn.vsassets.io`. On Azure DevOps Server it is your server's own origin
+  (scheme, host and port, without the collection path), for example `https://ado.contoso.local`. For Ollama, set
+  `OLLAMA_ORIGINS=https://hardyson.gallerycdn.vsassets.io`. Without it the chat says it can't reach the AI service. If
+  calls are still refused, the AI server's log or the browser's network panel shows the Origin to allow.
 - Every person sees the full address on the confirmation card and must confirm it, and again whenever the provider,
   model, key or address changes.
 - A shared `http://localhost` address means each person's browser calls their own computer, so the model has to run on

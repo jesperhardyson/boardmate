@@ -64,10 +64,11 @@ API keys are never kept in `localStorage` or `sessionStorage` (rule 1).
 - **To Azure DevOps** (on Services `dev.azure.com` and its `almsearch`, `vssps`, `extmgmt` and `analytics` hosts; on
   Server the page's own collection URL): the calls a
   feature makes, with the user's own token. Microsoft is the customer's own platform.
-- **To the AI provider** (the personal or shared setting; OpenAI, OpenRouter or an OpenAI-compatible server at the address the administrator entered for a shared key, also
-  Azure OpenAI or any OpenAI-compatible https address for a personal key; http only to localhost): the API key, the prompt and the content the feature needs, for
-  example work item fields and comments, linked items, wiki pages, code and pull request content, and the chat. The
-  provider processes it under the customer's own agreement with it; the region is the provider's.
+- **To the AI provider** (the personal or shared setting; OpenAI, OpenRouter or an OpenAI-compatible server at the
+  address the administrator entered for a shared key, also Azure OpenAI or any OpenAI-compatible https address for a
+  personal key; http only to localhost): the API key, the prompt and the content the feature needs, for example work
+  item fields and comments, linked items, wiki pages, code and pull request content, and the chat. The provider
+  processes it under the customer's own agreement with it; the region is the provider's.
 - **To GitHub, only when the user submits an issue:** Send feedback opens a new tab with a prefilled public issue
   (`extension/src/feedback-open.ts`): where it was opened from, the extension version and the last error message shown
   (≤ 500 characters). The user sees and can edit all of it, and nothing is sent unless the user submits it.

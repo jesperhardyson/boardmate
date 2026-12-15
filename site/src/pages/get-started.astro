@@ -71,7 +71,7 @@ const toc = [
               <tr><td>OpenRouter</td><td>Fixed address. Use a model that supports tool calls. Recommended: <code>openai/gpt-4.1-mini</code>.</td></tr>
               <tr><td>OpenAI</td><td>Fixed address. Recommended: <code>gpt-4.1-mini</code>.</td></tr>
               <tr><td>Azure OpenAI</td><td>Personal keys only. The v1 API: <code>https://&lt;resource&gt;.openai.azure.com/openai/v1</code>; the model is your deployment name.</td></tr>
-              <tr><td>OpenAI-compatible</td><td>Personal or shared. Any service with the OpenAI chat completions API, streaming and tool calls. Enter its <code>https://…/v1</code> address (http only to localhost). The key is optional, and the server must allow your Azure DevOps address through CORS (for Ollama, set <code>OLLAMA_ORIGINS</code>).</td></tr>
+              <tr><td>OpenAI-compatible</td><td>Personal or shared. Any service with the OpenAI chat completions API, streaming and tool calls. Enter its <code>https://…/v1</code> address (http only to localhost). The key is optional, and the server must allow <code>https://hardyson.gallerycdn.vsassets.io</code> through CORS (on Server, its own origin). For Ollama, set <code>OLLAMA_ORIGINS</code>.</td></tr>
             </tbody>
           </table>
         </div>

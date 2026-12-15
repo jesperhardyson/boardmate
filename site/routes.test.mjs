@@ -95,7 +95,7 @@ test("the legal pages name the seller, the license and the update date", () => {
   assert.match(terms, /laws of Sweden/);
   for (const page of ["terms", "privacy", "dpa"]) {
     const html = read(`legal/${page}/index.html`);
-    assert.match(html, /Last updated 2026-12-14/, `${page} lacks the update date`);
+    assert.match(html, /Last updated 2026-12-15/, `${page} lacks the update date`);
     const body = html.split('<article class="prose"')[1]?.split("</article>")[0] ?? "";
     assert.ok(body, `${page}: no article`);
     assert.doesNotMatch(body, /Paddle|Resend|Neon/, `${page} still names a former supplier`);

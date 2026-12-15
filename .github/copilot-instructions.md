@@ -45,10 +45,11 @@ Monorepo, npm workspaces, shared TypeScript types:
   test steps, doc search). It must stay browser-safe (`shared/src/ai/browser-safe.test.ts`). It reaches ADO only
   through `adoFetch` and the AI service only through `openai-compatible.ts`.
 - **AI connection** (`extension/src/ai-connection/`): a **personal key** in the User scope of Extension Data, or a
-  **shared key** an administrator saves in the organization's Extension Data. The personal key wins. A shared key
-  goes to OpenAI, OpenRouter or an OpenAI-compatible address the administrator enters (every user confirms the full
-  address, rule 2); a personal key may also use Azure OpenAI. Anthropic is in the provider list but not offered until it has been verified live from
-  the browser. A gateway mode (a server the organization runs) is designed but not built.
+  **shared key** an administrator saves in the organization's Extension Data. The personal key wins. A shared key goes
+  to OpenAI, OpenRouter or an OpenAI-compatible address the administrator enters (every user confirms the full
+  address, rule 2); a personal key may also use Azure OpenAI. Anthropic is in the provider list but not offered until
+  it has been verified live from the browser. A gateway mode (a server the organization runs) is designed but not
+  built.
 - **Storage:** everything is in ADO's Extension Data Service (project settings, field mapping, prompt templates,
   connection settings) or in the browser's `sessionStorage` (chat). There is no database.
 
@@ -67,18 +68,18 @@ browser with that user's rights. These rules are non-negotiable. Rules 1–7 are
    `127.0.0.1` and `[::1]`) and have no credentials, query or fragment. The confirmation card shows the full address,
    and a changed address needs each user's confirmation again (rule 3). Azure OpenAI stays personal only.
 3. **A changed shared setting needs the user's confirmation.** Each user stores a fingerprint (SHA-256 of provider,
-   model, key and address) in the User scope. When it's missing or differs, the client shows "The AI setting has changed" and
-   sends no content until the user confirms (`ConfirmCard`). Without this, anyone who can write the shared document
-   could swap in a key on their own provider account and receive colleagues' content.
+   model, key and address) in the User scope. When it's missing or differs, the client shows "The AI setting has
+   changed" and sends no content until the user confirms (`ConfirmCard`). Without this, anyone who can write the
+   shared document could swap in a key on their own provider account and receive colleagues' content.
 4. **A gateway, when it is built, outranks a shared key, and its address is confirmed too**, before the ADO token is
    sent to it.
 5. **A personal setting affects only that user.** It's never read from or written to a shared scope.
 6. **The ADO token only goes to the page's own Azure DevOps addresses.** On Services that is `dev.azure.com` and its
    `almsearch`, `vssps`, `extmgmt` and `analytics` hosts for the organization. On Server it is exactly the collection
    URL from the SDK location service (for example `https://ado.contoso.local/tfs/DefaultCollection`), never
-   `dev.azure.com`, never a guessed address. Never to an AI provider, and never to an address from a scope ordinary users can write.
-   **Every call with a credential sets `redirect: "error"`**: in the extension in the same call, in the engine through
-   `adoFetch` and `fetchWithoutRedirect`. Guard: `extension/src/api/redirect-guard.test.ts`.
+   `dev.azure.com`, never a guessed address. Never to an AI provider, and never to an address from a scope ordinary
+   users can write. **Every call with a credential sets `redirect: "error"`**: in the extension in the same call, in
+   the engine through `adoFetch` and `fetchWithoutRedirect`. Guard: `extension/src/api/redirect-guard.test.ts`.
 7. **The UI always shows where content goes:** the provider, and whether the key is personal or shared.
 8. **No Boardmate server, no telemetry.** The extension talks only to the ADO hosts above and the chosen AI service.
    Links the user opens (feedback as a GitHub issue, documentation) are opened by the user and carry no content
@@ -616,13 +617,12 @@ renders (the hub announces `"ask-user"`, the sidebar doesn't).
   Model text can never create an arbitrary link. Iteration → the default team's
   sprint board; without a team and for area → a temporary WIQL query, both via
   `pathUrl` in `host.ts` with the project's name and URL-encoded segments.
-- The client's ADO address (the cards' reads/writes, `#id` and
-  path links, the settings link) comes from the SDK's location service
-  (`ms.vss-features.location-service`, `getServiceLocation()` without arguments =
-  the organization's root URL), once per iframe, without a trailing
-  slash (`adoOrgBaseUrl`/`resolveAdoBaseUrl` in `host.ts`); https is accepted (http only on Server, never on a hosted page), with
-  `https://dev.azure.com/{org}` as the fallback on Services only. Fail closed: if it can't be determined, the cards read/write nothing
-  and say "Couldn't determine the Azure DevOps address — nothing was read or written.", and links become text.
+- The client's ADO address (the cards' reads/writes, `#id` and path links, the settings link) comes from the SDK's
+  location service (`ms.vss-features.location-service`, `getServiceLocation()` without arguments = the organization's
+  root URL), once per iframe, without a trailing slash (`adoOrgBaseUrl`/`resolveAdoBaseUrl` in `host.ts`); https is
+  accepted (http only on Server, never on a hosted page), with `https://dev.azure.com/{org}` as the fallback on
+  Services only. Fail closed: if it can't be determined, the cards read/write nothing and say "Couldn't determine the
+  Azure DevOps address — nothing was read or written.", and links become text.
 - Icon URLs are always built from `adoBaseUrl` (`type-appearance.ts`);
   `icon.url` in ADO's response is never followed.
 - Colors and data URIs are validated again in the client (`WorkItemChip.tsx`) before
@@ -806,8 +806,8 @@ renders (the hub announces `"ask-user"`, the sidebar doesn't).
   the client from the known source's URL (never from model text) and shown as a lazy-loaded numbered chip
   (`SourceChip`); in the same lazy chunk, the origin line at the top ("From the project wiki" …) and the "Sources" cards at the end
   of the answer (`SourcesRow`, `SourceRef.detail` = heading or path). "Tip: …" becomes a gray box, `> …` a quote. The source
-  chips' wiki and repo URLs must start with `orgUrl` (the iframe's ADO root) or, on Services, `https://dev.azure.com/{org}/`
-  (`chat/source-href.ts`); otherwise they aren't linked.
+  chips' wiki and repo URLs must start with `orgUrl` (the iframe's ADO root) or, on Services,
+  `https://dev.azure.com/{org}/` (`chat/source-href.ts`); otherwise they aren't linked.
 - **`clientFeatures`.** Each entry announces in `ChatRequest.clientFeatures` which cards it renders
   (`"sources"`, `"create-node"`, `"plan"` etc.; `LOCAL_CHAT_FEATURES` and `LOCAL_HUB_CHAT_FEATURES` in
   `chat-local/local-chat.ts`; anything else is dropped). The engine offers tools and emits chunks ONLY for a feature
