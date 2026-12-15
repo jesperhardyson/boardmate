@@ -107,3 +107,11 @@
   background: var(--dt-warm-soft);
   font-weight: 650;
 }
+
+/* A group in the list: the heading and its options (role=group). */
+.picker-grouped,
+.picker-sublist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
