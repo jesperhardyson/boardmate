@@ -193,6 +193,27 @@ test("a blank key field keeps the saved key, as the hint says", async () => {
   expect(vi.mocked(store.writeShared).mock.calls[1]![0]).toEqual({ provider: "openai-compatible", model: "qwen2", apiKey: "k", baseUrl: "https://llm.contoso.local/v1" });
 });
 
+test("a blank key field keeps the saved personal key, as the hint says", async () => {
+  let personal: unknown = null;
+  const store = fakeStore({
+    readPersonal: vi.fn(async () => personal),
+    writePersonal: vi.fn(async (v: object) => {
+      personal = v;
+    }),
+  });
+  render(<ConnectionPanel store={store} modes={["personal"]} />);
+  fireEvent.change(await screen.findByLabelText(/Provider/), { target: { value: "openai" } });
+  fill(/Model/, "gpt-4.1-mini");
+  fill(/API key/, "personal-k");
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await screen.findByText(/A key is saved/);
+  fill(/Model/, "gpt-4.1");
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(store.writePersonal).toHaveBeenCalledTimes(2));
+  expect(vi.mocked(store.writePersonal).mock.calls[1]![0]).toEqual({ provider: "openai", model: "gpt-4.1", apiKey: "personal-k" });
+  expect(store.writeShared).not.toHaveBeenCalled();
+});
+
 test("switching to a provider that needs a key still asks for one", async () => {
   const store = memoryStore();
   await store.writeShared({ provider: "openai-compatible", model: "qwen", apiKey: "k", baseUrl: "https://llm.contoso.local/v1" });
