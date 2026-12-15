@@ -125,16 +125,24 @@ describe("repo hygiene", () => {
     for (const e of FORBIDDEN_DIGESTS) expect(e.digest).toMatch(/^[0-9a-f]{14}$/);
   });
 
-  it.skipIf(FORBIDDEN_DIGESTS.length === 0)("no forbidden traces in tracked files (this file included)", () => {
-    const hits = findForbidden(trackedFiles(), (f) => {
-      try {
-        return readFileSync(join(root, f), "utf8");
-      } catch {
-        return ""; // deleted but still in the git index
-      }
-    });
-    expect(hits, `${hits.length} forbidden hits:\n${hits.join("\n")}`).toEqual([]);
-  });
+  // The private digest list is not in the repository, so without it this check cannot run: skipped, and the name
+  // says why, so a skip is never mistaken for a pass. (CI doesn't fail on it.)
+  const noList = FORBIDDEN_DIGESTS.length === 0;
+  it.skipIf(noList)(
+    noList
+      ? "SKIPPED: no private digest list present (repo-hygiene.local.json), so tracked files were NOT scanned"
+      : "no forbidden traces in tracked files (this file included)",
+    () => {
+      const hits = findForbidden(trackedFiles(), (f) => {
+        try {
+          return readFileSync(join(root, f), "utf8");
+        } catch {
+          return ""; // deleted but still in the git index
+        }
+      });
+      expect(hits, `${hits.length} forbidden hits:\n${hits.join("\n")}`).toEqual([]);
+    },
+  );
 });
 
 // ---------------------------------------------------------------------------------------------------------
