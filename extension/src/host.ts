@@ -66,14 +66,27 @@ export async function resolveAdoBaseUrl(deps: {
 
 let baseUrlPromise: Promise<string | undefined> | undefined;
 
-/** The ADO root URL for the iframe (see resolveAdoBaseUrl), determined once per iframe. */
+/** Keeps a lookup for the iframe once it has a value; an empty result is dropped, so the next call tries again. */
+function keepIfFound<T>(promise: Promise<T>, isEmpty: (value: T) => boolean, clear: (stale: Promise<T>) => void): Promise<T> {
+  void promise.then((value) => {
+    if (isEmpty(value)) clear(promise);
+  });
+  return promise;
+}
+
+/** The ADO root URL for the iframe (see resolveAdoBaseUrl), kept once found; a failed lookup is tried again next call. */
 export function adoOrgBaseUrl(): Promise<string | undefined> {
+  if (baseUrlPromise) return baseUrlPromise;
   const host = SDK.getHost();
-  return (baseUrlPromise ??= resolveAdoBaseUrl({
+  const lookup = resolveAdoBaseUrl({
     getLocation: async () => (await SDK.getService<ILocationService>(LOCATION_SERVICE_ID)).getServiceLocation(),
     isHosted: host.isHosted,
     hostName: host.name,
-  }));
+  });
+  baseUrlPromise = keepIfFound(lookup, (v) => v === undefined, (stale) => {
+    if (baseUrlPromise === stale) baseUrlPromise = undefined;
+  });
+  return baseUrlPromise;
 }
 
 /**
@@ -99,10 +112,15 @@ export async function resolveAdoUrls(deps: {
 
 let adoUrlsPromise: Promise<AdoUrls | null> | undefined;
 
-/** The page's ADO addresses (see resolveAdoUrls), determined once per iframe. */
+/** The page's ADO addresses (see resolveAdoUrls), kept once found; null is not kept, so the next call tries again. */
 export function pageAdoUrls(): Promise<AdoUrls | null> {
+  if (adoUrlsPromise) return adoUrlsPromise;
   const host = SDK.getHost();
-  return (adoUrlsPromise ??= resolveAdoUrls({ isHosted: host.isHosted, hostName: host.name, getBaseUrl: adoOrgBaseUrl }));
+  const lookup = resolveAdoUrls({ isHosted: host.isHosted, hostName: host.name, getBaseUrl: adoOrgBaseUrl });
+  adoUrlsPromise = keepIfFound(lookup, (v) => v === null, (stale) => {
+    if (adoUrlsPromise === stale) adoUrlsPromise = undefined;
+  });
+  return adoUrlsPromise;
 }
 
 /**
