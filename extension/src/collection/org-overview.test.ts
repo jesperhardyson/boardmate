@@ -113,3 +113,9 @@ test("loadOverview: two reads; a collection never written to is empty, other err
   await expect(loadOverview({ getDocuments: async () => { throw new Error("network"); } }, P, () => false)).rejects.toThrow("network");
 
 });
+
+test("buildOverview: shared Insights reports (insights:<project>:<id>) are skipped, the project's Insights setting stays", () => {
+  const reports = Array.from({ length: 50 }, (_, i) => ({ id: `insights:p1:${i}`, v: 1, report: { results: "big" } }));
+  expect(buildOverview(P, [...settings, ...reports], templates)).toEqual(buildOverview(P, settings, templates));
+  expect(buildOverview(P, [...settings, ...reports], templates).rows[0]!.facts!.insights).toBe(true);
+});
