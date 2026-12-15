@@ -1,4 +1,4 @@
-import { test, expect, vi } from "vitest";
+import { test, expect, vi, afterEach } from "vitest";
 import { act, render, screen, fireEvent, waitFor } from "@testing-library/preact";
 import { useState } from "preact/hooks";
 import { FieldActions, type FieldActionTemplate } from "./field-actions";
@@ -656,6 +656,19 @@ test("several fields: a refused Use all doesn't leave the view", async () => {
 });
 
 // --- Standard templates that only show text ---
+
+// The copy tests replace navigator.clipboard and document.execCommand: put the originals back after each test
+// (own properties, which restoreMocks doesn't cover), so no later test sees the fakes.
+const ownDescriptors = [
+  [navigator, "clipboard", Object.getOwnPropertyDescriptor(navigator, "clipboard")],
+  [document, "execCommand", Object.getOwnPropertyDescriptor(document, "execCommand")],
+] as const;
+afterEach(() => {
+  for (const [target, key, descriptor] of ownDescriptors) {
+    if (descriptor) Object.defineProperty(target, key, descriptor);
+    else delete (target as unknown as Record<string, unknown>)[key];
+  }
+});
 
 const textOnly = () =>
   tmpl({ id: "default-bug-impact", refName: "", title: "Impact", feature: "summary", textOnly: true, targetKind: "text", format: "text" });

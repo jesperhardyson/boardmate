@@ -1,4 +1,9 @@
-import { test, expect, vi } from "vitest";
+import { test, expect, vi, afterEach } from "vitest";
+
+// The load error tests silence console.error (the failed chunk is logged); restored after each test.
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 import { render, screen } from "@testing-library/preact";
 import { lazyTab } from "./lazy-tab";
 
