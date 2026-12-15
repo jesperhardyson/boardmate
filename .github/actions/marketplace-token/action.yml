@@ -1,8 +1,9 @@
 name: Marketplace token
 description: >-
-  Puts a Visual Studio Marketplace publish token in PUBLISH_TOKEN (masked). Signs in to Microsoft Entra ID with
+  Returns a Visual Studio Marketplace publish token as the masked output `token` (not in the job environment, so only the
+  steps that are given it can see it). Signs in to Microsoft Entra ID with
   workload identity federation when client-id is set (the calling job needs `id-token: write`); otherwise falls back
-  to the VSCE_PAT secret. Global PATs stop working on 2026-12-01. If neither is set, PUBLISH_TOKEN is empty.
+  to the VSCE_PAT secret. Global PATs stop working on 2026-12-01. If neither is set, the output is empty.
 
 inputs:
   client-id:
@@ -18,17 +19,23 @@ inputs:
     required: false
     default: ""
 
+outputs:
+  token:
+    description: The publish token (masked in logs); empty when neither client-id nor pat is set.
+    value: ${{ steps.token.outputs.token }}
+
 runs:
   using: composite
   steps:
     - if: inputs.client-id != ''
-      uses: azure/login@v2
+      uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2
       with:
         client-id: ${{ inputs.client-id }}
         tenant-id: ${{ inputs.tenant-id }}
         # The app registration lives in the tenant; no Azure subscription is needed.
         allow-no-subscriptions: true
-    - shell: bash
+    - id: token
+      shell: bash
       env:
         CLIENT_ID: ${{ inputs.client-id }}
         VSCE_PAT: ${{ inputs.pat }}
@@ -45,4 +52,4 @@ runs:
           echo "::add-mask::$token"
           echo "Using the VSCE_PAT fallback (global PATs stop working on 2026-12-01)"
         fi
-        echo "PUBLISH_TOKEN=$token" >> "$GITHUB_ENV"
+        echo "token=$token" >> "$GITHUB_OUTPUT"

@@ -19,19 +19,23 @@ on:
         type: string
         default: ""
 
-# A new push to the same PR cancels the older run, the PR run is one job, and a merge to main only publishes (the PR
-# already verified it).
+# Least privilege by default; the publish jobs add id-token: write themselves.
+permissions:
+  contents: read
+
+# A new push to the same PR cancels the older PR run. Runs of other events (a push to main, a manual run) are
+# never cancelled, so a merge can't kill a running publish. The event is part of the group for the same reason.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
           cache: "npm"
@@ -53,8 +57,14 @@ jobs:
       TRACK: ${{ inputs.track || 'dev' }}
       VERSION: ${{ inputs.version || format('0.1.{0}', github.run_number) }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Require a plain version
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The version must look like 0.2.0 (digits and dots only)."
+            exit 1
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
           cache: "npm"
@@ -64,7 +74,7 @@ jobs:
         run: |
           set -euo pipefail
           # tfx has no --version flag; the version is set via --override.
-          npx tfx-cli extension create \
+          npx --no-install tfx extension create \
             --root extension \
             --manifest-globs vss-extension.json \
             --overrides-file "extension/overrides.${TRACK}.json" \
@@ -72,7 +82,7 @@ jobs:
             --override "{\"version\":\"$VERSION\"}" \
             --output-path dist-vsix
       - name: Upload VSIX as artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: boardmate-vsix-${{ env.TRACK }}
           path: dist-vsix/*.vsix
@@ -99,19 +109,27 @@ jobs:
       VERSION: "0.1.${{ github.run_number }}"
       PUBLISHER: Hardyson
     steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/marketplace-token
-        with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          pat: ${{ secrets.VSCE_PAT }}
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
           cache: "npm"
       - run: npm ci
+      # A push to main publishes the merge result, so it is checked here (the PR run checked the branch, not the merge).
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
       - run: npm run build
+      # The token is fetched right before it is used and goes only to the publish step (not to the whole job).
+      - id: token
+        uses: ./.github/actions/marketplace-token
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          pat: ${{ secrets.VSCE_PAT }}
       - name: Publish to Marketplace (dev, private)
+        env:
+          PUBLISH_TOKEN: ${{ steps.token.outputs.token }}
         run: |
           set -euo pipefail
           if [ -z "$PUBLISH_TOKEN" ]; then
@@ -123,7 +141,7 @@ jobs:
             exit 0
           fi
           # tfx has no --version flag; the version is set via --override.
-          npx tfx-cli extension publish \
+          npx --no-install tfx extension publish \
             --root extension \
             --manifest-globs vss-extension.json \
             --overrides-file extension/overrides.dev.json \
@@ -140,8 +158,11 @@ jobs:
   publish-prod:
     # The production listing (Hardyson.boardmate). Only on demand: Actions → CI → Run workflow with
     # track=prod and an explicit version. Unlike dev, a missing setting fails the run instead of skipping it.
-    if: github.event_name == 'workflow_dispatch' && inputs.track == 'prod'
+    if: github.event_name == 'workflow_dispatch' && inputs.track == 'prod' && github.ref == 'refs/heads/main'
     needs: verify
+    # Configure required reviewers on this environment (Settings → Environments → production) so a prod publish
+    # needs a human approval. The Entra federated credential must also accept the environment subject.
+    environment: production
     concurrency:
       group: publish-prod
       cancel-in-progress: false
@@ -159,13 +180,12 @@ jobs:
             echo "::error::A version is required for the prod track (for example 0.6.0)."
             exit 1
           fi
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/marketplace-token
-        with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          pat: ${{ secrets.VSCE_PAT }}
-      - uses: actions/setup-node@v4
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The version must look like 0.6.0 (digits and dots only)."
+            exit 1
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
           cache: "npm"
@@ -177,14 +197,23 @@ jobs:
       # Only in this job's checkout: the latest releases go between the markers in the packaged overview.md.
       - name: Add What's new to the Marketplace overview
         run: node extension/changelog.mjs whats-new
+      # The token is fetched right before it is used and goes only to the publish step (not to the whole job).
+      - id: token
+        uses: ./.github/actions/marketplace-token
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          pat: ${{ secrets.VSCE_PAT }}
       - name: Publish to Marketplace (prod)
+        env:
+          PUBLISH_TOKEN: ${{ steps.token.outputs.token }}
         run: |
           set -euo pipefail
           if [ -z "$PUBLISH_TOKEN" ]; then
             echo "::error::Neither AZURE_CLIENT_ID nor VSCE_PAT is set. See docs/runbook-dev.md (Publishing with Entra ID)."
             exit 1
           fi
-          npx tfx-cli extension publish \
+          npx --no-install tfx extension publish \
             --root extension \
             --manifest-globs vss-extension.json \
             --overrides-file extension/overrides.prod.json \
