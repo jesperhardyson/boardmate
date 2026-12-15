@@ -1230,6 +1230,8 @@ export function ChatPanel(props: ChatPanelProps) {
                 }
               }}
               onKeyDown={(e) => {
+                // IME composition: Enter/Tab/arrows belong to the input method (confirming a candidate), never to us.
+                if ((e as unknown as KeyboardEvent).isComposing || e.keyCode === 229) return;
                 if (mentionKey(e)) {
                   e.preventDefault();
                   return;
@@ -1239,7 +1241,7 @@ export function ChatPanel(props: ChatPanelProps) {
                 const el = e.currentTarget;
                 const r = recallRef.current;
                 const up = e.key === "ArrowUp";
-                if (projectId && !mentionOpen && (up || (e.key === "ArrowDown" && r.at >= 0)) && el.selectionStart === 0 && el.selectionEnd === 0 && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && !(e as unknown as KeyboardEvent).isComposing && e.keyCode !== 229) {
+                if (projectId && !mentionOpen && (up || (e.key === "ArrowDown" && r.at >= 0)) && el.selectionStart === 0 && el.selectionEnd === 0 && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) {
                   const list = readRecall(projectId);
                   if (list.length === 0) return;
                   if (r.at < 0) r.draft = input;

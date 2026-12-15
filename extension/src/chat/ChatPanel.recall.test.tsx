@@ -100,3 +100,20 @@ test("↑ does nothing while composing (IME) or with Cmd/Ctrl/Alt held", async (
     expect(box().value).toBe("");
   }
 });
+
+test("Enter while composing (IME) neither sends nor picks from the # list", async () => {
+  const runSpy = vi.fn(run);
+  const suggestWorkItems = vi.fn(async () => [{ id: 7, title: "Seven", type: "Task", state: "New" }]);
+  render(<ChatPanel store={chatStore} run={runSpy} onApproveProposal={vi.fn()} projectId="pr" suggestWorkItems={suggestWorkItems} />);
+  fireEvent.input(box(), { target: { value: "#se" } });
+  await screen.findByRole("option", { name: /#7 Seven/ });
+  for (const extra of [{ isComposing: true }, { keyCode: 229 }]) {
+    fireEvent.keyDown(box(), { key: "Enter", ...extra });
+    fireEvent.keyDown(box(), { key: "Tab", ...extra });
+    expect(box().value).toBe("#se");
+  }
+  fireEvent.input(box(), { target: { value: "hello" } });
+  for (const extra of [{ isComposing: true }, { keyCode: 229 }]) fireEvent.keyDown(box(), { key: "Enter", ...extra });
+  expect(runSpy).not.toHaveBeenCalled();
+  expect(box().value).toBe("hello");
+});
