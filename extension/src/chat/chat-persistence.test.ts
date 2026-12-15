@@ -336,6 +336,18 @@ test("only sources some turn mentions are saved, and only known fields", () => {
   expect(loadChat("p1")!.sources).toEqual([learnSrc, wikiSrc]);
 });
 
+test("a source's detail (heading or path) is saved, and a marker in another case or with a space keeps its source", () => {
+  const detailed = { ...learnSrc, detail: "Plan a sprint" };
+  const repoSrc = { key: "s0000000c", kind: "repo" as const, title: "README.md", url: "https://dev.azure.com/org/p/_git/r", detail: "/docs/README.md" };
+  const mixed: PersistedChat = {
+    ...chat,
+    history: [...chat.history, { role: "assistant", content: `See [Source: ${learnSrc.key}] and [SOURCE:${repoSrc.key.toUpperCase()}]`, at: 3000 }],
+    sources: [detailed, repoSrc],
+  };
+  saveChat("p1", mixed);
+  expect(loadChat("p1")!.sources).toEqual([detailed, repoSrc]);
+});
+
 test("a chat without sources is saved without a sources field (older chats read as before)", () => {
   saveChat("p1", chat);
   expect(sessionStorage.getItem(chatStorageKey("p1"))).not.toContain("sources");

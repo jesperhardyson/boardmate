@@ -1,3 +1,4 @@
+import { SOURCE_MARKER } from "./source-marker";
 import type { ReactNode } from "react";
 import { useMemo } from "preact/hooks";
 import type { SourceKind, SourceRef } from "@boardmate/shared";
@@ -50,8 +51,8 @@ export function SourceChip({ k, text, sources, orgUrl }: SourceChipProps): React
   );
 }
 
-/** The same marker as the markdown renderer: case-insensitive, optional whitespace after the colon. */
-const KEY_RE = /\[source: ?([\w-]{1,64})\]/gi;
+/** The same marker as the markdown renderer (source-marker.ts). */
+const KEY_RE = new RegExp(SOURCE_MARKER, "gi");
 
 /** The origin row's parts in a fixed order: the project's own sources before Microsoft's. */
 const ORIGIN: [SourceKind, Parameters<typeof t>[0]][] = [
