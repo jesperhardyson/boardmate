@@ -90,7 +90,7 @@ export function inlineTemplate(doc: unknown): PromptTemplate | null {
 export class PromptTemplateReader {
   constructor(private readonly deps: PromptTemplateReaderDeps) {}
 
-  /** Extension Data lives on the caller's org at extmgmt.dev.azure.com, under the calling extension. */
+  /** Extension Data lives at the caller's Extension Data address, under the calling extension. */
   private baseUrl(caller: SettingsCaller): string {
     const { publisherId } = this.deps;
     const extensionId = caller.extensionId ?? this.deps.extensionId;

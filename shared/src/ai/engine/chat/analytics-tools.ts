@@ -57,6 +57,8 @@ export const ANALYTICS_UNAVAILABLE =
 const NOT_RESPONDING = (status: number | string) =>
   `Analytics is not responding right now (${status}) — temporary error; no numbers could be read, never report them as zero`;
 
+/** Off, forbidden or not there: Server answers 404/410/501 when Analytics isn't installed or is turned off. */
+const ANALYTICS_MISSING = new Set([401, 403, 404, 410, 501]);
 const ODATA_VERSION = "v4.0-preview";
 const DAY_MS = 86_400_000;
 const VELOCITY_DEFAULT = 6;
@@ -163,7 +165,7 @@ export function percentile(values: readonly number[], p: number): number | null 
 
 const auth = (ctx: ToolExecContext) => ({ Authorization: `Bearer ${ctx.token}` });
 
-/** GET JSON from dev.azure.com (project-scoped URLs built here); a failure is a tool error. */
+/** GET JSON from the caller's ADO address (project-scoped URLs built here); a failure is a tool error. */
 async function adoJson(url: string, ctx: ToolExecContext, notFound: string): Promise<Record<string, unknown> | Failure> {
   let res: Response;
   try {
@@ -185,7 +187,7 @@ async function odata(query: string, ctx: ToolExecContext): Promise<Record<string
   } catch {
     return fail(NOT_RESPONDING("no answer"));
   }
-  if (res.status === 401 || res.status === 403 || res.status === 404) return fail(ANALYTICS_UNAVAILABLE);
+  if (ANALYTICS_MISSING.has(res.status)) return fail(ANALYTICS_UNAVAILABLE);
   if (res.status === 400) return fail("Analytics could not run the query (status 400) — no numbers could be read, never report them as zero");
   if (!res.ok) return fail(NOT_RESPONDING(`status ${res.status}`));
   const value = rec(await res.json().catch(() => null)).value;

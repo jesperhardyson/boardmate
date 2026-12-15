@@ -148,7 +148,7 @@ interface CommitHit {
 
 const isSha = (x: unknown): x is string => typeof x === "string" && /^[0-9a-f]{40}$/i.test(x);
 
-/** Commit search (almsearch); null when Search can't answer or the answer has an unknown shape. */
+/** Commit search (the caller's Search address); null when Search can't answer or the answer has an unknown shape. */
 async function viaSearch(text: string, repos: readonly CodeRepo[], ctx: ToolExecContext): Promise<CommitHit[] | null> {
   const url = `${ctx.searchBaseUrl}/${encodeURIComponent(ctx.projectId)}/_apis/search/commitsearchresults?api-version=${ADO_API_VERSION}`;
   const res = await getJson(url, ctx, { method: "POST", body: JSON.stringify({ searchText: text, $top: COMMITS_MAX * 2, filters: { Repository: repos.map((r) => r.name) } }) });
