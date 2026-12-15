@@ -21,8 +21,9 @@ export function ConfirmCard({ connection, changed, firstTime = false, onConfirm,
     { label: c.model, value: connection.model, field: "model" },
     { label: c.key, value: keyText, field: "key" },
   ];
-  // The organization's own server: anyone can change its address, so it is shown in full.
-  if (connection.provider === "openai-compatible" || changed.includes("address")) rows.push({ label: c.address, value: connection.baseUrl, field: "address" });
+  // The organization's own server: anyone can change its address, so it is shown in full. A fixed provider's address
+  // is in the source and never changes, so it has no row (a move away from the own server shows as a provider change).
+  if (connection.provider === "openai-compatible") rows.push({ label: c.address, value: connection.baseUrl, field: "address" });
   return (
     <section className="aic-card">
       <h3>{firstTime ? c.firstTitle : c.changedTitle}</h3>

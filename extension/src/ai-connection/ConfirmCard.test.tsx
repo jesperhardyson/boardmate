@@ -52,3 +52,17 @@ test("a fixed provider shows no address row", () => {
   render(<ConfirmCard connection={connection} changed={["key"]} onConfirm={vi.fn()} onCancel={vi.fn()} />);
   expect(screen.queryByText("Address")).toBeNull();
 });
+
+test("a fixed provider shows no address row even when the address changed (it moved off the organization's server)", () => {
+  render(<ConfirmCard connection={connection} changed={["provider", "address"]} onConfirm={vi.fn()} onCancel={vi.fn()} />);
+  expect(screen.queryByText("Address")).toBeNull();
+  expect(screen.getByText("Provider").closest("tr")!.textContent).toContain("Changed");
+});
+
+test("an organization's own server shows its address even when only the model changed", () => {
+  const own: KeyConnection = { ...connection, provider: "openai-compatible", model: "qwen", baseUrl: "https://llm.contoso.local/v1" };
+  render(<ConfirmCard connection={own} changed={["model"]} onConfirm={vi.fn()} onCancel={vi.fn()} />);
+  const row = screen.getByText("Address").closest("tr")!;
+  expect(row.textContent).toContain("https://llm.contoso.local/v1");
+  expect(row.textContent).toContain("Unchanged");
+});
