@@ -54,7 +54,10 @@ if (header && button && nav) {
     if (header.classList.contains("menu-open") && !header.contains(event.target as Node)) setOpen(false);
   });
   header.addEventListener("focusout", (event) => {
-    if (header.classList.contains("menu-open") && !header.contains(event.relatedTarget as Node | null)) setOpen(false);
+    // A null relatedTarget (a tap on a non-focusable spot, a window switch) says nothing about where focus went:
+    // the document click handler above closes the menu for a click outside, so only a known outside element counts.
+    const next = event.relatedTarget as Node | null;
+    if (header.classList.contains("menu-open") && next && !header.contains(next)) setOpen(false);
   });
 
   narrow.addEventListener("change", () => {
