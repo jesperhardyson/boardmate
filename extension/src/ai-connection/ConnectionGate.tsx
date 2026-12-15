@@ -31,7 +31,8 @@ const notifying = (store: ConnectionStore, onSaved: () => void): ConnectionStore
   },
 });
 
-function hostOf(address: string): string {
+/** The host of an address for the ready line; an address that can't be parsed is shown as it is. */
+export function hostOf(address: string): string {
   try {
     return new URL(address).host;
   } catch {

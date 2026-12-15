@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { useEffect } from "preact/hooks";
 import { afterEach, expect, test, vi } from "vitest";
-import { ConnectionGate } from "./ConnectionGate";
+import { ConnectionGate, hostOf } from "./ConnectionGate";
 import { createConnectionStore } from "./connection-store";
 import { fakeData } from "./connection.test";
 
@@ -168,4 +168,9 @@ test("a re-render of the gate doesn't make the key form read the store again", a
   rerender(<ConnectionGate store={store} onCancel={vi.fn()}>{child}</ConnectionGate>);
   await new Promise((r) => setTimeout(r, 0));
   expect(readPersonal).toHaveBeenCalledTimes(reads);
+});
+
+test("hostOf names a URL's host, and keeps an address it can't parse as it is", () => {
+  expect(hostOf("https://ai.contoso.local:8443/v1")).toBe("ai.contoso.local:8443");
+  expect(hostOf("not a url")).toBe("not a url");
 });
