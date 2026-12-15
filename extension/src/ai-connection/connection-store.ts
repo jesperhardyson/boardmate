@@ -44,11 +44,14 @@ export function createConnectionStore(port: DataPort): ConnectionStore {
     readConfirmed: async () => {
       const raw = await read("confirmed", USER);
       if (typeof raw !== "object" || raw === null) return null;
-      const { provider, model, keyHash: hash } = raw as Record<string, unknown>;
-      return typeof provider === "string" && typeof model === "string" && typeof hash === "string" ? ({ provider, model, keyHash: hash } satisfies ConfirmedSetting) : null;
+      // A confirmation from before addresses were confirmed has no baseUrl: it counts as none, so the user confirms once.
+      const { provider, model, keyHash: hash, baseUrl } = raw as Record<string, unknown>;
+      return typeof provider === "string" && typeof model === "string" && typeof hash === "string" && typeof baseUrl === "string"
+        ? ({ provider, model, keyHash: hash, baseUrl } satisfies ConfirmedSetting)
+        : null;
     },
     confirm: async (connection: KeyConnection) => {
-      await write("confirmed", { provider: connection.provider, model: connection.model, keyHash: await keyHash(connection.apiKey) }, USER);
+      await write("confirmed", { provider: connection.provider, model: connection.model, keyHash: await keyHash(connection.apiKey), baseUrl: connection.baseUrl }, USER);
     },
   };
 }

@@ -54,6 +54,8 @@ export const AI_PROVIDER_PRESETS: Readonly<Record<AiProviderKind, AiProviderPres
     modelCatalog: "openrouter",
     recommendedModel: "openai/gpt-4.1-mini",
   },
+  // The organization's own server (Ollama, vLLM, LiteLLM …), personal or shared. In the extension the key is optional and
+  // the address may be http:// for localhost only (extension/src/ai-connection/connection.ts).
   "openai-compatible": { kind: "openai-compatible", baseUrlEditable: true, auth: "bearer", supportsModelList: true, modelCatalog: "plain" },
 });
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { AI_PROVIDER_PRESETS, type AiProviderKind } from "@boardmate/shared/src/ai-provider";
 import { CONNECTION as T } from "../i18n/en-connection";
-import { parsePersonalConnection, parseSharedConnection, type ConnectionStore } from "./connection";
+import { keyOptional, parsePersonalConnection, parseSharedConnection, type ConnectionStore } from "./connection";
 import "./connection.css";
 
 // Where a key is saved. The key input is uncontrolled: the key is read from the DOM on Save and never put in state.
@@ -12,7 +12,7 @@ type Saved = { provider: AiProviderKind; model: string } | null;
 
 const PROVIDERS: Record<Mode, AiProviderKind[]> = {
   personal: ["openrouter", "openai", "azure-openai", "openai-compatible"],
-  shared: ["openrouter", "openai"],
+  shared: ["openrouter", "openai", "openai-compatible"],
 };
 
 export interface ConnectionPanelProps {
@@ -139,7 +139,7 @@ function ModeForm({ mode, store, saved, onSaved }: { mode: Mode; store: Connecti
         <input id="aic-model" ref={modelRef} defaultValue={saved?.model ?? AI_PROVIDER_PRESETS[provider].recommendedModel ?? ""} autoComplete="off" spellCheck={false} />
       </div>
       <div className="dt-field">
-        <label htmlFor="aic-key">{T.apiKey}</label>
+        <label htmlFor="aic-key">{keyOptional(provider) ? T.apiKeyOptional : T.apiKey}</label>
         <input id="aic-key" ref={keyRef} type="password" autoComplete="off" spellCheck={false} />
         {saved && <span className="dt-hint">{T.saved}</span>}
       </div>

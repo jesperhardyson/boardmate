@@ -39,3 +39,16 @@ test("nothing happens until the user chooses, and each button does its own thing
   fireEvent.click(screen.getByRole("button", { name: "Use this setting and send" }));
   expect(onConfirm).toHaveBeenCalledOnce();
 });
+
+test("an organization's own server shows its full address", () => {
+  const own: KeyConnection = { ...connection, provider: "openai-compatible", model: "qwen", baseUrl: "https://llm.contoso.local/v1" };
+  render(<ConfirmCard connection={own} changed={["address"]} onConfirm={vi.fn()} onCancel={vi.fn()} />);
+  const row = screen.getByText("Address").closest("tr")!;
+  expect(row.textContent).toContain("https://llm.contoso.local/v1");
+  expect(row.textContent).toContain("Changed");
+});
+
+test("a fixed provider shows no address row", () => {
+  render(<ConfirmCard connection={connection} changed={["key"]} onConfirm={vi.fn()} onCancel={vi.fn()} />);
+  expect(screen.queryByText("Address")).toBeNull();
+});

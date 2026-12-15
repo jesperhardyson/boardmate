@@ -66,12 +66,30 @@ test("a missing model or key saves nothing", async () => {
   expect(store.writeShared).not.toHaveBeenCalled();
 });
 
-test("shared mode only offers fixed addresses", async () => {
+test("shared mode offers the fixed providers and the organization's own server, with an address only for that", async () => {
   render(<ConnectionPanel store={fakeStore()} />);
   await chooseShared();
   const options = [...(screen.getByLabelText(/Provider/) as HTMLSelectElement).options].map((o) => o.value);
-  expect(options.sort()).toEqual(["openai", "openrouter"]);
+  expect(options.sort()).toEqual(["openai", "openai-compatible", "openrouter"]);
   expect(screen.queryByLabelText(/Address/)).toBeNull();
+});
+
+test("an admin can share the organization's own server, without a key", async () => {
+  const store = fakeStore();
+  render(<ConnectionPanel store={store} />);
+  await chooseShared();
+  fireEvent.change(screen.getByLabelText(/Provider/), { target: { value: "openai-compatible" } });
+  expect(screen.getByLabelText(/API key/).closest(".dt-field")!.textContent).toMatch(/optional/i);
+  fill(/Address/, "https://llm.contoso.local/v1");
+  fill(/Model/, "qwen");
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(store.writeShared).toHaveBeenCalledWith({ provider: "openai-compatible", model: "qwen", apiKey: "", baseUrl: "https://llm.contoso.local/v1" }));
+});
+
+test("a fixed provider's key isn't marked optional", async () => {
+  render(<ConnectionPanel store={fakeStore()} />);
+  await chooseShared();
+  expect(screen.getByLabelText(/API key/).closest(".dt-field")!.textContent).not.toMatch(/optional/i);
 });
 
 test("personal mode with an own service asks for its address and refuses a plain http one", async () => {

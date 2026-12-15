@@ -15,11 +15,14 @@ export interface ConfirmCardProps {
 
 export function ConfirmCard({ connection, changed, firstTime = false, onConfirm, onCancel }: ConfirmCardProps) {
   const c = CONNECTION.confirm;
+  const keyText = !connection.apiKey ? c.keyNone : firstTime ? c.keyNew : changed.includes("key") ? c.keyValue : "";
   const rows: { label: string; value: string; field: ChangedField }[] = [
     { label: c.provider, value: CONNECTION.providers[connection.provider], field: "provider" },
     { label: c.model, value: connection.model, field: "model" },
-    { label: c.key, value: firstTime ? c.keyNew : changed.includes("key") ? c.keyValue : "", field: "key" },
+    { label: c.key, value: keyText, field: "key" },
   ];
+  // The organization's own server: anyone can change its address, so it is shown in full.
+  if (connection.provider === "openai-compatible" || changed.includes("address")) rows.push({ label: c.address, value: connection.baseUrl, field: "address" });
   return (
     <section className="aic-card">
       <h3>{firstTime ? c.firstTitle : c.changedTitle}</h3>

@@ -13,18 +13,19 @@ export interface ConnectionFields {
 
 export type KeyConnection = ConnectionFields & { source: "personal" | "shared" };
 
-export type ChangedField = "provider" | "model" | "key";
+export type ChangedField = "provider" | "model" | "key" | "address";
 
 export type ResolvedConnection =
   | { kind: "ready"; connection: KeyConnection }
   | { kind: "needs-confirmation"; connection: KeyConnection; changed: ChangedField[]; firstTime: boolean }
   | { kind: "not-configured" };
 
-/** What this user last confirmed about the shared setting. Hashes only: the key itself is never stored here. */
+/** What this user last confirmed about the shared setting. A hash only: the key itself is never stored here. */
 export interface ConfirmedSetting {
   provider: string;
   model: string;
   keyHash: string;
+  baseUrl: string;
 }
 
 export interface ConnectionStore {
@@ -38,51 +39,65 @@ export interface ConnectionStore {
   confirm(connection: KeyConnection): Promise<void>;
 }
 
-/** Rule 2: anyone can write the shared document, so it can only choose between fixed addresses. */
-const SHARED_PROVIDERS: readonly AiProviderKind[] = ["openai", "openrouter"];
+/** Rule 2: anyone can write the shared document. It chooses a fixed address, or the organization's own server, whose
+ * address every user sees in full and confirms again whenever it changes. */
+const SHARED_PROVIDERS: readonly AiProviderKind[] = ["openai", "openrouter", "openai-compatible"];
 /** Anthropic waits until it has been run live from the browser. */
 const PERSONAL_PROVIDERS: readonly AiProviderKind[] = ["openai", "openrouter", "azure-openai", "openai-compatible"];
 
 const MAX_MODEL = 200;
 const MAX_KEY = 1000;
 
+/** Only an OpenAI-compatible server may run without a key (a local model, or one the network already guards). */
+export function keyOptional(provider: AiProviderKind): boolean {
+  return provider === "openai-compatible";
+}
+
 function commonFields(raw: unknown, allowed: readonly AiProviderKind[]): Pick<ConnectionFields, "provider" | "model" | "apiKey"> | null {
   if (typeof raw !== "object" || raw === null) return null;
   const { provider, model, apiKey } = raw as Record<string, unknown>;
   if (!allowed.includes(provider as AiProviderKind)) return null;
   if (typeof model !== "string" || !model.trim() || model.length > MAX_MODEL) return null;
-  if (typeof apiKey !== "string" || !apiKey.trim() || apiKey.length > MAX_KEY) return null;
-  return { provider: provider as AiProviderKind, model, apiKey };
+  if (typeof apiKey !== "string" || apiKey.length > MAX_KEY) return null;
+  if (!apiKey.trim() && !keyOptional(provider as AiProviderKind)) return null;
+  return { provider: provider as AiProviderKind, model, apiKey: apiKey.trim() ? apiKey : "" };
 }
 
-/** A shared document as a connection, or null. Any address in the document is ignored. */
-export function parseSharedConnection(raw: unknown): ConnectionFields | null {
-  const fields = commonFields(raw, SHARED_PROVIDERS);
-  if (!fields) return null;
-  const preset = AI_PROVIDER_PRESETS[fields.provider];
-  if (!preset.defaultBaseUrl) return null;
-  return { ...fields, baseUrl: preset.defaultBaseUrl, auth: preset.auth };
-}
+const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
-/** https only, with no credentials, query or fragment; a trailing slash is removed. */
-function cleanAddress(raw: unknown): string | null {
+/** https, or http to this computer only; no credentials, query or fragment; a trailing slash is removed. */
+export function cleanAddress(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   try {
     const url = new URL(raw);
-    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) return null;
+    const secure = url.protocol === "https:" || (url.protocol === "http:" && LOOPBACK.has(url.hostname));
+    if (!secure || url.username || url.password || url.search || url.hash) return null;
     return `${url.origin}${url.pathname}`.replace(/\/+$/, "");
   } catch {
     return null;
   }
 }
 
-/** The user's own document as a connection, or null. Only here can a user choose their own address. */
+/** The address a document chooses: its own for a provider with an editable address, else the provider's fixed one. */
+function addressFor(provider: AiProviderKind, raw: unknown): string | null {
+  const preset = AI_PROVIDER_PRESETS[provider];
+  return preset.baseUrlEditable ? cleanAddress((raw as { baseUrl?: unknown }).baseUrl) : (preset.defaultBaseUrl ?? null);
+}
+
+/** A shared document as a connection, or null. A fixed provider ignores any address in the document. */
+export function parseSharedConnection(raw: unknown): ConnectionFields | null {
+  const fields = commonFields(raw, SHARED_PROVIDERS);
+  if (!fields) return null;
+  const baseUrl = addressFor(fields.provider, raw);
+  return baseUrl ? { ...fields, baseUrl, auth: AI_PROVIDER_PRESETS[fields.provider].auth } : null;
+}
+
+/** The user's own document as a connection, or null. */
 export function parsePersonalConnection(raw: unknown): ConnectionFields | null {
   const fields = commonFields(raw, PERSONAL_PROVIDERS);
   if (!fields) return null;
-  const preset = AI_PROVIDER_PRESETS[fields.provider];
-  const baseUrl = preset.baseUrlEditable ? cleanAddress((raw as { baseUrl?: unknown }).baseUrl) : (preset.defaultBaseUrl ?? null);
-  return baseUrl ? { ...fields, baseUrl, auth: preset.auth } : null;
+  const baseUrl = addressFor(fields.provider, raw);
+  return baseUrl ? { ...fields, baseUrl, auth: AI_PROVIDER_PRESETS[fields.provider].auth } : null;
 }
 
 async function sha256(text: string): Promise<string> {
@@ -91,8 +106,8 @@ async function sha256(text: string): Promise<string> {
 }
 
 /** The whole setting as one value. JSON keeps "a"+"bc" and "ab"+"c" apart. */
-export function fingerprint(c: { provider: string; model: string; apiKey: string }): Promise<string> {
-  return sha256(JSON.stringify([c.provider, c.model, c.apiKey]));
+export function fingerprint(c: { provider: string; model: string; apiKey: string; baseUrl: string }): Promise<string> {
+  return sha256(JSON.stringify([c.provider, c.model, c.apiKey, c.baseUrl]));
 }
 
 export function keyHash(apiKey: string): Promise<string> {
@@ -114,5 +129,6 @@ export async function resolveConnection(store: ConnectionStore): Promise<Resolve
   if (confirmed?.provider !== shared.provider) changed.push("provider");
   if (confirmed?.model !== shared.model) changed.push("model");
   if (confirmed?.keyHash !== hash) changed.push("key");
+  if (confirmed?.baseUrl !== shared.baseUrl) changed.push("address");
   return changed.length ? { kind: "needs-confirmation", connection, changed, firstTime: confirmed === null } : { kind: "ready", connection };
 }
