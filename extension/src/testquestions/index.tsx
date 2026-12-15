@@ -32,7 +32,7 @@ function Loader() {
   useEffect(() => {
     void (async () => {
       try {
-        await initSdk();
+        await initSdk({ reportsLoad: true });
         setCfg(SDK.getConfiguration() as DialogConfig);
         SDK.notifyLoadSucceeded();
       } catch (e) {
