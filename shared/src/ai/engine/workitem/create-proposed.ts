@@ -12,11 +12,16 @@ import { AdoUnavailableError, parentInProject } from "./parent-context";
 // checked again here, because neither the caller nor the model behind the suggestion is trusted. The user's own token,
 // never a service identity.
 
-/** A refusal with an HTTP-style status: 502 means the work item MAY have been created. */
+/** A refusal with an HTTP-style status. */
 export interface CreateRefusal {
   ok: false;
   status: number;
   error: string;
+  /**
+   * The create request was sent and its outcome is unknown (a network error, a 5xx or an unreadable 2xx): the work
+   * item MAY have been created. Not the status: a failed check before the create is a 502 too, and created nothing.
+   */
+  maybeCreated?: true;
 }
 
 export type CreateProposedResult = { ok: true; item: CreateWorkItemResponse } | CreateRefusal;
@@ -174,9 +179,13 @@ export async function createProposedWorkItem(input: CreateProposal, reads: Creat
   } catch (e) {
     // Network error: the call may have reached ADO before the connection broke. Warn about duplicates.
     logError("create-proposed.ts: create POST", e);
-    return { ok: false, status: 502, error: MAYBE_CREATED };
+    return { ok: false, status: 502, error: MAYBE_CREATED, maybeCreated: true };
   }
-  if (!res.ok) return adoError(res.status);
+  if (!res.ok) {
+    const refusal = adoError(res.status);
+    // A 5xx from the create itself: the request may have reached ADO.
+    return refusal.status === 502 ? { ...refusal, maybeCreated: true } : refusal;
+  }
 
   let item: { id?: unknown; fields?: Record<string, unknown> } | null;
   try {
@@ -192,6 +201,7 @@ export async function createProposedWorkItem(input: CreateProposal, reads: Creat
       ok: false,
       status: 502,
       error: "the work item may have been created but the response could not be parsed — check in Azure DevOps before you try again",
+      maybeCreated: true,
     };
   }
   const fields = item?.fields ?? {};
