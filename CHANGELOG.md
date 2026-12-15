@@ -59,7 +59,8 @@ choose.
 - Comments suggested in the chat, with **@mentions** that notify the person, posted only after you approve them.
 - Links from a work item to a **pull request, commit, branch or build** in the project, suggested in the chat.
 - **Sprint capacity** in the chat: capacity per person and activity, days off and remaining work ("are we overbooked?").
-- **Test plans** in the chat: list plans, suites and test cases, and approve adding test cases to a suite or a new suite.
+- **Test plans** in the chat: list plans, suites and test cases, and approve adding test cases to a suite or a new
+  suite.
 - **Builds** in the chat, read-only: the latest builds, why a build failed, its failed tests and an excerpt of the
   failing step's log, when code is turned on for the project.
 - Suggestion cards **stay in the conversation** with their status, also after a page reload in the same tab; a

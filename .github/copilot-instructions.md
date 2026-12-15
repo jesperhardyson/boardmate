@@ -63,14 +63,15 @@ browser with that user's rights. These rules are non-negotiable. Rules 1–7 are
    `sessionStorage`, kept in component state after Save, or rendered back (the panel shows that a key is saved, not the
    key). Guard: `extension/src/ai-connection/key-guard.test.ts`.
 2. **A shared address is shown and confirmed by every user.** The shared document may carry an address only for the
-   `openai-compatible` provider; for OpenAI and OpenRouter `parseSharedConnection` ignores any address in the
-   document and uses the fixed one in the source. The address must be `https:` (`http:` only to `localhost`,
-   `127.0.0.1` and `[::1]`) and have no credentials, query or fragment. The confirmation card shows the full address,
-   and a changed address needs each user's confirmation again (rule 3). Azure OpenAI stays personal only.
+   `openai-compatible` provider; for OpenAI and OpenRouter `parseSharedConnection` ignores any address in the document
+   and uses the fixed one in the source. The address must be `https:` (`http:` only to `localhost`, `127.0.0.1` and
+   `[::1]`) and have no credentials, query or fragment. The confirmation card shows the full address, and a changed
+   address needs each user's confirmation again (rule 3). Azure OpenAI stays personal only.
 3. **A changed shared setting needs the user's confirmation.** Each user stores the confirmed provider, model and
-   address in plain text and a SHA-256 hash of the key in the User scope. When it's missing or any of them differs, the client shows "The AI setting has
-   changed" and sends no content until the user confirms (`ConfirmCard`). Without this, anyone who can write the
-   shared document could swap in a key on their own provider account and receive colleagues' content.
+   address in plain text and a SHA-256 hash of the key in the User scope. When it's missing or any of them differs, the
+   client shows "The AI setting has changed" and sends no content until the user confirms (`ConfirmCard`). Without this,
+   anyone who can write the shared document could swap in a key on their own provider account and receive colleagues'
+   content.
 4. **A gateway, when it is built, outranks a shared key, and its address is confirmed too**, before the ADO token is
    sent to it.
 5. **A personal setting affects only that user.** It's never read from or written to a shared scope.
@@ -78,8 +79,8 @@ browser with that user's rights. These rules are non-negotiable. Rules 1–7 are
    `almsearch`, `vssps`, `extmgmt` and `analytics` hosts for the organization. On Server it is exactly the collection
    URL from the SDK location service (for example `https://ado.contoso.local/tfs/DefaultCollection`), never
    `dev.azure.com`, never a guessed address. Never to an AI provider, and never to an address from a scope ordinary
-   users can write. **Every call with a credential sets `redirect: "error"`**: in the extension in the same call, in
-   the engine through `adoFetch` and `fetchWithoutRedirect`. Guard: `extension/src/api/redirect-guard.test.ts`.
+   users can write. **Every call with a credential sets `redirect: "error"`**: in the extension in the same call, in the
+   engine through `adoFetch` and `fetchWithoutRedirect`. Guard: `extension/src/api/redirect-guard.test.ts`.
 7. **The UI always shows where content goes:** the provider, and whether the key is personal or shared.
 8. **No Boardmate server, no telemetry.** The extension talks only to the ADO hosts above and the chosen AI service.
    Links the user opens (feedback as a GitHub issue, documentation) are opened by the user and carry no content

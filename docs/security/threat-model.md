@@ -1,16 +1,18 @@
 # Threat model
 
 What Boardmate protects, where the trust boundaries are, the threats that matter and the controls against them. The
-numbers refer to the security rules in [`.github/copilot-instructions.md`](../../.github/copilot-instructions.md). What is stored where is in [`data-inventory.md`](data-inventory.md).
+numbers refer to the security rules in [`.github/copilot-instructions.md`](../../.github/copilot-instructions.md). What
+is stored where is in [`data-inventory.md`](data-inventory.md).
 
 Last reviewed: 2026-12-15.
 
 ## Architecture in one paragraph
 
-Boardmate is an Azure DevOps extension (Azure DevOps Services and Azure DevOps Server 2022 and newer). All of its code runs in the user's browser, in the extension's iframes
-inside Azure DevOps. It calls the Azure DevOps hosts with the user's own token and the AI provider the organization or
-the user chose with an API key. There is no Boardmate server, database or telemetry: Hardyson receives nothing from the
-extension. Settings live in Azure DevOps Extension Data, the chat in the browser's `sessionStorage`.
+Boardmate is an Azure DevOps extension (Azure DevOps Services and Azure DevOps Server 2022 and newer). All of its code
+runs in the user's browser, in the extension's iframes inside Azure DevOps. It calls the Azure DevOps hosts with the
+user's own token and the AI provider the organization or the user chose with an API key. There is no Boardmate server,
+database or telemetry: Hardyson receives nothing from the extension. Settings live in Azure DevOps Extension Data, the
+chat in the browser's `sessionStorage`.
 
 ## Assets
 
@@ -54,10 +56,10 @@ Anyone who can use the extension can write the shared `boardmate-ai` document.
   user confirms, again after every change (rule 2, rule 3). The address must be `https:` (`http:` only to `localhost`,
   `127.0.0.1` and `[::1]`) and have no credentials, query or fragment. A shared `http://localhost` address means each
   user's browser calls their own computer.
-- **Swapping the key or provider** (a key on the attacker's own provider account would let the attacker read
-  colleagues' content in that account's logs). Each user stores the confirmed provider, model and address in plain text and a
-  SHA-256 hash of the key in the User scope. When any of them is missing or differs, the client shows "The AI setting has changed" and sends no content
-  until the user confirms (rule 3, `ConfirmCard`).
+- **Swapping the key or provider** (a key on the attacker's own provider account would let the attacker read colleagues'
+  content in that account's logs). Each user stores the confirmed provider, model and address in plain text and a
+  SHA-256 hash of the key in the User scope. When any of them is missing or differs, the client shows "The AI setting
+  has changed" and sends no content until the user confirms (rule 3, `ConfirmCard`).
 - **Hiding where content goes.** The UI always shows the provider and whether the key is personal or shared (rule 7).
 - **Overriding someone's personal setting.** A personal setting is never read from or written to a shared scope, and
   it wins over the shared one (rule 5).
@@ -122,13 +124,13 @@ shared Insights reports (`insights:<project>:<id>`) are in the default scope.
 
 ### A user bypasses the extension's own checks
 
-Action caps, tool gating and the "which mode may users pick" choice run in the user's browser, so a user can change them.
-That gains nothing beyond the user's own Azure DevOps permissions, which Azure DevOps enforces (rule 9).
+Action caps, tool gating and the "which mode may users pick" choice run in the user's browser, so a user can change
+them. That gains nothing beyond the user's own Azure DevOps permissions, which Azure DevOps enforces (rule 9).
 
 ### Supply chain
 
-- The extension package is built and published by CI (`.github/workflows/ci.yml`). `npm audit` should have no high or critical
-  findings at release.
+- The extension package is built and published by CI (`.github/workflows/ci.yml`). `npm audit` should have no high or
+  critical findings at release.
 - The extension asks for the scopes in `extension/vss-extension.json`. A new scope needs the same review as a new
   outgoing host.
 

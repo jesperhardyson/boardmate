@@ -21,9 +21,9 @@ Collection `boardmate-ai` (the AI connection, `extension/src/ai-connection/conne
 - `confirmed`, User scope: the shared setting the user last confirmed: provider, model, address (`baseUrl`) and a
   SHA-256 hash of the key (not the key itself).
 - `shared`, default scope: the shared provider, model and API key an administrator saved under Organization settings →
-  Boardmate → AI connection. An address is kept for the `openai-compatible`
-  provider only (https, or http to `localhost`, `127.0.0.1` or `[::1]`; no credentials, query or fragment) and is shown in
-  full on each user's confirmation card.
+  Boardmate → AI connection. An address is kept for the `openai-compatible` provider only (https, or http to
+  `localhost`, `127.0.0.1` or `[::1]`; no credentials, query or fragment) and is shown in full on each user's
+  confirmation card.
 
 Collection `settings` (default scope, `extension/src/host.ts`):
 
@@ -36,8 +36,9 @@ Collection `settings` (default scope, `extension/src/host.ts`):
 - `insights:<projectId>:<workItemId>`: the latest Insights report for a work item (check results and short AI-written
   texts about the work item), shared so the same revision shows the same result. Read back as untrusted.
 
-Collections `prompt-templates-org` and `prompt-templates-project` (default scope, `extension/src/prompts/template-store.ts`):
-the organization's and the projects' prompt templates, as `tmpl:<id>` and `tmpl:<projectId>:<id>`.
+Collections `prompt-templates-org` and `prompt-templates-project` (default scope,
+`extension/src/prompts/template-store.ts`): the organization's and the projects' prompt templates, as `tmpl:<id>` and
+`tmpl:<projectId>:<id>`.
 
 Removing a document, or uninstalling the extension, is done in Azure DevOps by the customer. Hardyson has no access to
 it.
