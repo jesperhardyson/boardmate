@@ -526,8 +526,8 @@ project access.
 ## Send feedback
 Found a bug or have an idea? Choose **Send feedback** in the Boards hub's menu, in the Boardmate sidebar's header or
 in the field panel's **More actions** (…) menu. It opens a new issue on GitHub in a new tab, with technical details
-filled in: where you opened it (hub, sidebar or field panel), the extension version and the last error message shown
-on that page, if any. Nothing is sent until you submit the issue on GitHub, and you can edit or remove anything first.
+filled in: where you opened it (hub, sidebar or field panel), the extension version and whether an error was showing on
+that page (never the message itself). Nothing is sent until you submit the issue on GitHub, and you can edit or remove anything first.
 The issue is public, so don't paste confidential work item content. You need a GitHub account to submit it.
 
 ## Where your data lives

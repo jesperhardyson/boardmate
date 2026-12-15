@@ -86,8 +86,8 @@ Anyone who can use the extension can write the shared `boardmate-ai` document.
 
 - No Boardmate server and no telemetry: the extension talks only to the Azure DevOps hosts and the chosen AI provider
   (rule 8). A new outgoing host needs an owner decision and an update to this file and the privacy policy.
-- Send feedback opens a GitHub issue in a new tab, prefilled only with the surface, the version and the last error
-  message shown (≤ 500 characters). Nothing is sent until the user submits the issue, and the template says the issue
+- Send feedback opens a GitHub issue in a new tab, prefilled only with the surface, the version and whether an error
+  was showing (never the message or any other on-screen text). Nothing is sent until the user submits the issue, and the template says the issue
   is public (`extension/src/feedback-open.ts`).
 - When a connection or project setting can't be read, the feature shows an error and sends nothing (rule 18).
 - Only the content a feature needs is sent, with caps on comments, linked items and field length (rule 10).
