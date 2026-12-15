@@ -84,16 +84,24 @@ function ModeForm({ mode, store, saved, onSaved }: { mode: Mode; store: Connecti
   const addressRef = useRef<HTMLInputElement>(null);
   const editable = AI_PROVIDER_PRESETS[provider].baseUrlEditable;
 
+  /** A blank key field keeps the key already saved for this provider, as the hint says. "Remove key" removes it. */
+  async function keptKey(): Promise<string> {
+    if (saved?.provider !== provider) return "";
+    const stored = await (mode === "shared" ? store.readShared() : store.readPersonal());
+    const { provider: storedProvider, apiKey: storedKey } = (typeof stored === "object" && stored !== null ? stored : {}) as Record<string, unknown>;
+    return storedProvider === provider && typeof storedKey === "string" ? storedKey : "";
+  }
+
   async function save() {
     const model = modelRef.current?.value.trim() ?? "";
-    const apiKey = keyRef.current?.value.trim() ?? "";
+    const typedKey = keyRef.current?.value.trim() ?? "";
     const baseUrl = addressRef.current?.value.trim() ?? "";
-    const value = { provider, model, apiKey, ...(editable ? { baseUrl } : {}) };
-    const parsed = mode === "shared" ? parseSharedConnection(value) : parsePersonalConnection(value);
-    if (!parsed) return setMessage({ role: "alert", text: T.invalid });
     setBusy(true);
     setMessage(null);
     try {
+      const value = { provider, model, apiKey: typedKey || (await keptKey()), ...(editable ? { baseUrl } : {}) };
+      const parsed = mode === "shared" ? parseSharedConnection(value) : parsePersonalConnection(value);
+      if (!parsed) return setMessage({ role: "alert", text: T.invalid });
       await (mode === "shared" ? store.writeShared(value) : store.writePersonal(value));
       if (keyRef.current) keyRef.current.value = "";
       onSaved({ provider, model });

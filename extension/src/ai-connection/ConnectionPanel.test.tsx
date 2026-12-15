@@ -129,3 +129,44 @@ test("a read error is shown and nothing can be overwritten", async () => {
   expect(await screen.findByRole("alert")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
 });
+
+/** A store that keeps what was written, so a second save sees the first. */
+const memoryStore = () => {
+  let shared: unknown = null;
+  return fakeStore({
+    readShared: vi.fn(async () => shared),
+    writeShared: vi.fn(async (v: object) => {
+      shared = v;
+    }),
+  });
+};
+
+test("a blank key field keeps the saved key, as the hint says", async () => {
+  const store = memoryStore();
+  render(<ConnectionPanel store={store} />);
+  await chooseShared();
+  fireEvent.change(screen.getByLabelText(/Provider/), { target: { value: "openai-compatible" } });
+  fill(/Address/, "https://llm.contoso.local/v1");
+  fill(/Model/, "qwen");
+  fill(/API key/, "k");
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await screen.findByText(/A key is saved/);
+  fill(/Address/, "https://llm.contoso.local/v1");
+  fill(/Model/, "qwen2");
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(store.writeShared).toHaveBeenCalledTimes(2));
+  expect(vi.mocked(store.writeShared).mock.calls[1]![0]).toEqual({ provider: "openai-compatible", model: "qwen2", apiKey: "k", baseUrl: "https://llm.contoso.local/v1" });
+});
+
+test("switching to a provider that needs a key still asks for one", async () => {
+  const store = memoryStore();
+  await store.writeShared({ provider: "openai-compatible", model: "qwen", apiKey: "k", baseUrl: "https://llm.contoso.local/v1" });
+  vi.mocked(store.writeShared).mockClear();
+  render(<ConnectionPanel store={store} />);
+  await screen.findByText(/A key is saved/);
+  fireEvent.change(screen.getByLabelText(/Provider/), { target: { value: "openai" } });
+  fill(/Model/, "gpt-4.1-mini");
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect((await screen.findByRole("alert")).textContent).toMatch(/Enter a model and a key/);
+  expect(store.writeShared).not.toHaveBeenCalled();
+});
