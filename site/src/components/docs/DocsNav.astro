@@ -1,0 +1,38 @@
+---
+// The documentation's sections and pages, with the current page marked. Used in the desktop sidebar and, inside a
+// <details>, as the menu on narrow screens.
+import Icon from "../Icon.astro";
+import { docTree } from "../../lib/docs";
+
+interface Props {
+  /** The current page's slug, e.g. "guides/chat". */
+  current?: string;
+  label: string;
+}
+
+const { current, label } = Astro.props;
+const tree = await docTree();
+---
+
+<nav class="docs-nav" aria-label={label}>
+  <a class="docs-nav-home" href="/docs/" aria-current={current === undefined ? "page" : undefined}>Documentation home</a>
+  {
+    tree.map((section) => (
+      <div class="docs-nav-section">
+        <p class="docs-nav-heading">
+          <Icon name={section.icon} />
+          {section.label}
+        </p>
+        <ul>
+          {section.pages.map((page) => (
+            <li>
+              <a href={page.href} aria-current={page.slug === current ? "page" : undefined}>
+                {page.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))
+  }
+</nav>

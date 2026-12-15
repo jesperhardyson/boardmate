@@ -1,0 +1,52 @@
+---
+import Legal from "../../layouts/Legal.astro";
+import { LEGAL } from "../../config";
+---
+
+<Legal
+  updated="2026-12-14"
+  title="Data Processing Agreement"
+  description="Why Boardmate for Azure DevOps needs no Data Processing Agreement with Hardyson: the extension runs in your browser and sends no personal data to us."
+  intro="A Data Processing Agreement (GDPR Article 28) is needed when a supplier processes personal data on a customer's behalf. Hardyson does not do that for Boardmate, so no DPA with us is needed."
+>
+  <h2 id="why">1. Why no DPA is needed</h2>
+  <p>
+    Boardmate runs entirely in the user's browser, inside Azure DevOps. Hardyson runs no server for it, and the extension
+    sends no content, usage data or error reports to Hardyson. Hardyson therefore does not process personal data on the
+    Customer's behalf and is not a processor under the GDPR for Boardmate.
+  </p>
+
+  <h2 id="where">2. Where the data goes instead</h2>
+  <ul>
+    <li>
+      <strong>Microsoft (Azure DevOps).</strong> Boardmate reads and writes Azure DevOps with the signed-in user's own
+      token, and stores its settings, templates and AI keys in Azure DevOps Extension Data in the Customer's own
+      organization. This is covered by the Customer's agreement with Microsoft.
+    </li>
+    <li>
+      <strong>The AI provider.</strong> The content a feature needs goes from the user's browser directly to the AI
+      provider the Customer's administrator or the user chose. That provider processes it under the Customer's own
+      agreement with it, which is where a DPA for that processing belongs.
+    </li>
+    <li>
+      <strong>The user's browser.</strong> Chats are kept in the browser's session storage, and test questions a user
+      saves in its local storage.
+    </li>
+  </ul>
+  <p>
+    Feedback is given by opening a public GitHub issue, which the user writes and submits; nothing is sent automatically.
+    The <a href="/legal/privacy/">Privacy Policy</a> describes the little data Hardyson does handle as a controller:
+    support emails, and the hosting of this website.
+  </p>
+
+  <h2 id="changes">3. If this changes</h2>
+  <p>
+    If Hardyson ever offers a service that processes personal data on customers' behalf, we will publish a Data
+    Processing Agreement on this page before that service is used, and update the Privacy Policy.
+  </p>
+
+  <h2 id="contact">4. Contact</h2>
+  <p>
+    Data protection questions: <a href={`mailto:${LEGAL.email}`}>{LEGAL.email}</a>, {LEGAL.legalName}, {LEGAL.country}.
+  </p>
+</Legal>

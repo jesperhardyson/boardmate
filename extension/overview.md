@@ -1,0 +1,59 @@
+# Boardmate for Azure DevOps
+
+**Your AI teammate in Azure Boards.** Boardmate writes and sharpens work items, breaks features into children, writes test steps, checks specs before they reach the sprint, and answers questions from your backlog, wiki and code. It runs entirely inside Azure DevOps, in your browser, with your own AI key. Boardmate is free and open source.
+
+
+## What you get
+
+### A chat that knows your project
+Ask "what's blocking the checkout epic?" or "summarize what changed in sprint 14" and get an answer with clickable `#id` links and source chips. The chat reads work items, queries, sprints, the project wiki, Markdown files in your repos, pull requests, always with **your own permissions**. It shows **sprint history and flow from Analytics** (velocity, burndown, cycle and lead time, throughput) as a table and a small chart, and can draft **wiki pages** such as release notes or a decision log entry. It can also suggest changes: new work items, field updates, comments, links, moves, wiki pages and multi-step plans. **Nothing is written until you approve it.**
+
+### Boardmate on every card, row and work item
+Right-click a board card or a backlog row, or open a work item's **…** menu: **Ask Boardmate**, **Boardmate Insights** and **Boardmate: Break down** open a side panel with the work item (and its parent and children) as context. Select several items to ask about all of them at once.
+
+### Better work items, right on the form
+The Boardmate panel on the work item form suggests a description, acceptance criteria or repro steps, rewrites a draft in a clearer voice, or summarizes a long thread. Pick from a prompt library with organization and project templates, compare the current text with the suggestion, then apply it.
+
+
+### Break down work item
+**Break down** turns a feature or story into reviewable child items, or into linked test cases that come with real test steps. It works with Agile, Scrum, CMMI, Basic and your own inherited processes: every parent → child pair your backlog allows is on from the start, and you can narrow them and map custom fields per project.
+
+
+### Insights before the sprint starts
+Insights scores spec health, lists the decisions made and the open questions with their sources, and runs your project's own review rules. The analysis is saved per revision, so everyone sees the same result until the work item changes. The rule checks work without AI.
+
+
+### Test steps that Test Plans can run
+On a test case, **Write test steps** suggests real steps — action and expected result — from the test case and the requirement it tests, without repeating what other test cases already cover. **Improve test steps** rewords and completes existing steps row by row, keeps shared steps and @parameters untouched, and checks that nobody changed the steps in the meantime before it writes.
+
+
+## Bring your own AI, with no Boardmate server
+
+- **Your AI provider, your key.** An organization admin can share one OpenAI or OpenRouter key with everyone, or each person adds their own key for OpenAI, OpenRouter, Azure OpenAI or any OpenAI-compatible endpoint such as LiteLLM. A personal key is stored under your own Azure DevOps account, and only you can read it.
+- **Know what a shared key means.** Everyone who uses Boardmate in the organization can read a shared key, so use a key made only for Boardmate with a spending limit. Each person confirms the shared setting before anything is sent, and again when it changes.
+- **No server, nothing to us.** Boardmate has no server of its own. Work items, wiki pages and code go only to Azure DevOps and to the AI provider you chose. There is no telemetry and no analytics; we never see your content, your keys or your usage.
+- **Your permissions, enforced in code.** Every read and write runs with the signed-in user's own Azure DevOps token, through a fixed list of operations. Destructive operations such as deleting projects or mass deletes are not available at all.
+
+## Free and open source
+
+Boardmate is free for every organization, with no trial, license or seat count. You pay only your AI provider, for what its models use. The source code is published under the Apache License 2.0.
+
+## Get started in three steps
+
+1. **Install** Boardmate in your organization from this page.
+2. **Connect your AI.** An organization admin shares one key in **Organization settings → Boardmate → AI connection**, or each person adds their own key the first time they use an AI feature.
+3. **Open Boards → Boardmate** and ask your first question, or open any work item and use the Boardmate panel.
+
+The full guide is at [boardmate.hardyson.se/get-started](https://boardmate.hardyson.se/get-started), and step-by-step guides for every feature are in the [documentation](https://boardmate.hardyson.se/docs). See what changed in each version in the [changelog](https://boardmate.hardyson.se/changelog).
+
+<!-- whats-new:start -->
+<!-- whats-new:end -->
+
+## Requirements
+
+- Azure DevOps Services (cloud). Azure DevOps Server (on-premises) is not supported, and the extension can't be installed there.
+- An API key for an AI provider reachable from the browser over HTTPS, with a model that supports tool calling for the chat.
+
+## Support
+
+Use **Send feedback** in Boardmate to report a bug or share an idea, email [support@hardyson.se](mailto:support@hardyson.se), or visit [boardmate.hardyson.se/support](https://boardmate.hardyson.se/support). Boardmate is made by Hardyson, Sweden. See the [terms](https://boardmate.hardyson.se/legal/terms) and the [privacy policy](https://boardmate.hardyson.se/legal/privacy).

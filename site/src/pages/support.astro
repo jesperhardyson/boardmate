@@ -1,0 +1,102 @@
+---
+import Base from "../layouts/Base.astro";
+import { LEGAL } from "../config";
+---
+
+<Base
+  title="Support"
+  current="support"
+  description="Get help with Boardmate for Azure DevOps: email support, what to include in a report, response times and how to report a security issue."
+>
+  <section class="page-head">
+    <div class="wrap">
+      <span class="eyebrow">Support</span>
+      <h1>We're here to help</h1>
+      <p class="lead">Questions or problems: email us and a person replies.</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 3rem">
+    <div class="wrap support-grid">
+      <div class="card contact">
+        <h2>Email support</h2>
+        <p><a class="email" href={`mailto:${LEGAL.email}`}>{LEGAL.email}</a></p>
+        <p class="muted">
+          We reply <strong>within 2 business days</strong> (Monday to Friday, Swedish public holidays excluded), usually
+          sooner.
+        </p>
+        <a class="btn btn-primary" href={`mailto:${LEGAL.email}?subject=Boardmate%20support`}>Email support</a>
+      </div>
+
+      <div class="prose">
+        <h2 style="margin-top: 0">What to include</h2>
+        <ul>
+          <li>Your Azure DevOps <strong>organization name</strong> (as in dev.azure.com/<em>organization</em>) and, if relevant, the project.</li>
+          <li>Where it happened: the chat, the field panel, Break down work item, Insights or a settings page.</li>
+          <li>What you did, what you expected and what happened instead.</li>
+          <li>The <strong>error code</strong> or message shown, and the approximate time with your time zone.</li>
+          <li>Your AI provider and model, if the problem concerns AI answers (never send the API key).</li>
+          <li>A screenshot, if it helps. Please remove anything confidential first.</li>
+        </ul>
+        <p>Never email passwords, personal access tokens or AI keys. We will never ask for them.</p>
+
+        <h2>Before you write</h2>
+        <ul>
+          <li>Errors such as an exhausted quota, an invalid key or a wrong model name come from your AI provider: check the key and model under <strong>Organization settings → Boardmate → AI connection</strong>, or with <strong>Change key</strong> under the AI feature.</li>
+          <li>The <a href="/docs/troubleshooting/common-issues/">common issues</a> page lists the usual errors and what to do.</li>
+          <li>The <a href="/get-started/">Get started guide</a> covers installation, the AI provider and the settings.</li>
+        </ul>
+
+        <h2>Your data</h2>
+        <p>
+          Boardmate has no server, so we hold no data about your organization to delete. Its settings and keys are stored
+          in your Azure DevOps organization. To remove a key, use <strong>Remove key</strong> in the AI connection and
+          revoke it at your provider; settings and templates are removed in the settings pages. See the
+          <a href="/legal/privacy/">Privacy Policy</a>.
+        </p>
+
+        <h2>Security issues</h2>
+        <p>
+          Found a vulnerability? Email <a href={`mailto:${LEGAL.email}?subject=Security`}>{LEGAL.email}</a> with
+          "Security" in the subject. Please give us a reasonable time to fix it before disclosing it.
+        </p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .support-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+    gap: 3rem;
+    align-items: start;
+  }
+
+  @media (max-width: 860px) {
+    .support-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2rem;
+    }
+  }
+
+  .contact {
+    position: sticky;
+    top: 5.5rem;
+  }
+
+  @media (max-width: 860px) {
+    .contact {
+      position: static;
+    }
+  }
+
+  .contact h2 {
+    font-size: 1.3rem;
+  }
+
+  .email {
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+</style>

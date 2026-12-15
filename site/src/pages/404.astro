@@ -1,0 +1,21 @@
+---
+import Base from "../layouts/Base.astro";
+import { LEGAL } from "../config";
+---
+
+<Base title="Page not found" description="The page you were looking for does not exist." noindex>
+  <section class="page-head" style="min-height: 50vh">
+    <div class="wrap">
+      <span class="eyebrow">404</span>
+      <h1>This page doesn't exist</h1>
+      <p class="lead">The link may be old, or the address may have a typo.</p>
+      <div class="btn-row" style="margin-top: 1.5rem">
+        <a class="btn btn-primary" href="/">Go to the homepage</a>
+        <a class="btn btn-ghost" href="/support/">Support</a>
+      </div>
+      <p class="muted" style="margin-top: 1.5rem">
+        Still lost? Email <a href={`mailto:${LEGAL.email}`}>{LEGAL.email}</a>.
+      </p>
+    </div>
+  </section>
+</Base>

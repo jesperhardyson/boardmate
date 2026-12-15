@@ -1,0 +1,130 @@
+/* "Break down work item": focus buttons, similar marking and skeleton cards.
+   A file of its own that only the child generator imports (the hub's CSS and JS aren't affected).
+   Only existing tokens; the shimmer is the same as run mode's (dt-shimmer in styles.css). */
+
+.cg-focus-chips {
+  margin-bottom: 8px;
+}
+
+/* The focus buttons have no type icon: even padding, and the button carries the focus ring itself. */
+.cg-focus-chips .cg-chip {
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 12.5px;
+}
+
+.cg-focus-chips .cg-chip:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: 1px;
+}
+
+.cg-similar {
+  margin: 4px 0 0;
+  color: var(--dt-tone);
+}
+
+.cg-skel {
+  flex-direction: column;
+  gap: 9px;
+}
+
+.cg-skel-line {
+  display: block;
+  width: 86%;
+  height: 10px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--dt-skel) 25%, var(--dt-skel-hi) 50%, var(--dt-skel) 75%);
+  background-size: 200% 100%;
+  animation: dt-shimmer 1.4s linear infinite;
+}
+
+.cg-skel-title {
+  width: 48%;
+  height: 12px;
+}
+
+.cg-skel-short {
+  width: 60%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cg-skel-line {
+    animation: none;
+  }
+}
+
+/* The description's markdown as it's written (MarkdownPreview). */
+.cg-md {
+  margin-top: 4px;
+  padding: 4px 8px;
+  border-left: 3px solid var(--dt-border);
+  font-size: 0.92em;
+}
+
+/* Not editing: the formatted description is what you click to edit. */
+.cg-md-edit {
+  cursor: text;
+  border-radius: 4px;
+}
+
+.cg-md-edit:hover .cg-md {
+  border-left-color: var(--dt-brand-line);
+}
+
+.cg-md-edit:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: 1px;
+}
+
+.cg-md > * {
+  margin: 0 0 4px;
+}
+
+.cg-md > :last-child {
+  margin-bottom: 0;
+}
+
+.cg-md :is(ul, ol) {
+  padding-left: 20px;
+}
+
+.cg-md h3 {
+  font-size: inherit;
+}
+
+/* T3: a suggested test case's steps, a compact read-only table under its "N steps" toggle (board 20). */
+.cg-steps-toggle {
+  align-self: flex-start;
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.cg-steps {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
+  font-size: 13px;
+  background: var(--dt-surface);
+}
+
+.cg-steps th {
+  padding: 6px 8px;
+  text-align: left;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dt-muted);
+}
+
+.cg-steps td {
+  padding: 6px 8px;
+  vertical-align: top;
+  border-top: 1px solid var(--dt-border);
+  overflow-wrap: anywhere;
+}
+
+.cg-steps td:first-child {
+  width: 26px;
+  color: var(--dt-muted);
+}

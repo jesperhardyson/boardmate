@@ -1,0 +1,252 @@
+/* The combined create card (variant A). Lazy: ships with the card's chunk. */
+.batch-rows {
+  list-style: none;
+  margin: 0 -14px;
+  padding: 0;
+}
+
+.batch-row {
+  padding: 10px 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--dt-fg) 6%, transparent);
+}
+
+.batch-row-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.batch-row-head > input[type="checkbox"],
+.batch-row-head > img {
+  margin-top: 3px;
+  flex: none;
+}
+
+.batch-row-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.batch-row-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.batch-row-desc {
+  margin: 2px 0 0;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* K4: the title is a text field that reads as text until hovered or focused. */
+.batch-title-input {
+  box-sizing: border-box;
+  width: 100%;
+  margin-left: -6px;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dt-fg);
+  font: inherit;
+  font-weight: 600;
+  cursor: text;
+}
+
+.batch-title-input:hover {
+  background: color-mix(in srgb, var(--dt-fg) 5%, transparent);
+}
+
+.batch-title-input:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: 1px;
+  background: var(--dt-bg);
+}
+
+/* Type, parent and the sprint/area chips on one line. */
+.batch-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+
+/* K3: sprint and area chips are buttons that open the row's picker. */
+.batch-chip {
+  padding: 1px 8px;
+  border: 1px solid var(--dt-border);
+  border-radius: 999px;
+  background: var(--dt-surface);
+  color: var(--dt-fg);
+  font: inherit;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+button.batch-chip {
+  cursor: pointer;
+}
+
+button.batch-chip:hover:not(:disabled) {
+  border-color: var(--dt-brand-line);
+}
+
+button.batch-chip:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: 1px;
+}
+
+/* The header's "For all: Sprint ▾" and its picker; a row's picker under its chips. */
+.batch-forall {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 12px;
+}
+
+.batch-menu {
+  margin: 0 0 8px auto;
+  max-width: 280px;
+}
+
+.batch-pick {
+  margin-top: 6px;
+  max-width: 320px;
+}
+
+.batch-details {
+  margin-top: 4px;
+}
+
+.batch-hint {
+  font-size: 12px;
+}
+
+/* Sprint and area are told apart by label and their own icon; the link's shared path icon isn't needed here. */
+.batch-chip-icon {
+  vertical-align: -1px;
+  margin-right: 4px;
+}
+
+.batch-chip .path-ref-icon {
+  display: none;
+}
+
+.batch-row-warn {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--dt-warn);
+}
+
+.batch-chip.is-differs {
+  outline: 1px dashed var(--dt-warn);
+}
+
+.batch-edit-fields {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0 22px;
+}
+
+.batch-status {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+.batch-progress {
+  margin: 4px 0;
+  font-size: 13px;
+}
+
+.batch-chip.is-missing {
+  outline: 1px solid var(--dt-warn);
+}
+
+.batch-chip-warn {
+  color: var(--dt-warn);
+}
+
+/* K5: long lists scroll inside the card; the header and the footer stay visible. */
+.create-batch > .batch-rows {
+  max-height: 470px;
+  overflow: auto;
+}
+
+/* The tree: one group per parent, its rows indented under it. */
+.batch-group {
+  padding: 9px 14px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--dt-fg) 6%, transparent);
+}
+
+.batch-group > .batch-row-head {
+  align-items: center;
+  padding-bottom: 9px;
+}
+
+.batch-group .batch-rows {
+  margin: 0 -14px 0 0;
+  padding-left: 42px;
+}
+
+.batch-group .batch-row:last-child {
+  border-bottom: none;
+}
+
+.batch-fold {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--dt-tone);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.batch-fold::before {
+  content: "▸";
+  content: "▸" / "";
+}
+
+.batch-fold[aria-expanded="true"]::before {
+  content: "▾";
+  content: "▾" / "";
+}
+
+.batch-fold:focus-visible,
+.batch-row-head > input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: 1px;
+}
+
+/* The header's Select all / None, then "For all: Sprint ▾". */
+.batch-forall .btn-link {
+  color: var(--dt-brand-line);
+}
+
+.batch-forall .btn-link:last-of-type {
+  margin-right: 4px;
+  padding-right: 10px;
+  border-right: 1px solid var(--dt-border);
+}
+
+/* The progress while creating: 6px, above the footer. */
+.batch-bar {
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dt-fg) 8%, var(--dt-bg));
+  overflow: hidden;
+}
+
+.batch-bar > div {
+  height: 100%;
+  background: var(--dt-brand-line);
+}

@@ -1,0 +1,128 @@
+/* The work item card in the chat. Lazy: ships with the card's chunk. Only tokens from
+   ui/styles.css, so light and dark theme follow ADO. */
+.item-card {
+  margin: 6px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--dt-border);
+  border-radius: 10px;
+  background: var(--dt-bg);
+  max-width: 640px;
+}
+
+.item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.item-id {
+  font-weight: 650;
+  color: var(--dt-link);
+}
+
+.item-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border: 1px solid var(--dt-border);
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.item-state-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.item-title {
+  flex: 1 1 200px;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.item-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--dt-link);
+}
+
+.item-toggle {
+  padding: 0 6px;
+}
+
+.item-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 6px 12px;
+  margin: 10px 0 0;
+}
+
+.item-grid dt {
+  font-size: 11px;
+  color: var(--dt-muted);
+}
+
+.item-grid dd {
+  margin: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.item-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0 0;
+}
+
+.item-tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--dt-warm-soft);
+  font-size: 12px;
+}
+
+/* Description, AC and repro steps: sections of their own with a heading, separated from the grid. */
+.item-text {
+  margin-top: 10px;
+}
+
+.item-text-label {
+  font-size: 11px;
+  color: var(--dt-muted);
+}
+
+.item-desc {
+  margin: 2px 0 0;
+  white-space: pre-line;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.item-desc.is-clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.item-more {
+  padding: 0;
+  font-size: 12px;
+}
+
+.item-missing {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--dt-muted);
+}
+
+.item-actions {
+  margin-top: 8px;
+}

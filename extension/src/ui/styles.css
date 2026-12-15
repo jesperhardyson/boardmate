@@ -1,0 +1,3348 @@
+:root {
+  /* Inherits Azure DevOps theme variables when the host sets them, with fallbacks. */
+  --dt-bg: var(--background-color, #ffffff);
+  --dt-fg: var(--text-primary-color, #1f1f1f);
+  --dt-muted: var(--text-secondary-color, #5f6368);
+  --dt-border: var(--border-subtle-color, rgba(0, 0, 0, 0.12));
+  --dt-surface: var(--callout-background-color, rgba(0, 0, 0, 0.02));
+  --dt-brand: #0f5e5a;
+  --dt-brand-fg: #ffffff;
+  /* The brand color as a line (focus rings, borders, markers and icons): mixed with the theme's text color so
+     it reaches 3:1 against the page in dark theme too (pure #0f5e5a only gives ~2.2:1 on #1e1e1e), see styles.test.ts.
+     --dt-brand is only used as fill behind white text. */
+  --dt-brand-line: color-mix(in srgb, var(--dt-brand) 60%, var(--dt-fg));
+  /* Error text: red (#d70000) only gives ~3.1:1 on dark (#1e1e1e).
+     55% red against the theme's text color gives ~10.2:1 on white and ~4.8–5.7:1 on
+     #1e1e1e (text color #dedede–#ffffff), see styles.test.ts. */
+  --dt-error: color-mix(in srgb, #d70000 55%, var(--dt-fg));
+  /* The favorite star (checked): amber against the theme's text color — >= 4.5:1 against the page
+     background in light and dark theme, so it passes as text too (styles.test.ts). */
+  --dt-star: color-mix(in srgb, #d98a1f 55%, var(--dt-fg));
+  --dt-warm: #d98a1f;
+  /* The field panel's and generator's hues (field icons, type letters, status and
+     diff): the hue mixed with the theme's text color, like --dt-error. The share is the
+     largest that reaches 4.5:1 both against the page and against the hue's own 14% tone in light
+     and dark theme (#1f1f1f/#fff, #dedede–#fff/#1e1e1e), see styles.test.ts:
+     blue 60% ≥ 4.8:1, green 55% ≥ 4.8:1, amber 55% ≥ 5.0:1, red 40% ≥ 4.9:1. */
+  --dt-hue-blue: color-mix(in srgb, #0078d4 60%, var(--dt-fg));
+  --dt-hue-green: color-mix(in srgb, #107c10 55%, var(--dt-fg));
+  --dt-hue-amber: color-mix(in srgb, #d98a1f 55%, var(--dt-fg));
+  --dt-hue-red: color-mix(in srgb, #d70000 40%, var(--dt-fg));
+  /* The AI badge ("✦ AI suggestion"): purple against the text color, >= 5.1:1 on the badge's own
+     12% tone in both themes (styles.test.ts). */
+  --dt-ai: color-mix(in srgb, #8764b8 60%, var(--dt-fg));
+  /* Skeleton rows while waiting: a pure placeholder with no information (the status row
+     carries the state), so no 3:1 requirement; the measured value is in the report. */
+  --dt-skel: color-mix(in srgb, var(--dt-fg) 10%, var(--dt-bg));
+  --dt-skel-hi: color-mix(in srgb, var(--dt-fg) 20%, var(--dt-bg));
+  /* Card borders: --dt-warm only gives ~2.8:1 against white. 85% warm against the theme's
+     text color gives ~3.5:1 on white and ~6.7:1+ on #1e1e1e (styles.test.ts). */
+  --dt-warm-border: color-mix(in srgb, var(--dt-warm) 85%, var(--dt-fg));
+  --dt-warm-soft: rgba(217, 138, 31, 0.12);
+  /* Warning text (the suggestion card's Replace badge): warm color against the theme's
+     text color. On the card's warm background 50% gives ~5.0:1 in light and
+     ~5.8–6.5:1 in dark theme, including on the badge's own tone (styles.test.ts). */
+  --dt-warn: color-mix(in srgb, #d98a1f 50%, var(--dt-fg));
+  /* Toned text: the text color mixed with the background — measurable (not opacity),
+     >= 4.9:1 on the suggestion card in both themes (styles.test.ts). */
+  --dt-tone: color-mix(in srgb, var(--dt-fg) 72%, var(--dt-bg));
+  /* Link color on a neutral surface: ADO's accent blue mixed with the theme's text color.
+     We can't rely on --communication-foreground being light enough in dark
+     theme (#0078d4 on #1e1e1e gives ~3.7:1, below WCAG AA). The mix pulls
+     blue toward light in dark theme and keeps dark blue in light. */
+  --dt-link: color-mix(in srgb, var(--communication-foreground, #0078d4) 65%, var(--dt-fg));
+  /* The info box: neutral blue-grey, the same tones as the settings' .ps-info (project-settings.css). */
+  --dt-info-bg: color-mix(in srgb, #93acc5 12%, var(--dt-bg));
+  --dt-info-fg: color-mix(in srgb, #496d95 50%, var(--dt-fg));
+  /* Background for code — follows the text color, so it works in both themes. */
+  --dt-code-bg: color-mix(in srgb, currentColor 9%, transparent);
+}
+
+body {
+  margin: 0;
+  background: var(--dt-bg);
+  color: var(--dt-fg);
+  font-family: "Segoe UI", -apple-system, system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Checkboxes and radio buttons everywhere (chat cards, change tables, plan steps, create cards, settings): the brand accent
+   as a line color, which reaches 3:1 against the page in dark theme too (styles.test.ts), instead of the browser's blue. */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--dt-brand-line);
+}
+
+.dt-page {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 24px 16px 40px;
+}
+
+/* The Boards hub (chat, context) doesn't sit in ADO's narrow
+   field panel side panel like the work item surface does — it gets more width. */
+.dt-page-wide {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 24px 16px 40px;
+}
+
+.dt-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+
+.dt-avatar {
+  flex: none;
+  border-radius: 10px;
+}
+
+.dt-title {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.dt-subtitle {
+  margin: 2px 0 0;
+  color: var(--dt-muted);
+}
+
+.dt-section {
+  border-top: 1px solid var(--dt-border);
+  padding: 20px 0;
+}
+
+.dt-section h2 {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+
+.dt-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dt-field label {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.dt-field input,
+.dt-field textarea,
+.dt-field select {
+  padding: 8px 10px;
+  border: 1px solid var(--dt-border);
+  border-radius: 6px;
+  background: var(--dt-bg);
+  color: var(--dt-fg);
+  font: inherit;
+}
+
+.dt-field select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%235f6368' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  padding-right: 28px;
+}
+
+.dt-field .dt-hint {
+  color: var(--dt-muted);
+  font-size: 12px;
+}
+
+.dt-note {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--dt-surface);
+  color: var(--dt-muted);
+  font-size: 13px;
+}
+
+/* Image marker in a suggestion: where an existing image goes (the image isn't loaded). */
+.img-chip {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px dashed var(--dt-muted);
+  border-radius: 4px;
+  color: var(--dt-muted);
+  font-size: 0.9em;
+}
+
+.dt-note.dt-warning {
+  color: var(--dt-warn);
+  background: color-mix(in srgb, var(--dt-warn) 12%, transparent);
+}
+
+.dt-indent {
+  margin-left: 26px;
+}
+
+.dt-savebar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-top: 1px solid var(--dt-border);
+  padding-top: 16px;
+}
+
+.dt-btn-primary {
+  background: var(--dt-brand);
+  color: var(--dt-brand-fg);
+  border: none;
+  border-radius: 6px;
+  padding: 8px 18px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dt-btn-primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.dt-savestatus {
+  color: var(--dt-muted);
+  font-size: 13px;
+}
+
+/* ---- generic buttons (prompt library, admin, hub) ---- */
+.btn-primary {
+  background: var(--dt-brand);
+  color: var(--dt-brand-fg);
+  border: none;
+  border-radius: 6px;
+  padding: 7px 14px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--dt-fg);
+  border: 1px solid var(--dt-border);
+  border-radius: 6px;
+  padding: 7px 14px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.btn-row {
+  display: flex;
+  gap: 8px;
+}
+
+.ic {
+  flex: none;
+}
+
+/* ---- prompt library (field panel) + admin (project/org settings) ---- */
+.prompt-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.prompt-toolbar input[type="search"] {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--dt-border);
+  border-radius: 7px;
+  padding: 7px 9px;
+  font: inherit;
+  font-size: 12.5px;
+  background: var(--dt-bg);
+  color: var(--dt-fg);
+}
+
+/* The host dialogs' frame (DialogFrame): fills the iframe and scrolls itself. The dialog requests at most 85% of
+   the screen's height (use-dialog-size.ts), and the host can limit it further, so longer content scrolls here. */
+.dialog-scroll {
+  /* The host's dialog is a callout: its surface, not the page's, so no darker box sits inside it in dark theme.
+     Everything inside (the footers too) paints --dt-bg and follows. */
+  --dt-bg: var(--callout-background-color, var(--background-color, white));
+  background: var(--dt-bg);
+  height: 100vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+/* Visually hidden but readable by screen readers. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The search box with a magnifying glass: the border sits on the label around the field. */
+.fp-search {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--dt-border);
+  border-radius: 7px;
+  padding: 0 9px;
+  background: var(--dt-bg);
+  color: var(--dt-tone);
+}
+
+.fp-search:focus-within {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: -1px;
+}
+
+.prompt-toolbar .fp-search input[type="search"] {
+  border: none;
+  padding: 7px 0;
+  background: none;
+  outline: none;
+}
+
+/* The toolbar's icon buttons (favorites filter, More actions). */
+.fp-tool {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--dt-border);
+  border-radius: 7px;
+  background: var(--dt-bg);
+  color: var(--dt-fg);
+  cursor: pointer;
+}
+
+.fp-tool:hover {
+  background: var(--dt-surface);
+}
+
+/* Active favorites filter: blue tone, not just color — the icon is filled too. */
+.fp-tool.is-on {
+  color: var(--dt-link);
+  background: color-mix(in srgb, var(--dt-link) 14%, transparent);
+  border-color: color-mix(in srgb, var(--dt-link) 55%, transparent);
+}
+
+.fp-tool.is-on .ic path {
+  fill: currentColor;
+}
+
+.fp-tool:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: 1px;
+}
+
+.fp-tool .ic {
+  width: 15px;
+  height: 15px;
+}
+
+/* The panel's compact header (P1): Boardmate's mark and name, Insights' findings as a pill, More actions. */
+.fp-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.bm-mark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  /* The mark's light lines on the brand fill, like the white text on it. */
+  background: var(--dt-brand);
+  color: var(--dt-brand-fg);
+}
+
+.bm-mark svg {
+  width: 13px;
+  height: 13px;
+}
+
+.fp-brand {
+  margin-right: auto;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+/* Insights · N to fix: a warm pill (things to fix), the text in the text color so it reads in both themes. */
+.fp-insights {
+  flex: none;
+  padding: 4px 10px;
+  border: 1px solid var(--dt-warm-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dt-warm) 12%, var(--dt-bg));
+  color: var(--dt-fg);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.fp-insights:hover {
+  background: color-mix(in srgb, var(--dt-warm) 20%, var(--dt-bg));
+}
+
+.fp-insights:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: 1px;
+}
+
+.fp-insights:disabled {
+  border-color: var(--dt-border);
+  background: var(--dt-surface);
+  color: var(--dt-tone);
+  cursor: default;
+}
+
+/* The work item panel: at least this tall, so the More menu and a few rows fit when ADO gives the
+   group little room (it sits low on the form, U2). The auto-resize asks the host for the content's height. */
+.fp-panel {
+  min-height: 280px;
+}
+
+.more-wrap {
+  position: relative;
+  flex: none;
+}
+
+.more-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  background: var(--dt-bg);
+  border: 1px solid var(--dt-border);
+  border-radius: 8px;
+  padding: 6px;
+  width: 240px;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  z-index: 5;
+}
+
+/* The iframe didn't get the height for the menu (use-auto-resize): it opens upwards (and scrolls only then). */
+.more-menu.is-up {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.more-menu-label {
+  margin: 0;
+  padding: 6px 8px 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dt-tone);
+}
+
+.more-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  border: none;
+  background: none;
+  padding: 7px 8px;
+  border-radius: 5px;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--dt-fg);
+  cursor: pointer;
+}
+
+.more-menu button:hover {
+  background: var(--dt-surface);
+}
+
+.more-menu a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 5px;
+  font-size: 12.5px;
+  color: var(--dt-fg);
+  text-decoration: none;
+}
+
+/* Insights at the top of the More actions menu, and the number on the "…" button. The row is a regular, neutral menu row
+   (the user's decision 2026-10-21: a red tone looked like an error); only the badge on "…" is red. */
+.more-menu .more-menu-insights {
+  width: 100%;
+}
+
+.more-menu-insights .grow {
+  flex: 1;
+}
+
+.more-menu-insights .ic-wand {
+  color: var(--dt-fg);
+}
+
+.more-menu-insights-title {
+  min-width: 0;
+}
+
+/* "N to fix" (or the menu row's text) to the right of the label. */
+.more-menu-insights-detail {
+  max-width: 60%;
+  text-align: right;
+  font-size: 11.5px;
+  color: var(--dt-muted);
+}
+
+/* Insights magic wand in the brand color (an icon, 3:1 is enough; #0f5e5a reaches ~7.6:1 on white). */
+.ic-wand {
+  flex: none;
+  color: var(--dt-brand-line);
+}
+
+.more-menu a .grow {
+  flex: 1;
+}
+
+.more-menu a .ic {
+  color: var(--dt-tone);
+}
+
+.more-menu a:hover {
+  background: var(--dt-surface);
+}
+
+.more-menu a:focus-visible,
+.more-menu button:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: -2px;
+}
+
+/* Selected segment: bold text and its own background, not just color. */
+.more-menu button.is-on {
+  color: var(--dt-fg);
+  font-weight: 600;
+  background: var(--dt-surface);
+}
+
+/* View: Cards/List segment with icons. */
+.fp-seg {
+  display: flex;
+  margin: 0 2px 2px;
+  border: 1px solid var(--dt-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.more-menu .fp-seg button {
+  flex: 1;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 0;
+  padding: 6px;
+}
+
+.more-menu .fp-seg button.is-on {
+  background: color-mix(in srgb, var(--dt-fg) 12%, transparent);
+}
+
+.fp-seg button:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: -2px;
+}
+
+/* Sort: radio buttons (the browser's own, tinted with the brand). */
+.fp-radio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.fp-radio:hover {
+  background: var(--dt-surface);
+}
+
+.fp-radio input {
+  margin: 0;
+  accent-color: var(--dt-brand-line);
+}
+
+/* The ring moves to the whole row only where :has() is supported; otherwise the
+   radio button's built-in focus ring is kept. */
+@supports selector(:has(*)) {
+  .fp-radio input:focus-visible {
+    outline: none;
+  }
+
+  .fp-radio:has(input:focus-visible) {
+    outline: 2px solid var(--dt-brand-line);
+    outline-offset: -2px;
+  }
+}
+
+.more-menu-sep {
+  height: 1px;
+  background: var(--dt-border);
+  margin: 4px 2px;
+}
+
+.prompt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+
+/* The settings page's template cards (admin). */
+.prompt-card {
+  border: 1px solid var(--dt-border);
+  border-radius: 9px;
+  padding: 9px 11px;
+  background: var(--dt-bg);
+}
+
+.prompt-card.is-hidden {
+  opacity: 0.55;
+}
+
+.prompt-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.prompt-card-title {
+  font-weight: 650;
+  font-size: 12.5px;
+}
+
+.tag {
+  background: var(--dt-brand);
+  color: var(--dt-brand-fg);
+  border-radius: 5px;
+  padding: 1px 7px;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+}
+
+.prompt-card-desc {
+  color: var(--dt-muted);
+  font-size: 12px;
+  margin: 3px 0 0;
+}
+
+/* The field icon: a 32×32 box toned by the field's category (--fp-hue). */
+.fp-icon {
+  --fp-hue: var(--dt-tone);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--fp-hue);
+  background: color-mix(in srgb, var(--fp-hue) 14%, transparent);
+}
+
+.fp-icon .ic {
+  width: 18px;
+  height: 18px;
+}
+
+.fp-icon[data-kind="desc"] {
+  --fp-hue: var(--dt-hue-blue);
+}
+
+.fp-icon[data-kind="ac"] {
+  --fp-hue: var(--dt-hue-green);
+}
+
+.fp-icon[data-kind="title"] {
+  --fp-hue: var(--dt-hue-amber);
+}
+
+.fp-icon[data-kind="repro"] {
+  --fp-hue: var(--dt-hue-red);
+}
+
+.fp-icon[data-kind="other"] {
+  --fp-hue: var(--dt-tone);
+}
+
+/* View "Cards" (A). */
+.fp-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--dt-border);
+  border-radius: 10px;
+  background: var(--dt-bg);
+}
+
+.fp-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.fp-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+}
+
+.fp-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 650;
+  font-size: 13px;
+}
+
+.fp-desc {
+  margin: 1px 0 0;
+  font-size: 12px;
+  color: var(--dt-tone);
+}
+
+.fp-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.fp-pill {
+  font-size: 11px;
+  padding: 1px 8px;
+  border: 1px solid var(--dt-border);
+  border-radius: 999px;
+  color: var(--dt-tone);
+  white-space: nowrap;
+}
+
+/* Project and organization template: blue tone (the link color, measured 4.5:1). */
+.fp-pill.is-custom {
+  color: var(--dt-link);
+  background: color-mix(in srgb, var(--dt-link) 12%, transparent);
+  border-color: color-mix(in srgb, var(--dt-link) 45%, transparent);
+}
+
+.fp-card .btn-play {
+  align-self: center;
+}
+
+/* View "List" (C). */
+.prompt-list.is-compact {
+  gap: 0;
+}
+
+.fp-section {
+  margin: 10px 2px 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dt-tone);
+}
+
+.fp-section:first-child {
+  margin-top: 0;
+}
+
+.fp-group {
+  border: 1px solid var(--dt-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.fp-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--dt-border);
+  background: var(--dt-bg);
+}
+
+.fp-row:last-child {
+  border-bottom: none;
+}
+
+.fp-row:hover {
+  background: var(--dt-surface);
+}
+
+.fp-row > .fp-title {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The row's field chip (P1: name, field chip, Run). */
+.fp-chip {
+  flex: none;
+  max-width: 45%;
+  padding: 1px 7px;
+  border: 1px solid var(--dt-border);
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--dt-tone);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The row's star shows on hover and keyboard focus (or when it's on); on touch screens it always shows. */
+@media (hover: hover) {
+  .fp-row .btn-star:not(.is-on) {
+    opacity: 0;
+  }
+
+  .fp-row:hover .btn-star,
+  .fp-row:focus-within .btn-star {
+    opacity: 1;
+  }
+}
+
+.btn-star {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--dt-tone);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.btn-star:hover {
+  background: var(--dt-surface);
+}
+
+.btn-star.is-on {
+  color: var(--dt-star);
+}
+
+.btn-star:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: 1px;
+}
+
+/* Run: round button. */
+.btn-play {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid var(--dt-brand-line);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--dt-brand) 8%, transparent);
+  color: var(--dt-brand-line);
+  cursor: pointer;
+}
+
+.btn-play:hover {
+  background: var(--dt-brand);
+  color: var(--dt-brand-fg);
+}
+
+.btn-play:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: 2px;
+}
+
+.btn-play .ic {
+  width: 13px;
+  height: 13px;
+}
+
+.prompt-form {
+  border: 1px solid var(--dt-border);
+  border-radius: 9px;
+  padding: 12px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--dt-surface);
+}
+
+.group-label {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--dt-muted);
+  margin: 0 0 6px;
+}
+
+.scope-note {
+  color: var(--dt-muted);
+  font-size: 12px;
+  margin: 0 0 14px;
+}
+
+/* ---- Boards hub (tabs + settings link) ---- */
+.hub-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--dt-border);
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px;
+  font-size: 13px;
+  color: var(--dt-muted);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  background: none;
+  border-left: none;
+  border-right: none;
+  border-top: none;
+  font: inherit;
+}
+
+.tab.is-active {
+  color: var(--dt-fg);
+  font-weight: 600;
+  border-bottom-color: var(--dt-brand-line);
+}
+
+.hub-settings-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: none;
+  color: var(--dt-muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  padding: 6px 2px;
+  margin-bottom: 4px;
+  text-decoration: none;
+}
+
+.hub-settings-link:hover {
+  color: var(--dt-fg);
+}
+
+/* ---- Chat ---- */
+.chat-box {
+  display: flex;
+  flex-direction: column;
+  height: min(520px, 65vh);
+  overflow: hidden;
+  margin: 14px 0;
+}
+
+.chat-log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 16px 8px;
+}
+
+/* The conversation: one centred, readable column (assistant text without bubbles). */
+.chat-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+
+/* Few messages should rest against the bottom (near the input field), not float
+   at the top with empty space below — the standard pattern for chat windows. Done with
+   margin-top: auto on the first child (the greeting), NOT justify-content:
+   flex-end: the latter makes the start of overflowing content unreachable
+   (can't scroll up). Many messages fill and scroll as usual. */
+.chat-log > :first-child {
+  margin-top: auto;
+}
+
+.msg {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+}
+
+.msg[data-role="user"] {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+  max-width: 75%;
+}
+
+/* One avatar per assistant turn: a continuing answer, the proposal cards and outcome lines sit in its column. */
+.msg.is-cont,
+.proposal-msg,
+.msg-trace {
+  padding-left: 40px;
+}
+
+.msg-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  flex: none;
+}
+
+.bubble {
+  border-radius: 16px;
+  padding: 10px 14px;
+  font-size: 14px;
+  white-space: pre-wrap;
+  /* Let the bubble shrink in the flex row so code blocks scroll instead of
+     blowing out the width, and break unreasonably long words. */
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The assistant's markdown responses: paragraphs and <br> control line breaks, not pre-wrap.
+   The user's bubble keeps pre-wrap (the text is shown verbatim). */
+.bubble-md {
+  white-space: normal;
+}
+
+/* The response verbatim if the markdown renderer (lazy chunk) couldn't load. */
+.bubble-md .md-plain {
+  white-space: pre-wrap;
+}
+
+.bubble-md p,
+.bubble-md ul,
+.bubble-md ol,
+.bubble-md pre {
+  margin: 0;
+}
+
+.bubble-md > * + * {
+  margin-top: 6px;
+}
+
+.bubble-md ul,
+.bubble-md ol {
+  padding-left: 20px;
+}
+
+.bubble-md .md-heading {
+  font-size: 13.5px;
+}
+
+.bubble code {
+  font-family: Consolas, "SFMono-Regular", Menlo, monospace;
+  font-size: 12px;
+  background: var(--dt-code-bg);
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+
+/* Code block (CodeBlock): a plate with a header row (language label + copy) above
+   the code. The plate carries the background; pre scrolls horizontally inside. */
+:root {
+  /* Syntax colors: base mixed with the theme's text color (like --dt-link), so they darken
+     in light and lighten in dark theme. Measured on the code plate (--dt-code-bg over
+     the bubble): >= 5.2:1 in light and dark theme (styles.test.ts). */
+  --dt-tok-keyword: color-mix(in srgb, #a855f7 60%, var(--dt-fg));
+  --dt-tok-string: color-mix(in srgb, #16a34a 55%, var(--dt-fg));
+  --dt-tok-comment: color-mix(in srgb, #808080 55%, var(--dt-fg));
+  --dt-tok-number: color-mix(in srgb, #d97706 55%, var(--dt-fg));
+  /* Dark code plate in the user's red bubble: white text gives ~10:1. */
+  --dt-code-on-brand: color-mix(in srgb, #000000 40%, var(--dt-brand));
+}
+
+.code-block {
+  background: var(--dt-code-bg);
+  border-radius: 6px;
+  min-width: 0;
+}
+
+.code-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-height: 22px;
+  padding: 2px 3px 0 10px;
+  font-size: 11px;
+  color: var(--dt-tone);
+}
+
+.code-lang {
+  margin-right: auto;
+  color: var(--dt-tone);
+  font-family: Consolas, "SFMono-Regular", Menlo, monospace;
+}
+
+.code-copy {
+  padding: 2px 4px;
+}
+
+.code-more {
+  display: block;
+  margin: 0 6px 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.bubble pre {
+  margin: 0;
+  padding: 2px 10px 8px;
+  overflow-x: auto;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.bubble pre code {
+  background: none;
+  padding: 0;
+}
+
+.tok-keyword { color: var(--dt-tok-keyword); }
+.tok-string { color: var(--dt-tok-string); }
+.tok-comment { color: var(--dt-tok-comment); font-style: italic; }
+.tok-number { color: var(--dt-tok-number); }
+
+/* The user's red bubble: dark code plate; text, label, buttons and tokens
+   inherit the white text color (the syntax colors are measured against --dt-code-bg). */
+.msg[data-role="user"] .code-block,
+.msg[data-role="user"] .bubble :not(pre) > code {
+  background: var(--dt-code-on-brand);
+}
+
+.msg[data-role="user"] .code-block {
+  margin: 4px 0;
+}
+
+.msg[data-role="user"] .code-block [class^="tok-"],
+.msg[data-role="user"] .code-head,
+.msg[data-role="user"] .code-lang,
+.msg[data-role="user"] .code-block .btn-ghost {
+  color: inherit;
+}
+
+.msg[data-role="user"] .code-block .btn-ghost:hover,
+.msg[data-role="user"] .code-block .btn-ghost:focus-visible {
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+/* Work item links: never the browser's default blue. */
+.bubble a,
+.proposal a {
+  color: var(--dt-link);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.bubble a:hover,
+.bubble a:focus-visible,
+.proposal a:hover,
+.proposal a:focus-visible {
+  text-decoration: underline;
+}
+
+/* Known iteration/area paths: regular link color and a small icon. */
+.path-ref-icon {
+  vertical-align: -1px;
+  margin-right: 3px;
+}
+
+/* In the user's red bubble: inherit the white text color, underlined. */
+.msg[data-role="user"] .bubble a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* Work item chips: compact inline, left border in the type color, the title is truncated. */
+:root {
+  /* Type colors: base mixed with the theme's text color (like --dt-link), so they darken
+     in light and lighten in dark theme. Verified >= 3:1 against #fff and #1e1e1e. */
+  --dt-type-bug: color-mix(in srgb, #e5484d 80%, var(--dt-fg));
+  --dt-type-story: color-mix(in srgb, #2b8aef 80%, var(--dt-fg));
+  --dt-type-task: color-mix(in srgb, #e0a800 70%, var(--dt-fg));
+  --dt-type-feature: color-mix(in srgb, #9b6bdc 80%, var(--dt-fg));
+  --dt-type-epic: color-mix(in srgb, #f07b1d 80%, var(--dt-fg));
+  --dt-type-neutral: color-mix(in srgb, #8a8a8a 80%, var(--dt-fg));
+}
+
+.wi-chip {
+  --wi-kind: var(--dt-type-neutral);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
+  max-width: 32ch;
+  box-sizing: border-box;
+  vertical-align: bottom;
+  padding: 0 0.5em 0 0.4em;
+  border: 1px solid var(--dt-border);
+  border-left: 3px solid var(--wi-kind);
+  border-radius: 4px;
+  background: var(--dt-code-bg);
+  font-size: 0.92em;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.wi-chip-bug { --wi-kind: var(--dt-type-bug); }
+.wi-chip-story { --wi-kind: var(--dt-type-story); }
+.wi-chip-task { --wi-kind: var(--dt-type-task); }
+.wi-chip-feature { --wi-kind: var(--dt-type-feature); }
+.wi-chip-epic { --wi-kind: var(--dt-type-epic); }
+
+.wi-chip-id {
+  flex: none;
+  font-weight: 600;
+}
+
+/* ADO's type icon replaces the type-colored border. Icon, border and status dot are
+   decoration only (alt="", aria-hidden) — the text colors above are unchanged. */
+.wi-chip-icon {
+  border-left-width: 1px;
+  border-left-color: var(--dt-border);
+}
+
+.wi-chip-type-icon {
+  flex: none;
+  align-self: center;
+  width: 14px;
+  height: 14px;
+}
+
+.wi-chip-dot {
+  flex: none;
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--wi-state, transparent);
+}
+
+.wi-chip-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 400;
+  unicode-bidi: isolate;
+}
+
+.wi-chip-meta {
+  flex: none;
+  font-size: 0.8em;
+  font-weight: 400;
+  /* Color instead of transparency: it stacks on the chip's background and can't
+     be measured. 80% text color gives >= 7:1 in both themes. */
+  color: color-mix(in srgb, currentColor 80%, transparent);
+}
+
+/* Chips keep their own body text color, not link blue/underlined. */
+.bubble a.wi-chip,
+.proposal a.wi-chip {
+  color: inherit;
+  text-decoration: none;
+}
+
+.bubble a.wi-chip:hover,
+.bubble a.wi-chip:focus-visible,
+.proposal a.wi-chip:hover,
+.proposal a.wi-chip:focus-visible {
+  border-color: var(--dt-link);
+}
+
+/* Visible focus indicator (2px, link color; white in the red bubble). */
+.bubble a.wi-chip:focus-visible,
+.proposal a.wi-chip:focus-visible {
+  outline: 2px solid var(--dt-link);
+  outline-offset: 1px;
+}
+
+.msg[data-role="user"] .bubble a.wi-chip:focus-visible {
+  outline-color: var(--dt-brand-fg);
+}
+
+.bubble a.wi-chip .wi-chip-id,
+.proposal a.wi-chip .wi-chip-id {
+  color: var(--dt-link);
+}
+
+/* In the user's red bubble: semi-transparent white background, white text. */
+.msg[data-role="user"] .bubble .wi-chip {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.45);
+  border-left-color: #ffffff;
+  color: var(--dt-brand-fg);
+}
+
+.msg[data-role="user"] .bubble .wi-chip-icon {
+  border-left-color: rgba(255, 255, 255, 0.45);
+}
+
+.msg[data-role="user"] .bubble .wi-chip-meta {
+  color: inherit;
+}
+
+/* ADO's type icon in any color (e.g. red Bug) shows on the red bubble:
+   a small white, rounded plate behind the icon. */
+.msg[data-role="user"] .bubble .wi-chip-type-icon {
+  padding: 1px;
+  background: #fff;
+  border-radius: 2px;
+}
+
+.msg[data-role="user"] .bubble a.wi-chip,
+.msg[data-role="user"] .bubble a.wi-chip .wi-chip-id {
+  color: var(--dt-brand-fg);
+  text-decoration: none;
+}
+
+/* Source chips: like the work item chips, but an icon in the source type's color instead
+   of a type-colored border. The icon colors are decoration, measured >= 3:1 on the chip's plate in
+   both themes; the text inherits the body text color. */
+:root {
+  --dt-src-wiki: color-mix(in srgb, #2f9e44 75%, var(--dt-fg));
+  --dt-src-repo: color-mix(in srgb, #9b6bdc 80%, var(--dt-fg));
+  --dt-src-msdocs: color-mix(in srgb, #2b8aef 80%, var(--dt-fg));
+}
+
+.src-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3em;
+  max-width: 32ch;
+  box-sizing: border-box;
+  vertical-align: bottom;
+  padding: 0 0.5em 0 0.4em;
+  border: 1px solid var(--dt-border);
+  border-radius: 4px;
+  background: var(--dt-code-bg);
+  font-size: 0.92em;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.src-chip-wiki { --src-kind: var(--dt-src-wiki); }
+.src-chip-repo { --src-kind: var(--dt-src-repo); }
+.src-chip-msdocs { --src-kind: var(--dt-src-msdocs); }
+
+.src-chip-icon {
+  align-self: center;
+  color: var(--src-kind);
+}
+
+.src-chip-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 400;
+  unicode-bidi: isolate;
+}
+
+/* Body text color, not link blue/underlined; the border turns link-colored on hover. */
+.bubble a.src-chip,
+.src-row a.src-chip {
+  color: inherit;
+  text-decoration: none;
+}
+
+.bubble a.src-chip:hover,
+.bubble a.src-chip:focus-visible,
+.src-row a.src-chip:hover,
+.src-row a.src-chip:focus-visible {
+  border-color: var(--dt-link);
+}
+
+.bubble a.src-chip:focus-visible,
+.src-row a.src-chip:focus-visible {
+  outline: 2px solid var(--dt-link);
+  outline-offset: 1px;
+}
+
+/* The number chip for "[source:<key>]" in the response (1, 2 … as in the Sources cards). */
+.src-num {
+  display: inline-block;
+  min-width: 1.5em;
+  box-sizing: border-box;
+  margin-left: 3px;
+  padding: 0 0.4em;
+  border-radius: 8px;
+  background: var(--dt-code-bg);
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+  vertical-align: 2px;
+}
+
+.bubble a.src-num {
+  color: var(--dt-link);
+  text-decoration: none;
+}
+
+.bubble a.src-num:hover,
+.bubble a.src-num:focus-visible {
+  text-decoration: underline;
+}
+
+.bubble a.src-num:focus-visible,
+.src-row a.src-card:focus-visible {
+  outline: 2px solid var(--dt-link);
+  outline-offset: 1px;
+}
+
+/* The origin row at the top of a response with sources ("From the project wiki" …). */
+.bubble-md .src-origin {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: var(--dt-code-bg);
+  color: var(--dt-tone);
+  font-size: 12px;
+}
+
+/* The "Sources" cards at the end of the response: number, title, section/path and "Open ↗". */
+.src-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 100%;
+  padding-top: 8px;
+  border-top: 1px solid var(--dt-border);
+  font-size: 12px;
+}
+
+.src-row-label {
+  color: var(--dt-tone);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.src-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--dt-border);
+  border-radius: 8px;
+}
+
+.src-row a.src-card {
+  color: inherit;
+  text-decoration: none;
+}
+
+.src-row a.src-card:hover {
+  border-color: var(--dt-link);
+}
+
+.src-n {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--dt-code-bg);
+  color: var(--src-kind);
+  font-size: 11px;
+  line-height: 20px;
+  text-align: center;
+}
+
+.src-card-main {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.src-card .src-chip-title {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.src-card-meta {
+  overflow: hidden;
+  color: var(--dt-tone);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.src-open {
+  flex-shrink: 0;
+  color: var(--dt-link);
+  white-space: nowrap;
+}
+
+/* "Tip: …" in a response: gray box. Block quote ("> …"): border on the left. */
+.bubble-md .md-tip {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--dt-code-bg);
+  font-size: 13px;
+}
+
+.bubble-md blockquote {
+  margin: 0;
+  padding: 2px 0 2px 12px;
+  border-left: 3px solid var(--dt-border);
+  color: var(--dt-tone);
+  font-style: italic;
+}
+
+.src-license {
+  color: var(--dt-tone);
+  white-space: nowrap;
+}
+
+/* The assistant's answers are plain text in the column, not bubbles. */
+.msg[data-role="assistant"] .bubble {
+  padding: 3px 0 0;
+  border-radius: 0;
+  line-height: 1.6;
+}
+
+.msg[data-role="user"] .bubble {
+  background: var(--dt-brand);
+  color: var(--dt-brand-fg);
+  border-radius: 16px 16px 4px 16px;
+}
+
+/* .msg is flex: the hidden attribute (an outcome line while its card shows it) needs its own rule. */
+.msg[hidden] {
+  display: none;
+}
+
+/* An approved change's outcome after the card is gone: a compact muted line with a check. */
+.msg-outcome {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--dt-tone);
+}
+
+.msg-outcome .ic {
+  flex: none;
+  color: var(--dt-hue-green);
+  transform: translateY(2px);
+}
+
+.typing-dots {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  padding: 2px 0;
+}
+
+.typing-dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--dt-muted);
+  animation: dt-typing 1.2s infinite ease-in-out;
+}
+
+.typing-dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.typing-dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes dt-typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typing-dots span {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+.chat-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dt-muted);
+  font-size: 12.5px;
+  margin: 4px 0;
+}
+
+.chat-status .dt-spinner {
+  width: 13px;
+  height: 13px;
+  border-width: 2px;
+}
+
+.chat-error {
+  color: var(--dt-error);
+  font-size: 12.5px;
+  margin: 4px 0;
+}
+
+/* ---- Suggestion cards (field and create): compact assistant messages ---- */
+/* K1: a neutral surface with the brand's accent edge (not a warning colour). */
+.proposal {
+  border: 1px solid var(--dt-border);
+  border-left: 3px solid var(--dt-brand-line);
+  background: var(--dt-bg);
+  border-radius: 12px;
+  padding: 10px 14px;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.proposal.is-done {
+  padding-block: 8px;
+}
+
+/* Discarded: greyed, the accent edge neutral. */
+.proposal.is-rejected {
+  border-left-color: var(--dt-border);
+  color: var(--dt-tone);
+}
+
+/* The card's header row: "AI suggestion · <what>" on the left, the badge or the outcome on the right. */
+.proposal > .proposal-head,
+.proposal > .proposal-title {
+  margin: -10px -14px 2px;
+  padding: 10px 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--dt-fg) 8%, transparent);
+}
+
+.proposal.is-done > .proposal-head {
+  margin-top: -8px;
+  padding-top: 8px;
+}
+
+.proposal-ai-label {
+  font-weight: 600;
+  color: var(--dt-brand-line);
+  letter-spacing: 0.02em;
+}
+
+.proposal-dot {
+  color: var(--dt-muted);
+}
+
+.proposal-outcome {
+  margin-left: auto;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.proposal-outcome:not(.proposal-tone) {
+  color: var(--dt-hue-green);
+}
+
+/* K2: the new value highlighted after the struck-through current one. */
+.proposal-new {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--dt-hue-green) 14%, transparent);
+  color: var(--dt-fg);
+}
+
+.proposal-change.is-edit {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+
+.proposal-change.is-edit .proposal-edit {
+  flex: 1;
+  min-width: 12em;
+  font-weight: 600;
+  border-color: transparent;
+}
+
+.proposal-change.is-edit .proposal-edit:hover {
+  border-color: var(--dt-border);
+}
+
+/* Text fields: Current | Suggested side by side, stacked when narrow. */
+.proposal-diff {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  border: 1px solid color-mix(in srgb, var(--dt-fg) 8%, transparent);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.proposal-diff-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 12px;
+}
+
+.proposal-diff-col.is-new {
+  background: color-mix(in srgb, var(--dt-hue-green) 6%, transparent);
+}
+
+.proposal-diff-label {
+  margin: 0;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--dt-tone);
+}
+
+
+.proposal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+}
+
+.proposal-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 0.35em;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.proposal-badge {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--dt-tone);
+  background: color-mix(in srgb, var(--dt-fg) 8%, transparent);
+}
+
+.proposal-badge.is-replace {
+  color: var(--dt-warn);
+  background: color-mix(in srgb, var(--dt-warn) 12%, transparent);
+}
+
+.proposal-tone {
+  color: var(--dt-tone);
+}
+
+.proposal-meta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.proposal-note {
+  color: var(--dt-tone);
+}
+
+.proposal-existing {
+  margin: 0;
+  font-size: 12px;
+}
+
+/* The move card: one row per work item with a checkbox, current → new and outcome. */
+.proposal-rows {
+  display: grid;
+  gap: 0.35em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proposal-rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4em;
+  overflow-wrap: anywhere;
+}
+
+.proposal-edit {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 4px 8px;
+  border: 1px solid var(--dt-border);
+  border-radius: 6px;
+  background: var(--dt-bg);
+  color: var(--dt-fg);
+  font: inherit;
+}
+
+.proposal-edit:focus-visible {
+  outline: 2px solid var(--dt-link);
+  outline-offset: 1px;
+}
+
+.proposal-change {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The new value (Replace) and the addition (Append): text, long values scroll. */
+.proposal-quote,
+.proposal-addition,
+.proposal-current {
+  margin: 0;
+  white-space: pre-wrap;
+  max-height: 16em;
+  overflow-y: auto;
+}
+
+/* The HTML field's suggestion formatted (FormattedValue): paragraphs and lists without extra space. */
+.proposal-rich {
+  white-space: normal;
+}
+
+.proposal-rich > * {
+  margin: 0 0 4px;
+}
+
+.proposal-rich > :last-child {
+  margin-bottom: 0;
+}
+
+.proposal-rich :is(ul, ol) {
+  padding-left: 20px;
+}
+
+.proposal-rich h3 {
+  font-size: inherit;
+}
+
+/* The suggested value (in the Suggested column, which carries the tone). */
+.proposal-quote {
+  margin: 0;
+  padding: 0;
+}
+
+.proposal-addition {
+  display: flex;
+  gap: 6px;
+  padding: 4px 8px;
+  border-left: 3px solid var(--dt-link);
+  border-radius: 0 6px 6px 0;
+  background: color-mix(in srgb, var(--dt-link) 8%, transparent);
+}
+
+.proposal-addition-mark {
+  flex: none;
+  font-weight: 700;
+  color: var(--dt-fg);
+}
+
+.proposal-current {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 2px 0 2px 10px;
+  border-left: 3px solid var(--dt-border);
+  font-size: 12.5px;
+  color: var(--dt-tone);
+}
+
+.proposal-current del {
+  color: inherit;
+}
+
+.btn-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dt-link);
+  cursor: pointer;
+}
+
+.btn-link:hover {
+  text-decoration: underline;
+}
+
+.btn-link:focus-visible {
+  outline: 2px solid var(--dt-link);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
+.proposal .btn-row {
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.proposal .btn-row .chat-status,
+.proposal .btn-row .batch-hint {
+  margin-right: auto;
+}
+
+.proposal .btn-primary,
+.proposal .btn-ghost {
+  padding: 4px 12px;
+  font-size: 12.5px;
+}
+
+.proposal .btn-row .chat-status {
+  margin: 0;
+}
+
+.proposal .chat-error {
+  margin: 0;
+  color: var(--dt-error);
+}
+
+.proposal-ai {
+  margin: 0;
+  font-size: 11px;
+  color: var(--dt-tone);
+}
+
+.proposal-done {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3em;
+  margin: 0;
+  font-size: 12.5px;
+}
+
+/* The create card has editable fields — it gets the full message width. */
+.create-proposal:not(.is-done) {
+  flex: 1;
+}
+
+.create-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--dt-tone);
+}
+
+.create-field input,
+.create-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--dt-border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 13px;
+  background: var(--dt-surface);
+  color: var(--dt-fg);
+}
+
+.create-field textarea {
+  resize: vertical;
+  min-height: 48px;
+}
+
+.chat-stopped {
+  color: var(--dt-muted);
+  font-size: 12px;
+  margin: 2px 0;
+}
+
+.bubble-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 2px;
+}
+
+/* Timestamp and Copy show on hover and when focus is inside the message (keyboard), and while
+   the copy feedback shows; always on touch screens. */
+.bubble-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--dt-muted);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.msg:hover .bubble-footer,
+.msg:focus-within .bubble-footer,
+.bubble-footer:has(.copy-feedback) {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .bubble-footer {
+    opacity: 1;
+  }
+}
+
+/* The user's bubble sits to the right — the timestamp below it too. */
+.msg[data-role="user"] .bubble-col {
+  align-items: flex-end;
+}
+
+/* The turn's timestamp: discreet, muted via a color token (not opacity). */
+.msg-time {
+  font-size: 11px;
+  color: var(--dt-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 5px;
+  border-color: transparent;
+  color: var(--dt-muted);
+}
+
+.btn-icon:hover,
+.btn-icon:focus-visible {
+  color: var(--dt-fg);
+  border-color: var(--dt-border);
+}
+
+/* "Save as test question" on the user's message: shows on hover and focus (always on touch screens). */
+.msg-save {
+  opacity: 0;
+}
+
+.msg:hover .msg-save,
+.msg:focus-within .msg-save {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .msg-save {
+    opacity: 1;
+  }
+}
+
+/* The empty state: a centred welcome naming the project and four starter cards (2×2). */
+.chat-welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-block: auto;
+  padding: 24px 0;
+  text-align: center;
+}
+
+.chat-welcome-mark {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+}
+
+.chat-welcome-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.chat-welcome-sub {
+  margin: 0 0 16px;
+  color: var(--dt-muted);
+  font-size: 14px;
+}
+
+.starter-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  width: 100%;
+  max-width: 720px;
+  text-align: left;
+}
+
+.starter-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--dt-border);
+  border-radius: 12px;
+  background: var(--dt-bg);
+  color: var(--dt-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.starter-card:hover,
+.starter-card:focus-visible {
+  border-color: var(--dt-brand-line);
+}
+
+.starter-card:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: 1px;
+}
+
+.starter-card-icon {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--dt-brand-line) 12%, transparent);
+  color: var(--dt-brand-line);
+  font-weight: 700;
+}
+
+.starter-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.starter-card-title {
+  font-weight: 600;
+}
+
+.starter-card-sub {
+  font-size: 13px;
+  color: var(--dt-muted);
+}
+
+.starter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.follow-ups {
+  padding-left: 30px;
+}
+
+.starter-chip {
+  background: var(--dt-surface);
+  color: var(--dt-fg);
+  border: 1px solid var(--dt-border);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.starter-chip:hover,
+.starter-chip:focus-visible {
+  border-color: var(--dt-link);
+}
+
+/* Thin toolbar at the top of the chat: context pill on the left, model label
+   and "New conversation" on the right. Same height and font as the buttons. */
+.chat-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 5px 10px;
+  background: var(--dt-bg);
+}
+
+.chat-toolbar .chat-context-pill,
+.chat-toolbar .chat-new {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  min-height: 26px;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 12px;
+}
+
+/* Text in --dt-link (measured, see styles.test.ts) on a toned background of the same color. */
+.chat-context-pill {
+  color: var(--dt-link);
+  background: color-mix(in srgb, var(--dt-link) 12%, transparent);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 2px 10px;
+  cursor: pointer;
+}
+
+.chat-context-pill:hover {
+  background: color-mix(in srgb, var(--dt-link) 14%, transparent);
+}
+
+.chat-context-pill:focus-visible,
+.chat-new:focus-visible {
+  outline: 2px solid var(--dt-link);
+  outline-offset: 1px;
+}
+
+/* Muted label with --dt-tone (measured) — never opacity on text. */
+.chat-model {
+  margin-left: auto;
+  color: var(--dt-tone);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+/* Without a model label, the button pushes itself to the right. */
+.chat-new {
+  flex: none;
+  margin-left: auto;
+}
+
+.chat-model + .chat-new {
+  margin-left: 0;
+}
+
+.btn-small {
+  padding: 3px 9px;
+  font-size: 12px;
+}
+
+.btn-primary:disabled,
+.btn-ghost:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* The composer: the field with the send button inside it, and the hint (with the AI label) under it. */
+.chat-composer {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 16px 12px;
+  background: var(--dt-bg);
+}
+
+.chat-input-row {
+  /* Single-line height for both the text box and the button, so they line up. With several
+     rows the button stays at the last row (align-items: flex-end). */
+  --dt-input-h: 36px;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex: none;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  background: var(--dt-bg);
+  border: 1px solid color-mix(in srgb, var(--dt-fg) 25%, var(--dt-bg));
+  border-radius: 16px;
+  padding: 6px 6px 6px 14px;
+}
+
+/* The brand's focus ring on the whole field (the text box itself has no outline). */
+.chat-input-row:focus-within {
+  border-color: var(--dt-brand-line);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dt-brand-line) 18%, transparent);
+}
+
+.chat-input-row textarea {
+  /* border-box: the auto height sets height = scrollHeight (+ border), otherwise
+     padding and border are added once more and a single-line box gets too tall. */
+  box-sizing: border-box;
+  min-height: var(--dt-input-h);
+  flex: 1;
+  min-width: 0;
+  /* At most ~5 lines, then it scrolls. */
+  max-height: calc(5 * 22px + 14px);
+  border: none;
+  outline: none;
+  padding: 7px 0;
+  font: inherit;
+  background: transparent;
+  color: var(--dt-fg);
+  resize: none;
+  overflow-y: auto;
+  line-height: 22px;
+}
+
+.chat-input-row > button {
+  box-sizing: border-box;
+  height: var(--dt-input-h);
+  flex: none;
+}
+
+.chat-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--dt-input-h);
+  padding: 0;
+  border-radius: 10px;
+}
+
+.chat-send .ic {
+  width: 18px;
+  height: 18px;
+}
+
+.chat-send:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: 2px;
+}
+
+.chat-hint {
+  max-width: 760px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--dt-muted);
+  text-align: center;
+}
+
+/* ---- # suggestions: the list above the input and the Referencing row ---- */
+.mention-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Searching, no matches or error (role=status) below the rows. */
+.mention-status {
+  margin: 0;
+  padding: 6px 8px;
+  font-size: 13px;
+  color: var(--dt-muted);
+}
+
+.mention-list {
+  margin: 0 10px;
+  padding: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--dt-border);
+  border-radius: 8px;
+  background: var(--dt-bg);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+}
+
+.mention-option {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.mention-option.is-active,
+.mention-option:hover {
+  background: color-mix(in srgb, var(--dt-link) 12%, transparent);
+}
+
+.mention-type-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  align-self: center;
+}
+
+.mention-id {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--dt-muted);
+}
+
+.mention-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mention-meta {
+  flex: none;
+  font-size: 12px;
+  color: var(--dt-muted);
+}
+
+.mention-refs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 0;
+  font-size: 12px;
+}
+
+.mention-refs-label {
+  color: var(--dt-muted);
+}
+
+.mention-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 260px;
+  padding: 2px 4px 2px 8px;
+  border: 1px solid var(--dt-border);
+  border-radius: 999px;
+  background: var(--dt-surface);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mention-chip-remove {
+  border: none;
+  background: none;
+  color: var(--dt-muted);
+  font: inherit;
+  cursor: pointer;
+  padding: 0 4px;
+  border-radius: 999px;
+}
+
+.mention-chip-remove:hover,
+.mention-chip-remove:focus-visible {
+  color: var(--dt-fg);
+  background: color-mix(in srgb, var(--dt-fg) 8%, transparent);
+}
+
+/* ---- Centered loading spinner (replaces "Loading …" text) ---- */
+.dt-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 160px;
+}
+
+.dt-spinner {
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--dt-border);
+  border-top-color: var(--dt-brand-line);
+  border-radius: 50%;
+  animation: dt-spin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dt-spinner {
+    animation-duration: 2s;
+  }
+}
+
+@keyframes dt-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- Run mode in the field panel (the focus view) ---- */
+.run-view {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.run-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--dt-border);
+}
+
+.run-back {
+  font-size: 12.5px;
+}
+
+/* "✦ AI suggestion": the label always shows (security rule 7). */
+.ai-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--dt-ai);
+  background: color-mix(in srgb, var(--dt-ai) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--dt-ai) 40%, transparent);
+  white-space: nowrap;
+}
+
+.run-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.run-name {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.run-target {
+  margin: 0;
+  font-size: 12px;
+  color: var(--dt-tone);
+}
+
+.run-status {
+  margin: 0;
+}
+
+/* Waiting: skeleton rows that shimmer (stay still with reduced motion). */
+.run-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 4px 0;
+}
+
+.run-skeleton span {
+  display: block;
+  height: 10px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--dt-skel) 25%, var(--dt-skel-hi) 50%, var(--dt-skel) 75%);
+  background-size: 200% 100%;
+  animation: dt-shimmer 1.4s linear infinite;
+}
+
+.run-skeleton span:nth-child(1) {
+  width: 92%;
+}
+
+.run-skeleton span:nth-child(2) {
+  width: 80%;
+}
+
+.run-skeleton span:nth-child(3) {
+  width: 86%;
+}
+
+.run-skeleton span:nth-child(4) {
+  width: 55%;
+}
+
+@keyframes dt-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .run-skeleton span {
+    animation: none;
+  }
+}
+
+.run-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  font-size: 13px;
+}
+
+/* The streaming text: toned down until the response is done. */
+.run-stream {
+  color: var(--dt-tone);
+}
+
+/* Suggestion/Original: the hub's tabs (.tabs/.tab), here with a divider below. */
+.run-tabs {
+  border-bottom: 1px solid var(--dt-border);
+}
+
+.run-tabs .tab {
+  color: var(--dt-tone);
+}
+
+/* Selected tab: bold text and a line in the text color — not just color. */
+.run-tabs .tab.is-active {
+  color: var(--dt-fg);
+  border-bottom-color: var(--dt-fg);
+}
+
+/* The field value as it looks in the field (allowlisted HTML). */
+.run-html {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.run-html > :first-child {
+  margin-top: 0;
+}
+
+.run-html > :last-child {
+  margin-bottom: 0;
+}
+
+.run-actions {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.run-actions .btn-link {
+  font-size: 13px;
+}
+
+/* After Use in field: the reminder to save (P2: only after the write). */
+.run-applied {
+  margin: 12px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dt-fg);
+}
+
+.run-hint,
+.run-disclaimer {
+  margin: 0;
+  font-size: 12px;
+  color: var(--dt-tone);
+}
+
+/* ---- Break down work item (the generator's tab on the work item form) ---- */
+.cg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.cg-heading {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.cg-subtitle {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--dt-tone);
+}
+
+/* The settings card: type, focus and Generate. */
+.cg-settings {
+  border: 1px solid var(--dt-border);
+  border-radius: 10px;
+  padding: 14px;
+  background: var(--dt-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cg-label {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.cg-chips + .cg-label {
+  margin-top: 8px;
+}
+
+.cg-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px 5px 6px;
+  border: 1px solid var(--dt-border);
+  border-radius: 8px;
+  background: var(--dt-bg);
+  color: var(--dt-fg);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.cg-chip:hover {
+  border-color: color-mix(in srgb, var(--dt-link) 45%, transparent);
+}
+
+/* Selected type: blue tone and border plus bold text, not just color. */
+.cg-chip.is-on {
+  color: var(--dt-fg);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--dt-link) 12%, transparent);
+  border-color: color-mix(in srgb, var(--dt-link) 60%, transparent);
+}
+
+/* The radio button is visually hidden: the chip carries the focus ring. */
+@supports selector(:has(*)) {
+  .cg-chip:has(input:focus-visible) {
+    outline: 2px solid var(--dt-brand-line);
+    outline-offset: 1px;
+  }
+}
+
+/* Without :has(): the ring on the chip that has focus (even on mouse click). */
+@supports not selector(:has(*)) {
+  .cg-chip:focus-within {
+    outline: 2px solid var(--dt-brand-line);
+    outline-offset: 1px;
+  }
+}
+
+/* The type's box with the first letter, toned with a hue per type name. */
+.cg-type-icon {
+  --cg-hue: var(--dt-hue-blue);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--cg-hue);
+  background: color-mix(in srgb, var(--cg-hue) 14%, transparent);
+}
+
+.cg-type-icon[data-hue="blue"] {
+  --cg-hue: var(--dt-hue-blue);
+}
+
+.cg-type-icon[data-hue="green"] {
+  --cg-hue: var(--dt-hue-green);
+}
+
+.cg-type-icon[data-hue="amber"] {
+  --cg-hue: var(--dt-hue-amber);
+}
+
+.cg-type-icon[data-hue="red"] {
+  --cg-hue: var(--dt-hue-red);
+}
+
+.cg-focus-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.cg-focus-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--dt-border);
+  border-radius: 6px;
+  background: var(--dt-bg);
+  color: var(--dt-fg);
+  font: inherit;
+  font-size: 13px;
+}
+
+.cg-focus-row input:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: -1px;
+}
+
+.cg-focus-row .btn-primary {
+  flex: none;
+  white-space: nowrap;
+}
+
+.childgen .btn-primary:focus-visible,
+.childgen .btn-ghost:focus-visible,
+.run-view .btn-primary:focus-visible,
+.run-view .btn-ghost:focus-visible,
+.run-tabs .tab:focus-visible,
+.run-view [role="tabpanel"]:focus-visible {
+  outline: 2px solid var(--dt-link);
+  outline-offset: 2px;
+}
+
+.cg-generating {
+  margin: 4px 0 0;
+}
+
+/* The row above the suggestions. */
+.cg-listhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 12.5px;
+  color: var(--dt-tone);
+}
+
+.cg-listhead .btn-link {
+  font-size: 12.5px;
+}
+
+.cg-disclaimer {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--dt-tone);
+}
+
+.cg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* The suggestion card: checkbox, type icon, title as text and a growing description. */
+.cg-sug {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--dt-border);
+  border-radius: 10px;
+  background: var(--dt-bg);
+}
+
+.cg-sug.is-on {
+  border-color: color-mix(in srgb, var(--dt-link) 45%, transparent);
+}
+
+/* Unchecked: toned with color (--dt-tone, measured 4.5:1) instead of opacity 0.55,
+   which only gives ~3.7:1 in light theme (styles.test.ts). */
+.cg-sug.is-off {
+  border-style: dashed;
+}
+
+.cg-sug.is-off .cg-title {
+  color: var(--dt-tone);
+}
+
+.cg-sug.is-off .cg-desc {
+  color: var(--dt-tone);
+}
+
+.cg-sug.is-off .cg-type-icon {
+  --cg-hue: var(--dt-tone);
+}
+
+.cg-check {
+  flex: none;
+  margin: 3px 0 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--dt-brand-line);
+}
+
+.cg-check:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: 2px;
+}
+
+.cg-sug-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* The title looks like text but is editable: no border, dashed bottom border. */
+.cg-title {
+  width: 100%;
+  box-sizing: border-box;
+  border: none;
+  border-bottom: 1px dashed var(--dt-border);
+  background: none;
+  padding: 1px 0;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--dt-fg);
+}
+
+.cg-title:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.cg-desc {
+  width: 100%;
+  box-sizing: border-box;
+  resize: none;
+  overflow: hidden;
+  border: none;
+  background: none;
+  padding: 1px 0;
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--dt-tone);
+}
+
+.cg-desc:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Fixed footer: number selected and Create, the validation and the confirmation. */
+.cg-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--dt-border);
+  border-radius: 10px;
+  background: var(--dt-bg);
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.cg-foot-text {
+  margin: 0;
+  flex: 1;
+  min-width: 200px;
+  font-size: 13px;
+}
+
+.cg-foot-text .chat-error {
+  margin: 4px 0 0;
+}
+
+/* Results: one row per created or failed work item. */
+.cg-results {
+  margin-top: 14px;
+  border: 1px solid var(--dt-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.childgen-result {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--dt-border);
+  font-size: 13px;
+}
+
+.childgen-result:last-child {
+  border-bottom: none;
+}
+
+.childgen-result-status {
+  flex: none;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.cg-result-ok {
+  color: var(--dt-hue-green);
+}
+
+.childgen-result.is-failed .childgen-result-status {
+  color: var(--dt-error);
+}
+
+.cg-result-id {
+  flex: none;
+  font-weight: 600;
+}
+
+a.cg-result-id {
+  color: var(--dt-link);
+}
+
+a.cg-result-id:focus-visible {
+  outline: 2px solid var(--dt-link);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
+.childgen-result-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The error on its own row: ADO's message (e.g. a required field) can be a whole sentence. */
+.cg-result-error {
+  flex-basis: 100%;
+  color: var(--dt-tone);
+  font-size: 12.5px;
+}
+
+/* The field panel: "Project context on" — a small, toned-down badge with no click target. */
+.panel-context-badge {
+  display: inline-block;
+  margin: 0 0 6px;
+  padding: 1px 8px;
+  border: 1px solid var(--dt-border);
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: var(--dt-tone);
+}
+
+/* The node card (new iteration/new area). */
+.node-path {
+  margin: 0;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.node-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.node-dates .create-field {
+  flex: 1;
+  min-width: 140px;
+}
+
+.node-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--dt-tone);
+}
+
+/* Review (checklist, step B): one row per check with a marker. */
+.review-buttons { margin-bottom: 8px; }
+.review-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.review-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.review-mark { font-weight: 600; min-width: 1.2em; text-align: center; }
+.review-item.is-ok .review-mark { color: var(--dt-muted); }
+.review-item.is-missing .review-mark { color: var(--dt-error); }
+.review-item.is-unclear .review-mark { color: var(--dt-star); }
+.review-text { flex: 1 1 12em; }
+
+/* "Based on" in the field panel (step C): the template's wiki pages. */
+.built-on {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--dt-muted);
+}
+
+.built-on p {
+  margin: 2px 0;
+}
+
+.built-on a {
+  color: var(--dt-link);
+}
+
+.built-on-label {
+  font-weight: 600;
+}
+
+/* Boardmate off for the project (ProjectOffNotice): above the surface's disabled inputs. */
+.dt-off {
+  margin: 0 0 12px;
+  color: var(--dt-fg);
+}
+
+.dt-off p {
+  margin: 4px 0;
+  color: var(--dt-muted);
+}
+
+.chat-input-row textarea:disabled,
+.btn-play:disabled,
+.more-menu-insights:disabled,
+.starter-chip:disabled,
+.starter-card:disabled,
+.insp-input input:disabled,
+.insp-send:disabled,
+.cg-focus-row input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Phase D: a decided card stays in its original look. The frame stacks the card and its status line; a locked copy
+   can't act (a disabled fieldset, the button rows hidden) and a discarded, replaced or expired card is dimmed. */
+.card-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.card-lock {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.card-lock .btn-row {
+  display: none;
+}
+
+.proposal-msg.is-dim .card-lock {
+  opacity: 0.6;
+}
+
+.card-status,
+.card-summary {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--dt-tone);
+}
+
+.card-status time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Phase D: the assistant's structured questions (QuestionCard). Options are selectable cards; the focused option shows
+   the focus ring; the decided card keeps the questions and answers. */
+.qc-box {
+  border: 1px solid var(--dt-border);
+  border-left: 3px solid var(--dt-brand-line);
+  background: var(--dt-bg);
+  border-radius: 12px;
+  padding: 10px 14px;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.qc-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.qc-title {
+  font-weight: 600;
+  color: var(--dt-brand-line);
+}
+
+.qc-meta,
+.qc-status {
+  color: var(--dt-tone);
+}
+
+.qc-meta::before {
+  content: "· ";
+}
+
+.qc-status {
+  margin-left: auto;
+  font-weight: 600;
+}
+
+.qc-bar {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.qc-bar > span {
+  width: 18px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--dt-border);
+}
+
+.qc-bar > .is-done {
+  background: var(--dt-brand-line);
+}
+
+.qc-bar > .is-now {
+  background: color-mix(in srgb, var(--dt-brand-line) 60%, var(--dt-bg));
+}
+
+.qc-cancel {
+  margin-left: auto;
+}
+
+.qc-q {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.qc-legend {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0;
+}
+
+.qc-hint {
+  margin: 0;
+}
+
+.qc-opts {
+  display: grid;
+  gap: 6px;
+}
+
+.qc-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--dt-border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.qc-opt:hover {
+  border-color: var(--dt-brand-line);
+}
+
+.qc-opt.is-on {
+  border-color: var(--dt-brand-line);
+  background: color-mix(in srgb, var(--dt-brand-line) 8%, var(--dt-bg));
+}
+
+.qc-opt:focus-within {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: 2px;
+}
+
+.qc-opt-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.qc-opt.is-on .qc-opt-label {
+  font-weight: 600;
+}
+
+.qc-opt-sub {
+  color: var(--dt-tone);
+  font-size: 12px;
+}
+
+.qc-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.qc-keys {
+  margin-right: auto;
+  font-size: 12px;
+}
+
+.qc-answers {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.qc-answers dt {
+  color: var(--dt-tone);
+}
+
+.qc-answers dd {
+  margin: 0;
+}

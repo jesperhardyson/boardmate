@@ -1,0 +1,48 @@
+name: Marketplace token
+description: >-
+  Puts a Visual Studio Marketplace publish token in PUBLISH_TOKEN (masked). Signs in to Microsoft Entra ID with
+  workload identity federation when client-id is set (the calling job needs `id-token: write`); otherwise falls back
+  to the VSCE_PAT secret. Global PATs stop working on 2026-12-01. If neither is set, PUBLISH_TOKEN is empty.
+
+inputs:
+  client-id:
+    description: Client id of the Entra app registration that is a Contributor on the publisher (repo variable).
+    required: false
+    default: ""
+  tenant-id:
+    description: Entra tenant id of that app registration (repo variable).
+    required: false
+    default: ""
+  pat:
+    description: Fallback Marketplace PAT (the VSCE_PAT secret), used only without client-id.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - if: inputs.client-id != ''
+      uses: azure/login@v2
+      with:
+        client-id: ${{ inputs.client-id }}
+        tenant-id: ${{ inputs.tenant-id }}
+        # The app registration lives in the tenant; no Azure subscription is needed.
+        allow-no-subscriptions: true
+    - shell: bash
+      env:
+        CLIENT_ID: ${{ inputs.client-id }}
+        VSCE_PAT: ${{ inputs.pat }}
+      run: |
+        set -euo pipefail
+        token=""
+        if [ -n "$CLIENT_ID" ]; then
+          # 499b84ac-… is the Azure DevOps resource; the Marketplace accepts its tokens.
+          token=$(az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --query accessToken -o tsv)
+          echo "::add-mask::$token"
+          echo "Signed in with Entra ID"
+        elif [ -n "$VSCE_PAT" ]; then
+          token="$VSCE_PAT"
+          echo "::add-mask::$token"
+          echo "Using the VSCE_PAT fallback (global PATs stop working on 2026-12-01)"
+        fi
+        echo "PUBLISH_TOKEN=$token" >> "$GITHUB_ENV"

@@ -1,0 +1,5 @@
+# Boardmate for Azure DevOps: everything is open to crawlers.
+User-agent: *
+Allow: /
+
+Sitemap: https://boardmate.hardyson.se/sitemap-index.xml

@@ -1,0 +1,6 @@
+// Errors from host.ts (form and Extension Data). One constant per string, so that
+// each entry only carries the strings it actually uses (constants are tree-shaken).
+
+export const WRITE_REFUSED = "Couldn't update the {field} field – it's read-only or the value wasn't accepted.";
+export const SETTINGS_CONFLICT = "The settings were changed by someone else – reload the page.";
+export const SETTINGS_READ_FAILED = "Couldn't read the settings: {error}";

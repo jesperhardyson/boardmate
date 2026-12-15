@@ -1,0 +1,21 @@
+.DS_Store
+node_modules/
+dist/
+*.log
+.env
+.env.*
+!.env.example
+.superpowers/
+
+# tsc incremental build cache
+tsconfig.tsbuildinfo
+*.tsbuildinfo
+
+# Local implementation plans (not tracked)
+docs/plans/
+
+# Private forbidden-name digests for repo-hygiene.test.ts (never published)
+repo-hygiene.local.json
+
+# Real user questions exported for eval (never committed)
+eval/real-questions.json

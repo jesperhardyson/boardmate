@@ -1,0 +1,51 @@
+---
+import Base from "./Base.astro";
+import { LEGAL_UPDATED } from "../config";
+
+interface Props {
+  title: string;
+  description: string;
+  intro?: string;
+  /** The page's own "last updated" date, when it changed after the others (default LEGAL_UPDATED). */
+  updated?: string;
+}
+
+const { title, description, intro, updated = LEGAL_UPDATED } = Astro.props;
+const path = Astro.url.pathname.replace(/\/$/, "");
+const docs = [
+  { href: "/legal/terms/", label: "Terms of Service and EULA" },
+  { href: "/legal/privacy/", label: "Privacy Policy" },
+  { href: "/legal/dpa/", label: "Data Processing Agreement" },
+];
+---
+
+<Base title={title} description={description}>
+  <section class="page-head">
+    <div class="wrap">
+      <span class="eyebrow">Legal</span>
+      <h1>{title}</h1>
+      <p class="meta">Last updated {updated}</p>
+      {intro && <p class="lead">{intro}</p>}
+    </div>
+  </section>
+  <section class="section" style="padding-top: 3rem">
+    <div class="wrap legal-layout">
+      <article class="prose">
+        <slot />
+      </article>
+      <aside class="legal-aside" aria-label="Legal documents">
+        <ul>
+          {
+            docs.map((d) => (
+              <li>
+                <a href={d.href} aria-current={path === d.href.replace(/\/$/, "") ? "page" : undefined}>
+                  {d.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </aside>
+    </div>
+  </section>
+</Base>

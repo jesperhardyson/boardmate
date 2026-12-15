@@ -1,0 +1,236 @@
+---
+// /changelog: every release from CHANGELOG.md (repo root), newest first, with an anchor per version. The same file
+// feeds the Marketplace listing's "What's new" and /changelog.xml.
+import Base from "../layouts/Base.astro";
+import { LINKS } from "../config";
+import { formatDate, inlineMarkdown, releaseId, releases } from "../lib/changelog";
+---
+
+<Base
+  title="Changelog"
+  description="What's new in Boardmate for Azure DevOps, release by release: new features, improvements and fixes."
+>
+  <link rel="alternate" type="application/rss+xml" title="Boardmate changelog" href="/changelog.xml" slot="head" />
+  <section class="page-head">
+    <div class="wrap">
+      <h1>Changelog</h1>
+      <p class="lead">
+        What's new in Boardmate, release by release. The latest releases also appear as "What's new" on the
+        <a href={LINKS.marketplace}>Marketplace listing</a>.
+      </p>
+      <p class="feed"><a href="/changelog.xml">Follow with RSS</a></p>
+    </div>
+  </section>
+
+  <section class="section changelog">
+    <div class="wrap">
+      <ol class="releases">
+        {
+          releases.map((r) => (
+            <li class:list={["release", { upcoming: r.unreleased }]} id={releaseId(r)}>
+              <header class="release-head">
+                <h2>
+                  <a href={`#${releaseId(r)}`}>{r.unreleased ? "Coming next" : r.version}</a>
+                </h2>
+                {r.unreleased ? (
+                  <span class="badge-upcoming">Upcoming</span>
+                ) : (
+                  r.date && <time datetime={r.date}>{formatDate(r.date)}</time>
+                )}
+              </header>
+              <div class="release-body">
+                {r.intro && <p class="release-intro" set:html={inlineMarkdown(r.intro)} />}
+                {r.categories.map((c) => (
+                  <section class="category" aria-label={c.name}>
+                    <h3 class:list={["chip", `chip-${c.name.toLowerCase()}`]}>{c.name}</h3>
+                    <ul>
+                      {c.items.map((item) => (
+                        <li set:html={inlineMarkdown(item)} />
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+      {releases.length === 0 && <p class="muted">No releases yet.</p>}
+    </div>
+  </section>
+</Base>
+
+<style>
+  .feed {
+    margin: 0.5rem 0 0;
+    font-weight: 600;
+  }
+
+  .changelog {
+    padding-top: clamp(2.5rem, 5vw, 3.5rem);
+  }
+
+  .releases {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-width: 58rem;
+  }
+
+  /* A timeline: the version and date on the left, the changes on the right, a rail joining the releases. */
+  .release {
+    position: relative;
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 1fr);
+    gap: 1rem 2.5rem;
+    padding: 0 0 3rem;
+    scroll-margin-top: 5.5rem;
+  }
+
+  .release::before {
+    content: "";
+    position: absolute;
+    left: 12rem;
+    margin-left: 1.25rem;
+    top: 0.6rem;
+    bottom: 0;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .release:last-child::before {
+    display: none;
+  }
+
+  .release-head {
+    position: relative;
+  }
+
+  .release-head::after {
+    content: "";
+    position: absolute;
+    left: calc(100% + 1.25rem - 5px);
+    top: 0.55rem;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--brand);
+    box-shadow: 0 0 0 4px var(--bg);
+  }
+
+  .upcoming .release-head::after {
+    background: var(--bg);
+    border: 2px dashed var(--brand);
+  }
+
+  .release-head h2 {
+    font-size: 1.45rem;
+    margin: 0 0 0.25rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .release-head h2 a {
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .release-head h2 a:hover {
+    color: var(--link);
+    text-decoration: underline;
+  }
+
+  .release-head time {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  .badge-upcoming {
+    display: inline-block;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    border: 1px dashed var(--link);
+    color: var(--link);
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  .release-body {
+    min-width: 0;
+  }
+
+  .upcoming .release-body {
+    padding: 1.1rem 1.25rem;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--surface) 70%, transparent);
+  }
+
+  .release-intro {
+    font-size: 1.05rem;
+    margin: 0 0 1rem;
+  }
+
+  .category + .category {
+    margin-top: 1.25rem;
+  }
+
+  .chip {
+    display: inline-block;
+    margin: 0 0 0.6rem;
+    padding: 0.15rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    background: var(--chip-bg);
+    color: var(--chip-text);
+  }
+
+  .chip-improved {
+    background: color-mix(in srgb, #2f7fd1 14%, var(--surface));
+    color: color-mix(in srgb, #1d5fa3 85%, var(--text));
+  }
+
+  .chip-fixed {
+    background: color-mix(in srgb, #c98a1d 16%, var(--surface));
+    color: color-mix(in srgb, #8a5a07 85%, var(--text));
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .chip-improved {
+      color: #a9cdf5;
+    }
+
+    .chip-fixed {
+      color: #f2c06a;
+    }
+  }
+
+  .category ul {
+    margin: 0;
+    padding-left: 1.2rem;
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .category li::marker {
+    color: var(--muted);
+  }
+
+  @media (max-width: 760px) {
+    .release {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.75rem;
+      padding-left: 1.75rem;
+    }
+
+    .release::before {
+      left: 0.3rem;
+      margin-left: 0;
+    }
+
+    .release-head::after {
+      left: calc(-1.75rem + 0.3rem - 5px);
+    }
+  }
+</style>

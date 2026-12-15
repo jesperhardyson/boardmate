@@ -1,0 +1,9 @@
+{
+  "id": "boardmate",
+  "publisher": "Hardyson",
+  "public": false,
+  "name": "Boardmate for Azure DevOps",
+  "galleryFlags": [
+    "Preview"
+  ]
+}

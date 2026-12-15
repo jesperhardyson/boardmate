@@ -1,0 +1,196 @@
+/* ---- The hub's frame: inner left menu and content area ---- */
+.hub-shell {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  height: 100vh;
+  min-height: 0;
+}
+
+.hub-shell.is-collapsed {
+  grid-template-columns: 56px minmax(0, 1fr);
+}
+
+.hub-menu-toggle {
+  display: none;
+}
+
+.hub-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 8px;
+  border-right: 1px solid var(--dt-border);
+  background: var(--dt-surface);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.hub-nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hub-nav-item,
+.hub-nav-link {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--dt-muted);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.hub-nav-item:hover,
+/* ↗: the link opens in a new tab (ADO's settings). */
+.hub-nav-ext {
+  margin-left: -8px;
+  font-size: 12px;
+}
+
+.hub-nav-link:hover {
+  background: color-mix(in srgb, var(--dt-fg) 6%, transparent);
+  color: var(--dt-fg);
+}
+
+.hub-nav-item:focus-visible,
+.hub-nav-link:focus-visible,
+.hub-nav-collapse:focus-visible,
+.hub-menu-toggle:focus-visible {
+  outline: 2px solid var(--dt-link);
+  outline-offset: 1px;
+}
+
+.hub-nav-item.is-active {
+  background: color-mix(in srgb, var(--dt-brand) 9%, transparent);
+  color: var(--dt-fg);
+  box-shadow: inset 3px 0 0 var(--dt-brand-line);
+}
+
+.hub-nav-icon {
+  display: inline-flex;
+}
+
+/* The icons at 20 px (drawn for 14 px): thinner strokes so they don't get heavy. */
+.hub-nav-icon svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.25;
+}
+
+.hub-nav-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hub-nav-title {
+  font-weight: 600;
+}
+
+.hub-nav-item:not(.is-active) .hub-nav-title {
+  font-weight: 500;
+}
+
+.hub-nav-desc {
+  font-size: 12px;
+  color: var(--dt-muted);
+  line-height: 1.35;
+}
+
+/* Only Collapse sits at the bottom; all menu items are in one group above. */
+.hub-nav-collapse {
+  margin-top: auto;
+  align-self: flex-end;
+  padding: 4px 8px;
+}
+
+.hub-nav.is-collapsed .hub-nav-item,
+.hub-nav.is-collapsed .hub-nav-link {
+  justify-content: center;
+  padding: 10px 0;
+}
+
+.hub-nav.is-collapsed .hub-nav-collapse {
+  align-self: center;
+}
+
+.hub-content:focus {
+  outline: none; /* Only focused by script, when Help opens another view. */
+}
+
+.hub-content {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 20px;
+}
+
+/* The chat fills the content area's height: input at the bottom, only the log scrolls. */
+.hub-chat {
+  height: 100%;
+}
+
+.hub-chat .chat-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.hub-chat .chat-box {
+  flex: 1;
+  height: auto;
+  min-height: 320px;
+  margin: 0;
+}
+
+/* Narrow width: the menu behind the "Menu" button, expanded on top of the content. */
+@media (max-width: 640px) {
+  .hub-shell,
+  .hub-shell.is-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    position: relative;
+  }
+
+  .hub-menu-toggle {
+    display: inline-flex;
+    justify-self: start;
+    margin: 8px 16px 0;
+  }
+
+  .hub-nav {
+    display: none;
+  }
+
+  .hub-shell.is-open .hub-nav {
+    display: flex;
+    position: absolute;
+    top: 44px;
+    left: 0;
+    bottom: 0;
+    width: min(280px, 85vw);
+    z-index: 10;
+    background: var(--dt-bg);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  }
+
+  .hub-content {
+    padding: 12px 16px;
+  }
+}

@@ -1,0 +1,197 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths-ignore: ["docs/**", "**/*.md", "design/**", "site/**"]
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**/*.md", "design/**", "site/**"]
+  workflow_dispatch:
+    inputs:
+      track:
+        description: "VSIX track (dev = separate test ID, prod = production ID)"
+        type: choice
+        options: [dev, prod]
+        default: dev
+      version:
+        description: "Override version (optional, e.g. 0.2.0)"
+        type: string
+        default: ""
+
+# A new push to the same PR cancels the older run, the PR run is one job, and a merge to main only publishes (the PR
+# already verified it).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  package-vsix:
+    # Only on demand (Actions → CI → Run workflow); every push to main publishes the dev VSIX anyway.
+    if: github.event_name == 'workflow_dispatch'
+    needs: verify
+    runs-on: ubuntu-latest
+    env:
+      # Publisher ID (slug, no spaces). Set the repo variable PUBLISHER_ID
+      # to override; otherwise Hardyson is used.
+      PUBLISHER: ${{ vars.PUBLISHER_ID || 'Hardyson' }}
+      TRACK: ${{ inputs.track || 'dev' }}
+      VERSION: ${{ inputs.version || format('0.1.{0}', github.run_number) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npm run build
+      - name: Build VSIX (${{ env.TRACK }} track)
+        run: |
+          set -euo pipefail
+          # tfx has no --version flag; the version is set via --override.
+          npx tfx-cli extension create \
+            --root extension \
+            --manifest-globs vss-extension.json \
+            --overrides-file "extension/overrides.${TRACK}.json" \
+            --publisher "$PUBLISHER" \
+            --override "{\"version\":\"$VERSION\"}" \
+            --output-path dist-vsix
+      - name: Upload VSIX as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: boardmate-vsix-${{ env.TRACK }}
+          path: dist-vsix/*.vsix
+          if-no-files-found: error
+
+  publish-dev:
+    # Publishes the dev VSIX privately to the Marketplace on push to main and
+    # shares it with the org. Installed extensions auto-update → no manual
+    # upload. Signs in with Entra ID (repo variables AZURE_CLIENT_ID and AZURE_TENANT_ID, see
+    # docs/runbook-dev.md) or falls back to the repo secret VSCE_PAT; also requires the repo variable
+    # ADO_SHARE_ORG (the org to share with); if any of them is missing, publishing is skipped.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Two quick merges must not race: a newer run carries all earlier commits, and the
+    # Marketplace refuses a lower version after a higher one is published.
+    concurrency:
+      group: publish-dev
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      SHARE_ORG: ${{ vars.ADO_SHARE_ORG }}
+      VERSION: "0.1.${{ github.run_number }}"
+      PUBLISHER: Hardyson
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/marketplace-token
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          pat: ${{ secrets.VSCE_PAT }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npm run build
+      - name: Publish to Marketplace (dev, private)
+        run: |
+          set -euo pipefail
+          if [ -z "$PUBLISH_TOKEN" ]; then
+            echo "Neither AZURE_CLIENT_ID nor VSCE_PAT is set — skipping publishing. See docs/runbook-dev.md (Publishing with Entra ID)."
+            exit 0
+          fi
+          if [ -z "$SHARE_ORG" ]; then
+            echo "ADO_SHARE_ORG (repo variable) is missing — skipping publishing. Set it to the Azure DevOps org the dev VSIX should be shared with."
+            exit 0
+          fi
+          # tfx has no --version flag; the version is set via --override.
+          npx tfx-cli extension publish \
+            --root extension \
+            --manifest-globs vss-extension.json \
+            --overrides-file extension/overrides.dev.json \
+            --override "{\"version\":\"$VERSION\"}" \
+            --share-with "$SHARE_ORG" \
+            --token "$PUBLISH_TOKEN" \
+            --no-prompt \
+            --no-wait-validation
+          # tfx's own wait crashes on this gallery response; poll the validation result ourselves.
+          EXTENSION_ID=$(node -p "require('./extension/overrides.dev.json').id")
+          node extension/marketplace-validation.mjs "$PUBLISHER" "$EXTENSION_ID" "$VERSION"
+          echo "Uploaded dev VSIX version $VERSION to $SHARE_ORG (passed Marketplace validation)"
+
+  publish-prod:
+    # The production listing (Hardyson.boardmate). Only on demand: Actions → CI → Run workflow with
+    # track=prod and an explicit version. Unlike dev, a missing setting fails the run instead of skipping it.
+    if: github.event_name == 'workflow_dispatch' && inputs.track == 'prod'
+    needs: verify
+    concurrency:
+      group: publish-prod
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      VERSION: ${{ inputs.version }}
+      PUBLISHER: Hardyson
+    steps:
+      - name: Require a version
+        run: |
+          if [ -z "$VERSION" ]; then
+            echo "::error::A version is required for the prod track (for example 0.6.0)."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/marketplace-token
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          pat: ${{ secrets.VSCE_PAT }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      # Every prod version is listed in CHANGELOG.md (the site's /changelog and the listing's What's new read it).
+      - name: Require a changelog entry for this version
+        run: node extension/changelog.mjs check "$VERSION"
+      - run: npm ci
+      - run: npm run build
+      # Only in this job's checkout: the latest releases go between the markers in the packaged overview.md.
+      - name: Add What's new to the Marketplace overview
+        run: node extension/changelog.mjs whats-new
+      - name: Publish to Marketplace (prod)
+        run: |
+          set -euo pipefail
+          if [ -z "$PUBLISH_TOKEN" ]; then
+            echo "::error::Neither AZURE_CLIENT_ID nor VSCE_PAT is set. See docs/runbook-dev.md (Publishing with Entra ID)."
+            exit 1
+          fi
+          npx tfx-cli extension publish \
+            --root extension \
+            --manifest-globs vss-extension.json \
+            --overrides-file extension/overrides.prod.json \
+            --override "{\"version\":\"$VERSION\"}" \
+            --token "$PUBLISH_TOKEN" \
+            --no-prompt \
+            --no-wait-validation
+          EXTENSION_ID=$(node -p "require('./extension/overrides.prod.json').id")
+          node extension/marketplace-validation.mjs "$PUBLISHER" "$EXTENSION_ID" "$VERSION"
+          echo "Published prod VSIX version $VERSION (passed Marketplace validation)"

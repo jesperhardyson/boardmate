@@ -1,0 +1,139 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
+import { useEffect } from "preact/hooks";
+import { afterEach, expect, test, vi } from "vitest";
+import { ConnectionGate } from "./ConnectionGate";
+import { createConnectionStore } from "./connection-store";
+import { fakeData } from "./connection.test";
+
+afterEach(cleanup);
+
+const shared = { provider: "openrouter", model: "m1", apiKey: "shared-key" };
+const child = (c: { source: string }) => <p>feature with {c.source}</p>;
+
+test("with nothing saved it offers the user's own key, not the shared one", async () => {
+  render(<ConnectionGate store={createConnectionStore(fakeData())} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  expect(await screen.findByLabelText(/API key/)).toBeTruthy();
+  expect(screen.queryByRole("radio", { name: /Shared key/ })).toBeNull();
+  expect(screen.queryByText(/feature with/)).toBeNull();
+});
+
+test("a new shared key waits for the user, and the feature starts after accepting", async () => {
+  const store = createConnectionStore(fakeData());
+  await store.writeShared(shared);
+  render(<ConnectionGate store={store} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  fireEvent.click(await screen.findByRole("button", { name: "Use this setting and send" }));
+  expect(await screen.findByText("feature with shared")).toBeTruthy();
+  expect(await store.readConfirmed()).not.toBeNull();
+});
+
+test("declining starts nothing and confirms nothing", async () => {
+  const store = createConnectionStore(fakeData());
+  await store.writeShared(shared);
+  const onCancel = vi.fn();
+  render(<ConnectionGate store={store} onCancel={onCancel}>{child}</ConnectionGate>);
+  fireEvent.click(await screen.findByRole("button", { name: "Don't send" }));
+  expect(onCancel).toHaveBeenCalledOnce();
+  expect(screen.queryByText(/feature with/)).toBeNull();
+  expect(await store.readConfirmed()).toBeNull();
+});
+
+test("a personal key goes straight to the feature", async () => {
+  const store = createConnectionStore(fakeData());
+  await store.writePersonal({ provider: "openrouter", model: "m", apiKey: "own" });
+  render(<ConnectionGate store={store} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  expect(await screen.findByText("feature with personal")).toBeTruthy();
+});
+
+test("a key saved in the gate starts the feature", async () => {
+  render(<ConnectionGate store={createConnectionStore(fakeData())} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  fireEvent.input(await screen.findByLabelText(/API key/), { target: { value: "own" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(screen.getByText("feature with personal")).toBeTruthy());
+});
+
+test("a read failure shows an error and no form that could overwrite anything", async () => {
+  const data = fakeData();
+  data.failRead = Object.assign(new Error("down"), { status: 503 });
+  render(<ConnectionGate store={createConnectionStore(data)} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(screen.queryByLabelText(/API key/)).toBeNull();
+});
+
+/** A feature that, like test steps, sends with its key as soon as it mounts. */
+function startsOnMount() {
+  const sentWith: string[] = [];
+  const Feature = ({ apiKey }: { apiKey: string }) => {
+    useEffect(() => {
+      sentWith.push(apiKey);
+    }, []);
+    return <p>feature</p>;
+  };
+  return { sentWith, children: (c: { apiKey: string }) => <Feature apiKey={c.apiKey} /> };
+}
+
+async function personalStore() {
+  const store = createConnectionStore(fakeData());
+  await store.writePersonal({ provider: "openrouter", model: "m", apiKey: "old-key" });
+  return store;
+}
+
+test("only a personal key can be changed from the gate", async () => {
+  const first = render(<ConnectionGate store={await personalStore()} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  expect(await first.findByRole("button", { name: "Change key" })).toBeTruthy();
+  first.unmount();
+
+  const store = createConnectionStore(fakeData());
+  await store.writeShared(shared);
+  await store.confirm({ ...shared, provider: "openrouter", baseUrl: "https://openrouter.ai/api/v1", auth: "bearer", source: "shared" });
+  render(<ConnectionGate store={store} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  expect(await screen.findByText("feature with shared")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Change key" })).toBeNull();
+});
+
+test("going back from the form sends nothing again", async () => {
+  const f = startsOnMount();
+  render(<ConnectionGate store={await personalStore()} onCancel={vi.fn()}>{f.children}</ConnectionGate>);
+  fireEvent.click(await screen.findByRole("button", { name: "Change key" }));
+  expect(await screen.findByLabelText(/API key/)).toBeTruthy();
+  expect(screen.getByText("feature").closest("[hidden]")).not.toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+  await waitFor(() => expect(screen.queryByLabelText(/API key/)).toBeNull());
+  expect(screen.getByText("feature").closest("[hidden]")).toBeNull();
+  expect(f.sentWith).toEqual(["old-key"]);
+});
+
+test("a changed key restarts the feature with the new key only", async () => {
+  const store = await personalStore();
+  const f = startsOnMount();
+  render(<ConnectionGate store={store} onCancel={vi.fn()}>{f.children}</ConnectionGate>);
+  fireEvent.click(await screen.findByRole("button", { name: "Change key" }));
+  fireEvent.input(await screen.findByLabelText(/API key/), { target: { value: "new-key" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(f.sentWith).toEqual(["old-key", "new-key"]));
+  expect(screen.queryByLabelText(/API key/)).toBeNull();
+});
+
+test("removing the personal key asks before the shared key is used", async () => {
+  const store = await personalStore();
+  await store.writeShared(shared);
+  const f = startsOnMount();
+  render(<ConnectionGate store={store} onCancel={vi.fn()}>{f.children}</ConnectionGate>);
+  fireEvent.click(await screen.findByRole("button", { name: "Change key" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Remove key" }));
+  expect(await screen.findByRole("button", { name: "Use this setting and send" })).toBeTruthy();
+  expect(f.sentWith).toEqual(["old-key"]);
+});
+
+test("a ready connection always says where the content goes, and which kind of key sends it", async () => {
+  const personal = createConnectionStore(fakeData());
+  await personal.writePersonal({ provider: "openrouter", model: "m", apiKey: "own" });
+  const first = render(<ConnectionGate store={personal} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  expect(await first.findByText("Content is sent to OpenRouter with your personal key.")).toBeTruthy();
+  first.unmount();
+
+  const shared_ = createConnectionStore(fakeData());
+  await shared_.writeShared({ ...shared, provider: "openai" });
+  render(<ConnectionGate store={shared_} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  fireEvent.click(await screen.findByRole("button", { name: "Use this setting and send" }));
+  expect(await screen.findByText("Content is sent to OpenAI with the organization's shared key.")).toBeTruthy();
+});

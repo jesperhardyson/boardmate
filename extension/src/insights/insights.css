@@ -1,0 +1,594 @@
+/* The Boardmate sidebar (ADO's theme via the styles.css variables; tokens only).
+   The host sets the panel's size:
+   the frame fills the iframe, and only the tab's content (or the chat's log) scrolls. */
+
+.insp {
+  /* The host's panel is a callout: its surface, not the page's, so the sidebar doesn't sit as a darker box inside it
+     in dark theme. Everything inside (chat, cards, composer) paints --dt-bg and follows. */
+  --dt-bg: var(--callout-background-color, var(--background-color, white));
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  font-size: 14px;
+  color: var(--dt-fg);
+  background: var(--dt-bg);
+}
+
+.insp-head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 20px 0;
+}
+
+/* The mark's plate at the header's size (M2: 28 px, radius 8). */
+.insp-head .bm-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.insp-head .bm-mark svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Send feedback: a small link at the header's far end. */
+.insp-feedback {
+  flex: none;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.insp-head-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.insp-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.insp-title a,
+.insp-sub a {
+  color: var(--dt-link);
+}
+
+.insp-title a:focus-visible,
+.insp-sub a:focus-visible {
+  outline: 2px solid var(--dt-link);
+  outline-offset: 1px;
+}
+
+.insp-sub {
+  font-size: 13px;
+  color: var(--dt-muted);
+  overflow-wrap: anywhere;
+}
+
+.insp-tabs {
+  flex: none;
+  display: flex;
+  gap: 22px;
+  padding: 6px 20px 0;
+  border-bottom: 1px solid var(--dt-border);
+}
+
+.insp-tab {
+  padding: 10px 4px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font: inherit;
+  color: var(--dt-muted);
+  cursor: pointer;
+}
+
+/* The active tab: a 2 px underline in the brand teal (as a line color, 3:1 in dark theme too). */
+.insp-tab.is-on {
+  border-bottom-color: var(--dt-brand-line);
+  color: var(--dt-fg);
+  font-weight: 600;
+}
+
+/* Several work items: Insights and Break down work on one at a time (aria-disabled, with a tooltip). */
+.insp-tab[aria-disabled="true"] {
+  color: var(--dt-muted);
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.insp-tab:focus-visible,
+.insp-send:focus-visible,
+.ins-link-btn:focus-visible {
+  outline: 2px solid var(--dt-link);
+  outline-offset: 2px;
+}
+
+.insp-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.insp-body[hidden] {
+  display: none;
+}
+
+.insp-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 20px;
+}
+
+/* The input at the bottom (the Insights tab); on the Chat tab the chat's own is used. */
+.insp-input {
+  flex: none;
+  padding: 12px 20px 14px;
+  border-top: 1px solid var(--dt-border);
+}
+
+.insp-input-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--dt-border);
+  border-radius: 8px;
+  background: var(--dt-surface);
+}
+
+.insp-input-box:focus-within {
+  outline: 2px solid var(--dt-link);
+  outline-offset: 1px;
+}
+
+.insp-input-box input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  outline: none;
+  font: inherit;
+  color: var(--dt-fg);
+  text-overflow: ellipsis;
+}
+
+.insp-send {
+  flex: none;
+  display: inline-flex;
+  padding: 6px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--dt-link);
+  cursor: pointer;
+}
+
+/* The chat tab: the hub's chat fills the height, only the log scrolls. */
+.insp-chat {
+  padding: 12px 20px 14px;
+  gap: 12px;
+}
+
+.insp-chat-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.insp-chat-wrap .chat-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.insp-chat-wrap .chat-box {
+  flex: 1;
+  height: auto;
+  min-height: 240px;
+  margin: 0;
+}
+
+/* The context pill (M2): "Context: #51, its parent #47 and 0 children". */
+.insp-pill {
+  flex: none;
+  align-self: flex-start;
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--dt-surface);
+  border: 1px solid var(--dt-border);
+  font-size: 12px;
+  color: var(--dt-muted);
+}
+
+/* Several work items (M3): the info box with a chip per work item, in the info box tones (S4, styles.css). */
+.insp-info {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--dt-info-fg);
+  background: var(--dt-info-bg);
+}
+
+.insp-info > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.insp-info-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.insp-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.insp-pick {
+  padding: 3px 9px;
+  border: 1px solid var(--dt-border);
+  border-radius: 999px;
+  background: var(--dt-bg);
+  font: inherit;
+  font-size: 12px;
+  color: var(--dt-link);
+  cursor: pointer;
+}
+
+.insp-pick:hover,
+.insp-pick:focus-visible {
+  border-color: var(--dt-link);
+}
+
+.insp-pick:focus-visible {
+  outline: 2px solid var(--dt-link);
+  outline-offset: 1px;
+}
+
+/* The multi-select starters (M3): cards, two per row. */
+.insp-starter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.insp-starter {
+  padding: 12px 14px;
+  border: 1px solid var(--dt-border);
+  border-radius: 12px;
+  background: var(--dt-bg);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: var(--dt-fg);
+  cursor: pointer;
+}
+
+.insp-starter:hover:not(:disabled),
+.insp-starter:focus-visible {
+  border-color: var(--dt-link);
+}
+
+.insp-starter:focus-visible {
+  outline: 2px solid var(--dt-link);
+  outline-offset: 1px;
+}
+
+.insp-starter:disabled {
+  color: var(--dt-muted);
+  cursor: not-allowed;
+}
+
+/* Break down: after creating, the hint to refresh the board. */
+.insp-refresh {
+  margin: 12px 0 0;
+}
+
+/* The current-project rule: the work items are in another project. */
+.insp-foreign {
+  margin: 24px 20px;
+}
+
+.insp-notice {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--dt-warm-soft);
+  font-size: 13px;
+}
+
+.insp-notice p {
+  flex: 1;
+  margin: 0;
+}
+
+.insp-notice-close {
+  flex: none;
+  padding: 0 6px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.2;
+  color: var(--dt-fg);
+  cursor: pointer;
+}
+
+.insp-notice-close:focus-visible {
+  outline: 2px solid var(--dt-link);
+  outline-offset: 1px;
+}
+
+.insp-loading {
+  margin: 0;
+}
+
+/* ---- The Insights tab ---- */
+
+.ins {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ins-top {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  min-height: 30px;
+  align-items: center;
+}
+
+.ins-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--dt-link);
+  cursor: pointer;
+}
+
+/* The chat has changed the work item since the analysis. */
+.ins-stale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--dt-warm-soft);
+}
+
+.ins-stale > span {
+  flex: 1;
+}
+
+.ins-muted {
+  font-size: 12.5px;
+  color: var(--dt-muted);
+}
+
+.ins-error {
+  margin: 0;
+  color: var(--dt-error);
+}
+
+.ins-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px solid var(--dt-border);
+  border-radius: 8px;
+}
+
+.ins-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ins-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.ins-label {
+  flex: 1;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dt-muted);
+}
+
+.ins-score strong {
+  font-size: 18px;
+}
+
+/* The spec health bar: ten segments, filled in a tone by score. */
+.ins-segs {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.ins-seg {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--dt-skel);
+}
+
+.ins-segs.is-good .ins-seg.is-on {
+  background: var(--dt-hue-green);
+}
+
+.ins-segs.is-warn .ins-seg.is-on {
+  background: var(--dt-warn);
+}
+
+.ins-segs.is-bad .ins-seg.is-on {
+  background: var(--dt-error);
+}
+
+.ins-score-label {
+  margin-top: -4px;
+}
+
+.ins-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ins-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.ins-mark {
+  flex: none;
+  width: 16px;
+  text-align: center;
+}
+
+.ins-check.is-ok .ins-mark {
+  color: var(--dt-hue-green);
+}
+
+.ins-check.is-gap .ins-mark,
+.ins-check.is-missing .ins-mark {
+  color: var(--dt-error);
+}
+
+.ins-check.is-unclear .ins-mark {
+  color: var(--dt-warn);
+}
+
+.ins-row-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ins-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.ins-entry-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ins-entry a {
+  color: var(--dt-link);
+}
+
+.ins-entry .ins-link-btn {
+  flex: none;
+  padding: 2px 6px;
+}
+
+.ins-group h4 {
+  margin: 4px 0;
+  font-size: 13px;
+}
+
+.ins-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ins-ghost {
+  flex: none;
+  padding: 4px 10px;
+  border: 1px solid var(--dt-border);
+  border-radius: 4px;
+  background: var(--dt-bg);
+  font: inherit;
+  font-size: 13px;
+  color: var(--dt-fg);
+  cursor: pointer;
+}
+
+/* Write suggestion and Help me on an issue: side by side, stacked when the panel is narrow. */
+.ins-actions {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 50%;
+}
+
+.ins-ghost:focus-visible,
+.ins-entry a:focus-visible {
+  outline: 2px solid var(--dt-link);
+  outline-offset: 1px;
+}
+
+.ins-note {
+  margin: 0;
+}
+
+/* The skeleton while the AI analysis runs: same shimmer as run mode (dt-shimmer in styles.css). */
+.ins-skel {
+  display: inline-block;
+  max-width: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--dt-skel) 25%, var(--dt-skel-hi) 50%, var(--dt-skel) 75%);
+  background-size: 200% 100%;
+  animation: dt-shimmer 1.4s linear infinite;
+}
+
+.ins-skel-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ins-skel {
+    animation: none;
+  }
+}

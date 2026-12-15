@@ -1,0 +1,23 @@
+{
+  "name": "boardmate-site",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "astro build && node --test routes.test.mjs"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.4",
+    "@fontsource/inter": "5.2.8",
+    "astro": "^7.3.1",
+    "satori": "0.33.5",
+    "sharp": "0.35.5"
+  }
+}

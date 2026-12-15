@@ -1,0 +1,151 @@
+---
+import Base from "../layouts/Base.astro";
+import { LEGAL, LINKS } from "../config";
+
+const toc = [
+  { id: "install", label: "1. Install" },
+  { id: "ai-provider", label: "2. Connect your AI provider" },
+  { id: "projects", label: "3. Choose projects and sources" },
+  { id: "first-steps", label: "4. First chat and field suggestions" },
+];
+---
+
+<Base
+  title="Get started with Boardmate in Azure DevOps"
+  heading="Get started"
+  current="get-started"
+  description="Set up Boardmate for Azure DevOps in a few minutes: install from the Marketplace, connect your AI provider and start your first chat."
+>
+  <section class="page-head">
+    <div class="wrap">
+      <span class="eyebrow">Get started</span>
+      <h1>Set up Boardmate in a few minutes</h1>
+      <p class="lead">
+        Install the extension, connect your organization's AI provider and start asking. You need an Azure DevOps
+        Services organization and an API key for an AI provider.
+      </p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top: 3rem">
+    <div class="wrap legal-layout">
+      <article class="prose guide">
+        <h2 id="install">1. Install from the Marketplace</h2>
+        <p>
+          Open <a href={LINKS.marketplace}>Boardmate for Azure DevOps</a> on the Visual Studio Marketplace, install it
+          and choose your organization. Installing requires the Project Collection
+          Administrator or organization Owner role; other users can request the extension and an administrator approves
+          it.
+        </p>
+        <p>
+          Boardmate supports <strong>Azure DevOps Services</strong> (dev.azure.com). Azure DevOps Server is not supported.
+          Boardmate is free, with everything included and nothing to buy.
+        </p>
+
+        <h2 id="ai-provider">2. Connect your AI provider</h2>
+        <p>
+          Boardmate has no server of its own: the AI features call your AI service straight from the browser, with a key.
+          An administrator chooses how in <strong>Organization settings → Boardmate → AI connection</strong>.
+        </p>
+        <ul>
+          <li>
+            <strong>Shared key:</strong> the administrator chooses <strong>OpenRouter</strong> or <strong>OpenAI</strong>,
+            checks the model and saves one key for everyone. Everyone who uses Boardmate in the organization can read a
+            shared key, so use a key made only for Boardmate and set a spending limit at the provider.
+          </li>
+          <li>
+            <strong>Personal keys:</strong> with no shared key, each person adds their own key the first time they open an
+            AI feature. It is stored under their own Azure DevOps account, and only they can read it. Personal keys also
+            work with <strong>Azure OpenAI</strong> and <strong>OpenAI-compatible</strong> services such as LiteLLM.
+          </li>
+        </ul>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th scope="col">Provider</th><th scope="col">Notes</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>OpenRouter</td><td>Fixed address. Use a model that supports tool calls. Recommended: <code>openai/gpt-4.1-mini</code>.</td></tr>
+              <tr><td>OpenAI</td><td>Fixed address. Recommended: <code>gpt-4.1-mini</code>.</td></tr>
+              <tr><td>Azure OpenAI</td><td>Personal keys only. The v1 API: <code>https://&lt;resource&gt;.openai.azure.com/openai/v1</code>; the model is your deployment name.</td></tr>
+              <tr><td>OpenAI-compatible</td><td>Personal keys only. Any service with the OpenAI chat completions API, streaming and tool calls. Enter its <code>https://…/v1</code> address.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>See <a href="/docs/getting-started/ai-provider/">Connect your AI provider</a> for the details.</p>
+
+        <h2 id="projects">3. Choose projects and sources</h2>
+        <p>
+          On the same Organization settings page, <strong>Which projects</strong> decides where Boardmate is on:
+          <strong>Projects decide</strong>, <strong>All projects</strong> or <strong>Selected projects</strong>.
+        </p>
+        <p>
+          Each project has one settings page (Project settings → Boardmate) with <strong>Activation</strong> and panels for
+          <strong>Insights</strong>, <strong>Break down work item</strong>, <strong>Boardmate sources</strong>,
+          <strong>Prompt templates</strong> and <strong>Fields and roles</strong>:
+        </p>
+        <ul>
+          <li><strong>Boardmate sources:</strong> the project wiki and Microsoft's Azure DevOps documentation are on by default. Markdown files in repos, and code and pull requests, are off until you pick the repos.</li>
+          <li><strong>Fields and roles:</strong> map which field is the description, acceptance criteria, repro steps, priority and size for each work item type, including custom processes and types.</li>
+          <li><strong>Break down work item:</strong> choose which child types to generate per parent type, how many suggestions per run and whether children inherit area and sprint.</li>
+        </ul>
+        <p>
+          Optionally write a <strong>Project context</strong> in the Boards hub: conventions, domain terms and background
+          that Boardmate shares with every answer in the project.
+        </p>
+
+        <h2 id="first-steps">4. Your first chat and field suggestions</h2>
+        <h3>Chat in the Boards hub</h3>
+        <p>Open <strong>Boards → Boardmate</strong> and ask in plain words, for example:</p>
+        <ul>
+          <li>"Summarize #123" or "Which work items are related to #45?"</li>
+          <li>"What's left in the sprint?" or "Which bugs are assigned to me?"</li>
+          <li>"What has happened to my work items in the last week?"</li>
+          <li>"How do I set up a branch policy?" (answered from the documentation, with source links)</li>
+        </ul>
+        <p>
+          Type <code>#</code> to reference a work item and <code>@</code> to mention a person. When the assistant suggests a
+          change, such as new tasks, a field update or a move to another sprint, it appears as a card with
+          <strong>Approve</strong> and <strong>Cancel</strong>. Larger changes become a <strong>plan</strong> that you
+          review step by step and run with <strong>Run plan</strong>. Nothing changes until you approve.
+        </p>
+        <h3>Field suggestions on the work item form</h3>
+        <p>
+          Open a work item. The <strong>Boardmate</strong> panel lists templates for that type, such as
+          <strong>Write description</strong>, <strong>Write acceptance criteria</strong> or <strong>Write repro steps</strong>.
+          Click one, review the suggestion (labeled as AI) and choose <strong>Apply to field</strong>. Then save the work
+          item to keep the change.
+        </p>
+        <h3>Break down and Insights</h3>
+        <p>
+          The <strong>Break down work item</strong> tab generates children, such as tasks under a story or test cases for
+          a requirement: choose the type, select <strong>Generate</strong>, tick the ones you want and select
+          <strong>Create</strong>. <strong>Insights</strong> (in the panel's More options menu) shows spec health, decisions
+          and open questions, and a chat that starts from the work item.
+        </p>
+
+        <p>
+          Stuck? Email <a href={`mailto:${LEGAL.email}`}>{LEGAL.email}</a> or see <a href="/support/">Support</a>.
+        </p>
+      </article>
+      <aside class="legal-aside" aria-label="On this page">
+        <p class="small muted" style="margin: 0 0 0.5rem; font-weight: 700">On this page</p>
+        <ul>
+          {
+            toc.map((t) => (
+              <li>
+                <a href={`#${t.id}`}>{t.label}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </aside>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .guide h2:first-child {
+    margin-top: 0;
+  }
+</style>

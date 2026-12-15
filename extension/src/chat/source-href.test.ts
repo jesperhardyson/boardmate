@@ -1,0 +1,67 @@
+import { test, expect, vi } from "vitest";
+import type { SourceRef } from "@boardmate/shared";
+
+const getHost = vi.fn();
+vi.mock("azure-devops-extension-sdk", () => ({ getHost: () => getHost() }));
+
+import { hostedOrgName, sourceHref } from "./source-href";
+
+const wiki = (url: string): SourceRef => ({ key: "s00000001", kind: "wiki", title: "Release", url });
+const repo = (url: string): SourceRef => ({ key: "s00000002", kind: "repo", title: "README.md", url });
+const LEGACY = "https://contoso.visualstudio.com";
+
+test("a wiki source at https://dev.azure.com/contoso/... is linked when orgUrl is https://contoso.visualstudio.com", () => {
+  const url = "https://dev.azure.com/contoso/proj/_wiki/wikis/W/1/Release";
+  expect(sourceHref(wiki(url), LEGACY, "contoso")).toBe(url);
+  const code = "https://dev.azure.com/contoso/proj/_git/app?path=/README.md";
+  expect(sourceHref(repo(code), LEGACY, "contoso")).toBe(code);
+  // The orgUrl form itself is still linked.
+  expect(sourceHref(wiki(`${LEGACY}/proj/_wiki/wikis/W/1/Release`), LEGACY, "contoso")).toBe(`${LEGACY}/proj/_wiki/wikis/W/1/Release`);
+});
+
+test("the engine's base is built from the encoded host name, like the engine builds it", () => {
+  const url = "https://dev.azure.com/My%20Org/proj/_wiki/x";
+  expect(sourceHref(wiki(url), undefined, "My Org")).toBe(url);
+});
+
+test("a source for another org is not linked", () => {
+  const cases: [SourceRef, string | undefined, string | undefined][] = [
+    [wiki("https://dev.azure.com/fabrikam/proj/_wiki/x"), LEGACY, "contoso"],
+    // A prefix of another org's name doesn't count (the slash after the name is required).
+    [wiki("https://dev.azure.com/contoso-evil/proj/_wiki/x"), LEGACY, "contoso"],
+    [wiki("https://dev.azure.com/contosoevil/proj/_wiki/x"), LEGACY, "contoso"],
+    [repo("https://fabrikam.visualstudio.com/proj/_git/app"), LEGACY, "contoso"],
+    [wiki("https://contoso.visualstudio.com.evil.example/x"), LEGACY, "contoso"],
+    // Without a host name only orgUrl counts (for example ADO Server).
+    [wiki("https://dev.azure.com/contoso/proj/_wiki/x"), LEGACY, undefined],
+    [wiki("https://dev.azure.com/contoso/proj/_wiki/x"), undefined, undefined],
+    [wiki("https://dev.azure.com/contoso/proj/_wiki/x"), LEGACY, ""],
+    // An msdocs URL for a wiki source and an ADO URL for an msdocs source don't count.
+    [wiki("https://learn.microsoft.com/x"), LEGACY, "contoso"],
+    [{ ...wiki("https://dev.azure.com/contoso/x"), kind: "msdocs" }, LEGACY, "contoso"],
+  ];
+  for (const [source, orgUrl, hostName] of cases) {
+    expect(sourceHref(source, orgUrl, hostName), `${source.url} (${hostName})`).toBeUndefined();
+  }
+});
+
+test("msdocs sources are linked under learn.microsoft.com only", () => {
+  const learn: SourceRef = { key: "s3", kind: "msdocs", title: "Sprints", url: "https://learn.microsoft.com/en-us/x" };
+  expect(sourceHref(learn, undefined, "contoso")).toBe(learn.url);
+  expect(sourceHref({ ...learn, url: "https://learn.microsoft.com.evil.example/x" }, LEGACY, "contoso")).toBeUndefined();
+});
+
+test("hostedOrgName: the host name on ADO Services only (never a Server collection name)", () => {
+  getHost.mockReturnValue({ name: "contoso", isHosted: true });
+  expect(hostedOrgName()).toBe("contoso");
+  getHost.mockReturnValue({ name: "DefaultCollection", isHosted: false });
+  expect(hostedOrgName()).toBeUndefined();
+  getHost.mockReturnValue({ name: "", isHosted: true });
+  expect(hostedOrgName()).toBeUndefined();
+  getHost.mockReturnValue(undefined);
+  expect(hostedOrgName()).toBeUndefined();
+  getHost.mockImplementation(() => {
+    throw new Error("SDK not initialized");
+  });
+  expect(hostedOrgName()).toBeUndefined();
+});

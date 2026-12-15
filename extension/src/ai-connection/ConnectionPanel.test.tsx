@@ -1,0 +1,113 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
+import { afterEach, expect, test, vi } from "vitest";
+import { ConnectionPanel } from "./ConnectionPanel";
+import type { ConnectionStore } from "./connection";
+
+afterEach(cleanup);
+
+const fakeStore = (over: Partial<ConnectionStore> = {}): ConnectionStore => ({
+  readPersonal: vi.fn(async () => null),
+  writePersonal: vi.fn(async () => undefined),
+  clearPersonal: vi.fn(async () => undefined),
+  readShared: vi.fn(async () => null),
+  writeShared: vi.fn(async () => undefined),
+  clearShared: vi.fn(async () => undefined),
+  readConfirmed: vi.fn(async () => null),
+  confirm: vi.fn(async () => undefined),
+  ...over,
+});
+
+const chooseShared = async () => fireEvent.click(await screen.findByRole("radio", { name: /Shared key/ }));
+const fill = (label: RegExp, value: string) => fireEvent.input(screen.getByLabelText(label), { target: { value } });
+
+test("each mode says who can read the key", async () => {
+  render(<ConnectionPanel store={fakeStore()} />);
+  expect(await screen.findByText(/Can read the key: Only that person/)).toBeTruthy();
+  expect(screen.getByText(/Can read the key: Everyone using Boardmate/)).toBeTruthy();
+});
+
+test("the shared mode shows the risk before anything is saved", async () => {
+  render(<ConnectionPanel store={fakeStore()} />);
+  await chooseShared();
+  expect(screen.getByRole("note").textContent).toMatch(/can read this key with their browser's developer tools/);
+});
+
+test("saving a shared key sends the fields, clears the input and keeps the key out of the page", async () => {
+  const store = fakeStore();
+  const { container } = render(<ConnectionPanel store={store} />);
+  await chooseShared();
+  fill(/Model/, "m1");
+  fill(/API key/, "typed-secret");
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(store.writeShared).toHaveBeenCalledWith({ provider: "openrouter", model: "m1", apiKey: "typed-secret" }));
+  await screen.findByRole("status");
+  expect((screen.getByLabelText(/API key/) as HTMLInputElement).value).toBe("");
+  expect(container.innerHTML).not.toContain("typed-secret");
+});
+
+test("a failed save keeps the key in the input and says so", async () => {
+  const store = fakeStore({ writeShared: vi.fn(async () => { throw new Error("nope typed-secret"); }) });
+  render(<ConnectionPanel store={store} />);
+  await chooseShared();
+  fill(/Model/, "m1");
+  fill(/API key/, "typed-secret");
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).not.toContain("typed-secret");
+  expect((screen.getByLabelText(/API key/) as HTMLInputElement).value).toBe("typed-secret");
+});
+
+test("a missing model or key saves nothing", async () => {
+  const store = fakeStore();
+  render(<ConnectionPanel store={store} />);
+  await chooseShared();
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(store.writeShared).not.toHaveBeenCalled();
+});
+
+test("shared mode only offers fixed addresses", async () => {
+  render(<ConnectionPanel store={fakeStore()} />);
+  await chooseShared();
+  const options = [...(screen.getByLabelText(/Provider/) as HTMLSelectElement).options].map((o) => o.value);
+  expect(options.sort()).toEqual(["openai", "openrouter"]);
+  expect(screen.queryByLabelText(/Address/)).toBeNull();
+});
+
+test("personal mode with an own service asks for its address and refuses a plain http one", async () => {
+  const store = fakeStore();
+  render(<ConnectionPanel store={store} modes={["personal"]} />);
+  fireEvent.change(await screen.findByLabelText(/Provider/), { target: { value: "openai-compatible" } });
+  fill(/Address/, "http://llm.example/v1");
+  fill(/Model/, "m");
+  fill(/API key/, "k");
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(store.writePersonal).not.toHaveBeenCalled();
+  fill(/Address/, "https://llm.example/v1");
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(store.writePersonal).toHaveBeenCalledWith({ provider: "openai-compatible", model: "m", apiKey: "k", baseUrl: "https://llm.example/v1" }));
+});
+
+test("with only the personal mode, the shared one isn't offered", async () => {
+  render(<ConnectionPanel store={fakeStore()} modes={["personal"]} />);
+  await screen.findByLabelText(/API key/);
+  expect(screen.queryByRole("radio", { name: /Shared key/ })).toBeNull();
+});
+
+test("a saved key shows as saved without showing the key, and can be removed", async () => {
+  const store = fakeStore({ readShared: vi.fn(async () => ({ provider: "openrouter", model: "m1", apiKey: "stored-secret" })) });
+  const { container } = render(<ConnectionPanel store={store} />);
+  await chooseShared();
+  expect(await screen.findByText(/A key is saved/)).toBeTruthy();
+  expect(container.innerHTML).not.toContain("stored-secret");
+  fireEvent.click(screen.getByRole("button", { name: "Remove key" }));
+  await waitFor(() => expect(store.clearShared).toHaveBeenCalledOnce());
+});
+
+test("a read error is shown and nothing can be overwritten", async () => {
+  const store = fakeStore({ readShared: vi.fn(async () => { throw new Error("down"); }) });
+  render(<ConnectionPanel store={store} />);
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+});

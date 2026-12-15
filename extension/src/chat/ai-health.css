@@ -1,0 +1,13 @@
+/* The error row and the AI service's status row in the chat. Lazy: ships with the ai-health chunk.
+   Only tokens from ui/styles.css. */
+.chat-error-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.chat-error-row .chat-error {
+  margin: 0;
+}
+

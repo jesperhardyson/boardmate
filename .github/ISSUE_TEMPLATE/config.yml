@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security issue
+    url: https://github.com/jesperhardyson/boardmate/security/advisories/new
+    about: Report a vulnerability privately, not in a public issue.
+  - name: Documentation
+    url: https://boardmate.hardyson.se/docs/
+    about: Setup guides, features and troubleshooting.

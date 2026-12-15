@@ -1,0 +1,145 @@
+---
+import Legal from "../../layouts/Legal.astro";
+import { LEGAL } from "../../config";
+---
+
+<Legal
+  updated="2026-12-14"
+  title="Privacy Policy"
+  description="How Boardmate for Azure DevOps handles personal data: the extension sends nothing to us, and what this website and our support collect."
+  intro="Boardmate runs entirely in your browser inside Azure DevOps. We run no server for it, and nothing you do in the extension reaches us."
+>
+  <h2 id="summary">Summary</h2>
+  <ul>
+    <li>The extension has <strong>no Boardmate server, no telemetry and no analytics</strong>. We do not receive or store your work items, wiki pages, code, chats, settings or AI keys.</li>
+    <li>Content goes from your browser to <strong>Azure DevOps</strong> and to the <strong>AI provider</strong> your organization or you chose, under your organization's own agreements with them.</li>
+    <li>Settings and AI keys are stored in your own Azure DevOps organization. Chats stay in your browser.</li>
+    <li>This website is hosted on GitHub Pages. It sets no cookies and has no analytics.</li>
+    <li>If you email us, we use your message to answer you.</li>
+  </ul>
+
+  <h2 id="controller">1. Who is responsible</h2>
+  <p>
+    {LEGAL.legalName}, {LEGAL.country} ("Hardyson", "we"). Privacy contact:
+    <a href={`mailto:${LEGAL.email}`}>{LEGAL.email}</a>.
+  </p>
+  {
+    (LEGAL.orgNumber || LEGAL.address) && (
+      <ul>
+        {LEGAL.orgNumber && <li>Organization number: {LEGAL.orgNumber}</li>}
+        {LEGAL.address && <li>Registered address: {LEGAL.address}</li>}
+      </ul>
+    )
+  }
+  <ul>
+    <li>
+      For <strong>this website</strong> and for <strong>support emails</strong>, Hardyson is the controller.
+    </li>
+    <li>
+      For <strong>content and personal data you work with in the extension</strong>, Hardyson is neither controller nor
+      processor, because none of it reaches us. Your organization decides how Boardmate is used, and Microsoft (Azure
+      DevOps) and your AI provider process the data under your organization's agreements with them. See the
+      <a href="/legal/dpa/">Data Processing Agreement</a> page for why no DPA with us is needed.
+    </li>
+  </ul>
+
+  <h2 id="extension">2. The extension</h2>
+  <p>
+    Boardmate's code runs in your browser, inside Azure DevOps. It talks only to Azure DevOps and to the AI provider that
+    is configured. It sends nothing to Hardyson: no content, no usage data, no error reports.
+  </p>
+  <ul>
+    <li>
+      <strong>Azure DevOps.</strong> Every call runs with your own Azure DevOps sign-in and permissions. Your token is used
+      only for Azure DevOps.
+    </li>
+    <li>
+      <strong>Your AI provider.</strong> To answer a request, the extension sends the prompt and the content the feature
+      needs (for example work item fields and comments, linked items, wiki pages, code, pull requests and your chat
+      messages) from your browser directly to the AI provider your organization or you chose. The provider processes it
+      under its own terms and in its own regions, under your organization's agreement with it.
+    </li>
+    <li>
+      <strong>Settings and AI keys</strong> are stored in Azure DevOps Extension Data in your own organization. A personal
+      key is visible only to you. A shared key, saved by an administrator, can be read by everyone who uses the extension
+      in the organization.
+    </li>
+    <li>
+      <strong>Chats</strong> are kept in your browser's session storage and disappear when you close the tab. Test
+      questions that you choose to save are kept in your browser's local storage. Neither is sent anywhere.
+    </li>
+    <li>
+      <strong>Feedback.</strong> "Send feedback" opens a new issue on GitHub, prefilled with the extension version, where
+      you opened it and the last error message shown. Nothing is sent unless you submit the issue yourself. GitHub issues
+      are <strong>public</strong>, and GitHub's privacy statement applies to them. You can also email us instead.
+    </li>
+  </ul>
+  <p>
+    Because we hold none of this data, we cannot access, export or delete it. Your organization's administrators manage it
+    in Azure DevOps, and uninstalling the extension or removing its data is done there.
+  </p>
+
+  <h2 id="website">3. This website</h2>
+  <p>
+    This website ({LEGAL.publisher}'s product site for Boardmate) is a set of static pages hosted on GitHub Pages. It
+    sets no cookies, has no analytics or visit statistics, and loads no external fonts or third-party scripts.
+  </p>
+  <p>
+    GitHub processes your IP address and request details to deliver the pages and to keep the service secure, under
+    GitHub's own privacy statement. We do not receive these logs.
+  </p>
+
+  <h2 id="support">4. Support emails</h2>
+  <p>
+    When you email <a href={`mailto:${LEGAL.email}`}>{LEGAL.email}</a>, we use your message and email address to answer
+    you. Support emails are kept in our support mailbox as long as needed to handle them.
+  </p>
+
+  <h2 id="purposes">5. Purposes and legal basis</h2>
+  <ul>
+    <li><strong>Delivering and protecting the website</strong>: our legitimate interest in keeping it available and secure (Article 6(1)(f)).</li>
+    <li><strong>Support</strong>: our legitimate interest in answering you and improving the product (Article 6(1)(f)).</li>
+  </ul>
+
+  <h2 id="recipients">6. Recipients</h2>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th scope="col">Recipient</th><th scope="col">Role</th><th scope="col">Location</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>GitHub, Inc.</td><td>Hosting of this website (GitHub Pages)</td><td>Global; under GitHub's privacy statement</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Microsoft (Azure DevOps) and your AI provider receive data from the extension under your organization's own
+    agreements; they are not our subprocessors. We do not sell personal data and do not share it for advertising.
+  </p>
+
+  <h2 id="rights">7. Your rights</h2>
+  <p>
+    Under the GDPR you have the right to access, rectify and erase your personal data, to restrict or object to
+    processing, and to data portability. Email <a href={`mailto:${LEGAL.email}`}>{LEGAL.email}</a> to use them for the
+    data we hold (support emails); we answer within one month. For data in the extension, contact your organization's administrators.
+  </p>
+  <p>
+    You can complain to a supervisory authority, in Sweden the Swedish Authority for Privacy Protection (IMY), or the
+    authority where you live or work. We would appreciate the chance to resolve your concern first.
+  </p>
+
+  <h2 id="children">8. Children</h2>
+  <p>Boardmate is a business tool and is not directed at children.</p>
+
+  <h2 id="changes">9. Changes</h2>
+  <p>
+    We update this policy when what we process changes, for example if the extension ever sends anything to a service we
+    run. The "Last updated" date shows the current version. For material changes we give at least 30 days' notice on
+    this page before they take effect.
+  </p>
+
+  <h2 id="contact">10. Contact</h2>
+  <p>
+    Questions about privacy: <a href={`mailto:${LEGAL.email}`}>{LEGAL.email}</a>, {LEGAL.legalName}, {LEGAL.country}.
+  </p>
+</Legal>

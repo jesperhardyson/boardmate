@@ -1,0 +1,30 @@
+name: Bug report
+description: Something in Boardmate doesn't work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Leave out work item content, organization or project names, keys and anything confidential.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead. Include the error message if one was shown.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: The chat, the field panel, Break down, Insights, test steps or a settings page.
+  - type: input
+    id: version
+    attributes:
+      label: Boardmate version
+      description: Shown under Help in the Boards hub.
+  - type: input
+    id: provider
+    attributes:
+      label: AI provider and model
+      description: For example OpenRouter with openai/gpt-4.1-mini. Never paste a key.

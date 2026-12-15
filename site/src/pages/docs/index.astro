@@ -1,0 +1,70 @@
+---
+// The documentation's front page: every section with its pages, and a search that filters them (by title and
+// summary) once ../scripts/docs-search.ts runs. Without the script the full list is simply shown.
+import Base from "../../layouts/Base.astro";
+import Icon from "../../components/Icon.astro";
+import { docTree } from "../../lib/docs";
+import "../../styles/docs.css";
+
+const tree = await docTree();
+const total = tree.reduce((n, s) => n + s.pages.length, 0);
+---
+
+<Base
+  title="Boardmate documentation for Azure DevOps"
+  heading="Documentation"
+  current="docs"
+  description="How to install, set up and use Boardmate in Azure DevOps: AI chat, field templates, Insights, Break down, test steps, settings and troubleshooting."
+>
+  <section class="page-head docs-head">
+    <div class="wrap">
+      <h1>Documentation</h1>
+      <p class="lead">
+        Short, task-based guides for Boardmate in Azure DevOps: setting it up, using it every day and running it for
+        your organization.
+      </p>
+      <p class="docs-whats-new">New in the latest release? See the <a href="/changelog/">changelog</a>.</p>
+      <div class="docs-search" data-docs-search hidden>
+        <label for="docs-q" class="sr-only">Search the documentation</label>
+        <Icon name="search" />
+        <input id="docs-q" type="search" placeholder="Search the documentation" autocomplete="off" />
+        <p class="docs-search-status" role="status" aria-live="polite" data-docs-status></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section docs-index" data-docs-index data-total={total}>
+    <div class="wrap">
+      <div class="docs-cards">
+        {
+          tree.map((section) => (
+            <section class="docs-card" id={section.id} aria-labelledby={`${section.id}-title`} data-docs-card>
+              <div class="docs-card-head">
+                <span class="icon" aria-hidden="true">
+                  <Icon name={section.icon} />
+                </span>
+                <div>
+                  <h2 id={`${section.id}-title`}>{section.label}</h2>
+                  <p class="muted">{section.summary}</p>
+                </div>
+              </div>
+              <ul>
+                {section.pages.map((page) => (
+                  <li data-docs-item data-text={`${page.title} ${page.description} ${section.label}`.toLowerCase()}>
+                    <a href={page.href}>{page.title}</a>
+                    <span>{page.description}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))
+        }
+      </div>
+      <p class="docs-empty muted" hidden data-docs-empty>
+        No page matches that. Try another word, or email <a href="mailto:support@hardyson.se">support@hardyson.se</a>.
+      </p>
+    </div>
+  </section>
+</Base>
+
+<script src="../../scripts/docs-search.ts"></script>

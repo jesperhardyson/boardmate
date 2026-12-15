@@ -1,0 +1,20 @@
+/* The AI connection panel and the confirmation card. Only tokens from ui/styles.css. */
+.aic-modes { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+.aic-mode { display: flex; gap: 10px; padding: 12px; border: 1px solid var(--dt-border); border-radius: 8px; cursor: pointer; }
+.aic-mode.is-on { border-color: var(--dt-brand-line); background: var(--dt-surface); }
+.aic-mode-name { font-weight: 600; }
+.aic-mode-text, .aic-mode-readers { display: block; color: var(--dt-muted); font-size: 12px; }
+.aic-mode-readers.is-risk { color: var(--dt-warn); font-weight: 500; }
+.aic-form { display: flex; flex-direction: column; gap: 12px; max-width: 560px; }
+.aic-actions { display: flex; gap: 8px; align-items: center; }
+/* No box of its own, so the feature keeps the layout it has without the gate. */
+.aic-feature { display: contents; }
+.aic-feature[hidden] { display: none; }
+.aic-sent { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.aic-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--dt-warm-border); border-radius: 8px; background: var(--dt-warm-soft); }
+.aic-card h3 { margin: 0; font-size: 15px; }
+.aic-card p { margin: 0; }
+.aic-card table { width: 100%; border-collapse: collapse; background: var(--dt-bg); }
+.aic-card th, .aic-card td { padding: 8px 12px; border: 1px solid var(--dt-border); text-align: left; font-weight: 400; }
+.aic-card th { color: var(--dt-muted); }
+.aic-card .is-changed { color: var(--dt-warn); font-weight: 600; }

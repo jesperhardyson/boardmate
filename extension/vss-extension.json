@@ -1,0 +1,220 @@
+{
+  "manifestVersion": 1,
+  "id": "boardmate",
+  "publisher": "Hardyson",
+  "version": "0.1.3",
+  "name": "Boardmate for Azure DevOps",
+  "description": "Your AI teammate in Azure Boards: better work items, smarter breakdowns and answers from your docs.",
+  "public": false,
+  "icons": { "default": "images/extension-icon.png" },
+  "branding": { "color": "#0f5e5a", "theme": "dark" },
+  "categories": ["Azure Boards"],
+  "tags": ["AI", "Chat", "Work items", "Backlog", "Requirements", "Acceptance criteria", "Test cases", "Agile", "Scrum"],
+  "content": {
+    "details": { "path": "overview.md" }
+  },
+  "links": {
+    "getstarted": { "uri": "https://boardmate.hardyson.se/get-started" },
+    "learn": { "uri": "https://boardmate.hardyson.se/" },
+    "license": { "uri": "https://boardmate.hardyson.se/legal/terms" },
+    "privacypolicy": { "uri": "https://boardmate.hardyson.se/legal/privacy" },
+    "support": { "uri": "https://boardmate.hardyson.se/support" }
+  },
+  "CustomerQnASupport": { "enablemarketplaceqna": true },
+  "targets": [{ "id": "Microsoft.VisualStudio.Services.Cloud" }],
+  "scopes": [
+    "vso.work_write",
+    "vso.extension.data_write",
+    "vso.wiki_write",
+    "vso.code",
+    "vso.project",
+    "vso.identity",
+    "vso.build",
+    "vso.test_write",
+    "vso.analytics"
+  ],
+  "contributions": [
+    {
+      "id": "work-item-form-group",
+      "type": "ms.vss-work-web.work-item-form-group",
+      "description": "AI prompts next to work item fields.",
+      "targets": ["ms.vss-work-web.work-item-form"],
+      "properties": {
+        "name": "Boardmate",
+        "uri": "dist/workitem/index.html"
+      }
+    },
+    {
+      "id": "work-item-child-generator",
+      "type": "ms.vss-work-web.work-item-form-page",
+      "description": "Break down a work item into child items with AI suggestions.",
+      "targets": ["ms.vss-work-web.work-item-form"],
+      "properties": {
+        "name": "Break down work item",
+        "uri": "dist/childgen/index.html"
+      }
+    },
+    {
+      "id": "insights-dialog",
+      "type": "ms.vss-web.external-content",
+      "description": "The Boardmate sidebar (Chat, Insights and Break down for a work item, or Chat for several), opened as a panel from the Boardmate menu item and the field panel.",
+      "properties": {
+        "uri": "dist/insights/index.html"
+      }
+    },
+    {
+      "id": "work-item-ask",
+      "type": "ms.vss-web.action",
+      "description": "Boardmate in the work item menus: opens the sidebar's chat with the selected work items as context.",
+      "targets": [
+        "ms.vss-work-web.work-item-context-menu",
+        "ms.vss-work-web.backlog-item-menu",
+        "ms.vss-work-web.work-item-toolbar-menu"
+      ],
+      "properties": {
+        "text": "Ask Boardmate",
+        "title": "Chat with the selected work items as context",
+        "icon": {
+          "light": "images/menu-icon-light.png",
+          "dark": "images/menu-icon-dark.png"
+        },
+        "groupId": "boardmate",
+        "uri": "dist/menu/index.html",
+        "registeredObjectId": "boardmate-ask"
+      }
+    },
+    {
+      "id": "work-item-insights",
+      "type": "ms.vss-web.action",
+      "description": "Boardmate in the work item menus: opens the sidebar on Insights.",
+      "targets": [
+        "ms.vss-work-web.work-item-context-menu",
+        "ms.vss-work-web.backlog-item-menu",
+        "ms.vss-work-web.work-item-toolbar-menu"
+      ],
+      "properties": {
+        "text": "Boardmate Insights",
+        "title": "Spec health, decisions, open questions",
+        "icon": {
+          "light": "images/menu-icon-light.png",
+          "dark": "images/menu-icon-dark.png"
+        },
+        "groupId": "boardmate",
+        "uri": "dist/menu/index.html",
+        "registeredObjectId": "boardmate-insights"
+      }
+    },
+    {
+      "id": "work-item-breakdown",
+      "type": "ms.vss-web.action",
+      "description": "Boardmate in the work item menus: opens the sidebar on Break down.",
+      "targets": [
+        "ms.vss-work-web.work-item-context-menu",
+        "ms.vss-work-web.backlog-item-menu",
+        "ms.vss-work-web.work-item-toolbar-menu"
+      ],
+      "properties": {
+        "text": "Boardmate: Break down",
+        "title": "Suggest child work items",
+        "icon": {
+          "light": "images/menu-icon-light.png",
+          "dark": "images/menu-icon-dark.png"
+        },
+        "groupId": "boardmate",
+        "uri": "dist/menu/index.html",
+        "registeredObjectId": "boardmate-breakdown"
+      }
+    },
+    {
+      "id": "work-item-test-steps",
+      "type": "ms.vss-web.action",
+      "description": "Boardmate in the work item menus: writes or improves a test case's steps (other types get a note).",
+      "targets": [
+        "ms.vss-work-web.work-item-context-menu",
+        "ms.vss-work-web.backlog-item-menu",
+        "ms.vss-work-web.work-item-toolbar-menu"
+      ],
+      "properties": {
+        "text": "Boardmate: Test steps",
+        "title": "Write or improve the test steps",
+        "icon": {
+          "light": "images/menu-icon-light.png",
+          "dark": "images/menu-icon-dark.png"
+        },
+        "groupId": "boardmate",
+        "uri": "dist/menu/index.html",
+        "registeredObjectId": "boardmate-test-steps"
+      }
+    },
+    {
+      "id": "questions-dialog",
+      "type": "ms.vss-web.external-content",
+      "description": "Test questions for the eval: review, edit and download the questions the user saved in the chat. Opened as a dialog from the hub.",
+      "properties": {
+        "uri": "dist/testquestions/index.html"
+      }
+    },
+    {
+      "id": "field-result-dialog",
+      "type": "ms.vss-web.external-content",
+      "description": "A long field suggestion next to the field's current value, opened as a wide dialog from the field panel.",
+      "properties": {
+        "uri": "dist/fieldresult/index.html"
+      }
+    },
+    {
+      "id": "test-steps-dialog",
+      "type": "ms.vss-web.external-content",
+      "description": "Write or improve a test case's steps, opened as a dialog from the field panel and the Boardmate menu.",
+      "properties": {
+        "uri": "dist/teststeps/index.html"
+      }
+    },
+    {
+      "id": "boards-hub",
+      "type": "ms.vss-web.hub",
+      "description": "AI chat and prompt templates in Boards.",
+      "targets": ["ms.vss-work-web.work-hub-group"],
+      "properties": {
+        "name": "Boardmate",
+        "uri": "dist/hub/index.html",
+        "icon": {
+          "light": "images/menu-icon-light.png",
+          "dark": "images/menu-icon-dark.png"
+        }
+      }
+    },
+    {
+      "id": "settings-hub",
+      "type": "ms.vss-web.hub",
+      "description": "Turn on Boardmate for this project.",
+      "targets": ["ms.vss-web.project-admin-hub-group"],
+      "properties": {
+        "name": "Boardmate",
+        "uri": "dist/settings/index.html",
+        "icon": {
+          "light": "images/menu-icon-light.png",
+          "dark": "images/menu-icon-dark.png"
+        }
+      }
+    },
+    {
+      "id": "collection-settings-hub",
+      "type": "ms.vss-web.hub",
+      "description": "Organization settings for Boardmate (AI connection, projects, templates).",
+      "targets": ["ms.vss-web.collection-admin-hub-group"],
+      "properties": {
+        "name": "Boardmate",
+        "uri": "dist/collection/index.html",
+        "icon": {
+          "light": "images/menu-icon-light.png",
+          "dark": "images/menu-icon-dark.png"
+        }
+      }
+    }
+  ],
+  "files": [
+    { "path": "dist", "addressable": true },
+    { "path": "images", "addressable": true }
+  ]
+}

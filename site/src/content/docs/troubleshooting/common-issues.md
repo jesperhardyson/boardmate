@@ -1,0 +1,59 @@
+---
+title: Common issues
+seoTitle: "Troubleshoot Boardmate: common messages and fixes"
+description: Messages you may see in Boardmate, what they mean and what to do about them.
+order: 1
+---
+
+## "Set up your AI provider"
+
+There is no AI key to use yet. Add your own key in the form the feature shows, or ask an administrator to save a
+shared key in **Organization settings › Boardmate › AI connection**; see
+[Connect your AI provider](/docs/getting-started/ai-provider/).
+
+## "The AI response could not be used, try again"
+
+The AI service answered, but not in a form Boardmate could use, so nothing was written. Select **Run again**.
+
+## The AI service doesn't respond
+
+The chat and the panels say what happened:
+
+- **Try again** sends the request again; if the service is overloaded, it shows how many seconds to wait.
+- If the conversation got too long for the model, start a new conversation.
+- If the key or the model is the problem, there's no Try again: replace your personal key with **Change key**, or ask
+  an administrator to fix the shared key in **AI connection**.
+- If the provider limits your requests or your credits have run out, the message says so; check your account at the
+  provider.
+
+## A suggestion didn't reach the field
+
+- After **Use in field**, the text is only in the form: **save the work item** to keep it.
+- "Couldn't update the … field – it's read-only or the value wasn't accepted" means Azure DevOps refused the value;
+  nothing was changed in that field.
+- For test steps, "The steps changed — run again" means someone changed them after the suggestion; nothing was written.
+
+## A template is missing
+
+The field doesn't exist on that work item type, the template doesn't apply to the type, or the project has hidden it
+under **Prompt templates**. If the wrong field is used, check **Fields and roles** in the project settings.
+
+## Work items from another project aren't shown
+
+Boardmate works on the current project only. The sidebar says "#… is in another project" and loads nothing, and the
+chat doesn't find work items from other projects. Open the work item from its own project.
+
+## I can't find the Boardmate menu items
+
+They are in the **…** menu on cards on sprint and Kanban boards, on rows in backlogs and query results, and in the work
+item's toolbar: **Ask Boardmate**, **Boardmate Insights**, **Boardmate: Break down** and **Boardmate: Test steps**.
+
+## Changes don't show on the board
+
+Extensions can't refresh a board. After approving a change or creating children from the sidebar, refresh the board or
+reload the work item.
+
+## Long results and test steps
+
+Long field suggestions and the test steps table open in a wide side panel, so you can read them side by side with the
+current value. Close it with the close button or <kbd>Esc</kbd>.

@@ -1,0 +1,109 @@
+/* The result dialog (fieldresult entry): a long field suggestion, Current | Suggested side by side (P2). */
+.rd {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  color: var(--dt-fg);
+}
+
+.rd-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 20px 12px;
+  border-bottom: 1px solid var(--dt-border);
+}
+
+.rd-sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--dt-muted);
+}
+
+.rd-cols {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.rd-col {
+  padding: 16px 20px;
+  min-width: 0;
+}
+
+.rd-col + .rd-col {
+  border-left: 1px solid var(--dt-border);
+}
+
+/* The suggestion's column: a faint brand tone, so before and after are told apart at a glance. */
+.rd-suggested {
+  background: color-mix(in srgb, var(--dt-brand) 4%, var(--dt-bg));
+}
+
+.rd-label {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dt-muted);
+}
+
+.rd-suggested .rd-label {
+  color: var(--dt-brand-line);
+}
+
+.rd-empty {
+  margin: 0;
+  font-style: italic;
+  color: var(--dt-muted);
+}
+
+.rd-error {
+  margin: 8px 20px 0;
+}
+
+/* The footer stays at the bottom with an opaque background when the columns scroll. */
+.rd-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--dt-border);
+  background: var(--dt-bg);
+}
+
+.rd-foot .btn-row {
+  margin: 0 0 0 auto;
+  flex: none;
+}
+
+.rd-disclaimer {
+  margin: 0;
+  font-size: 12px;
+}
+
+.rd-applied {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dt-brand-line);
+}
+
+/* Narrow screens: the columns stack. */
+@media (max-width: 640px) {
+  .rd-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rd-col + .rd-col {
+    border-left: none;
+    border-top: 1px solid var(--dt-border);
+  }
+
+  .rd-foot {
+    flex-wrap: wrap;
+  }
+}

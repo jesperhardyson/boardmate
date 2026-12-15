@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Boardmate</title>
+  <circle cx="64" cy="64" r="64" fill="#0f5e5a"/>
+  <path d="M42 28H68a16 16 0 0 1 16 16a16 16 0 0 1 -16 16H42a6 6 0 0 1 -6 -6V34a6 6 0 0 1 6 -6Z" fill="#bfe8dc"/>
+  <path d="M42 66H75a17 17 0 0 1 17 17a17 17 0 0 1 -17 17H42a6 6 0 0 1 -6 -6V72a6 6 0 0 1 6 -6Z" fill="#f7f4ec"/>
+  <path d="M54 39H66a5 5 0 0 1 5 5a5 5 0 0 1 -5 5H54a5 5 0 0 1 -5 -5a5 5 0 0 1 5 -5Z" fill="#0f5e5a"/>
+  <path d="M51 79q12.5 10 25 0" fill="none" stroke="#0f5e5a" stroke-width="8" stroke-linecap="round"/>
+</svg>

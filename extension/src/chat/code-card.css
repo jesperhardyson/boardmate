@@ -1,0 +1,439 @@
+/* The code cards in the chat (phase 4). Lazy: ships with the card's chunk. Only tokens from
+   ui/styles.css, so light and dark theme follow ADO. */
+.code-card {
+  margin: 6px 0;
+  border: 1px solid var(--dt-border);
+  border-radius: 10px;
+  background: var(--dt-bg);
+  max-width: 720px;
+  overflow: hidden;
+}
+
+.code-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--dt-border);
+  background: var(--dt-surface);
+  font-weight: 600;
+}
+
+.code-card-head .code-meta {
+  font-weight: 400;
+}
+
+.code-card-head > :first-child {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.code-card a {
+  color: var(--dt-link);
+}
+
+.code-card-body {
+  padding: 8px 12px;
+}
+
+.code-pr-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--dt-border);
+}
+
+.code-pr-row:last-child {
+  border-bottom: 0;
+}
+
+.code-pr-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.code-pr-main > a {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* The work item list (wi-list): a neutral information card (no brand edge — it isn't a suggestion), rows like the change
+   table: type icon, #id + the full title (two lines at most), state dot + label, assignee right-aligned and muted.
+   Muted text is --dt-tone and the row line is the change table's (styles.test.ts checks the contrast in both themes). */
+.code-card.wi-list {
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+.wi-list .code-card-head {
+  padding: 10px 14px;
+  background: none;
+}
+
+.wi-list .code-card-head .code-meta,
+.wi-list .code-card-head .code-more {
+  font-weight: 400;
+}
+
+.wi-list-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.code-wi-row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) minmax(4.5em, auto) auto;
+  align-items: start;
+  gap: 2px 10px;
+  padding: 8px 14px;
+  border-top: 1px solid color-mix(in srgb, var(--dt-fg) 8%, transparent);
+}
+
+.code-wi-row:first-child {
+  border-top: 0;
+}
+
+.code-wi-row:hover {
+  background: color-mix(in srgb, var(--dt-fg) 4%, transparent);
+}
+
+.code-wi-row > img {
+  margin-top: 2px;
+}
+
+/* No ADO icon: a neutral square; the type is the name (sr-only) and the tooltip. */
+.code-wi-type {
+  width: 10px;
+  height: 10px;
+  margin: 4px 3px 0;
+  border: 1.5px solid var(--dt-tone);
+  border-radius: 2px;
+}
+
+.code-wi-main {
+  min-width: 0;
+}
+
+/* #id + title: the full title, clamped to two lines (no ellipsis on one line). */
+.code-wi-label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+a.code-wi-label:hover .code-wi-title {
+  text-decoration: underline;
+}
+
+a.code-wi-label:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
+.code-wi-id {
+  font-weight: 600;
+}
+
+.code-wi-title {
+  color: var(--dt-fg);
+}
+
+.code-wi-note,
+.code-wi-state,
+.code-wi-who {
+  font-size: 12px;
+  color: var(--dt-tone);
+}
+
+.code-wi-note {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.code-wi-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  line-height: 20px;
+}
+
+.code-wi-who {
+  max-width: 14em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+  line-height: 20px;
+}
+
+.code-wi-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* Narrow: the assignee goes under the title. */
+@media (max-width: 480px) {
+  .code-wi-row {
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+  }
+
+  .code-wi-who {
+    grid-column: 2 / -1;
+    text-align: left;
+  }
+}
+
+.code-meta {
+  font-weight: 400;
+}
+
+.code-card-head > :first-child {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.code-card a {
+  color: var(--dt-link);
+}
+
+.code-card-body {
+  padding: 8px 12px;
+}
+
+.code-pr-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--dt-border);
+}
+
+.code-pr-row:last-child {
+  border-bottom: 0;
+}
+
+.code-pr-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.code-pr-main > a {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* The work item list (wi-list): state, #id + title on one line (truncated), type and assignee muted. */
+.code-wi-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--dt-border);
+}
+
+.code-wi-row:last-child {
+  border-bottom: 0;
+}
+
+.code-wi-row .code-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.code-wi-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.code-wi-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code-wi-title > a {
+  text-decoration: none;
+}
+
+.code-wi-row .code-meta {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 40%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.code-meta {
+  font-size: 12px;
+  color: var(--dt-muted);
+  overflow-wrap: anywhere;
+}
+
+.code-pill {
+  flex: none;
+  padding: 0 8px;
+  border: 1px solid var(--dt-border);
+  border-radius: 999px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.code-pill[data-tone="wait"] {
+  border-color: var(--dt-warm-border);
+  background: var(--dt-warm-soft);
+}
+
+.code-pill[data-tone="done"] {
+  color: var(--dt-hue-green);
+}
+
+.code-pill[data-tone="bad"] {
+  color: var(--dt-hue-red);
+}
+
+.code-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px 16px;
+}
+
+.code-grid h4 {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--dt-muted);
+}
+
+.code-reviewer {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.code-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.code-files {
+  margin-top: 10px;
+}
+
+.code-file-row {
+  display: flex;
+  gap: 10px;
+  font-family: Consolas, "SFMono-Regular", Menlo, monospace;
+  font-size: 12.5px;
+}
+
+.code-file-row > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.code-more {
+  padding: 0;
+  font-size: 12px;
+}
+
+.code-hit {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--dt-border);
+}
+
+.code-hit-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-bottom: 4px;
+}
+
+.code-hit-head > a {
+  flex: 1 1 200px;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.code-block {
+  margin: 0;
+  padding: 4px 0;
+  border-radius: 6px;
+  background: var(--dt-code-bg);
+  font-family: Consolas, "SFMono-Regular", Menlo, monospace;
+  font-size: 12.5px;
+  overflow-x: auto;
+}
+
+.code-line {
+  display: flex;
+  white-space: pre;
+}
+
+.code-line.is-hit {
+  background: var(--dt-warm-soft);
+}
+
+.code-line.is-add {
+  background: color-mix(in srgb, var(--dt-hue-green) 14%, transparent);
+}
+
+.code-line.is-del {
+  background: color-mix(in srgb, var(--dt-hue-red) 14%, transparent);
+}
+
+.code-ln {
+  flex: none;
+  width: 3.5em;
+  padding-right: 10px;
+  text-align: right;
+  color: var(--dt-muted);
+  user-select: none;
+}
+
+.code-sign {
+  flex: none;
+  width: 1.5em;
+  text-align: center;
+  user-select: none;
+}
+
+.code-hunk {
+  padding: 2px 10px;
+  color: var(--dt-muted);
+}
+
+.code-foot {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.code-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--dt-muted);
+}

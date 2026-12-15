@@ -1,0 +1,289 @@
+/* The test steps dialog (teststeps entry): write or improve a Test Case's steps (boards 18–19). Tokens only. */
+.ts {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  color: var(--dt-fg);
+}
+
+.ts-loading {
+  padding: 16px 20px;
+}
+
+.ts-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 20px 12px;
+  border-bottom: 1px solid var(--dt-border);
+}
+
+.ts-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ts-sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--dt-muted);
+}
+
+.ts-basis,
+.ts-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--dt-border);
+  font-size: 12px;
+  color: var(--dt-muted);
+}
+
+.ts-chip {
+  padding: 2px 9px;
+  border: 1px solid var(--dt-border);
+  border-radius: 999px;
+  color: var(--dt-tone);
+}
+
+.ts-pill {
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 10px;
+  border: 1px solid var(--dt-border);
+  border-radius: 999px;
+  background: var(--dt-bg);
+  color: var(--dt-fg);
+  cursor: pointer;
+}
+
+.ts-pill[aria-pressed="true"] {
+  border-color: var(--dt-brand-line);
+  background: color-mix(in srgb, var(--dt-brand) 10%, var(--dt-bg));
+  font-weight: 600;
+}
+
+.ts-pill:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: 2px;
+}
+
+.ts-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 20px 16px;
+}
+
+.ts-label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ts-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dt-brand-line);
+}
+
+.ts-help {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--dt-muted);
+}
+
+.ts-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.ts-table th {
+  padding: 8px 10px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dt-muted);
+}
+
+.ts-table td {
+  padding: 10px;
+  vertical-align: top;
+  line-height: 21px;
+  border-top: 1px solid var(--dt-border);
+  overflow-wrap: anywhere;
+}
+
+.ts-table .ts-narrow,
+.ts-table .ts-num {
+  width: 34px;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+.ts-num,
+.ts-muted {
+  color: var(--dt-muted);
+}
+
+.ts-muted {
+  font-style: italic;
+}
+
+.ts-table .ts-tag-col {
+  width: 110px;
+  text-align: right;
+}
+
+.ts-table tr.is-off td {
+  opacity: 0.55;
+}
+
+.ts-added td {
+  background: color-mix(in srgb, var(--dt-hue-green) 6%, var(--dt-bg));
+}
+
+.ts-changed td {
+  background: color-mix(in srgb, var(--dt-hue-amber) 6%, var(--dt-bg));
+}
+
+.ts-table tr.is-off td {
+  background: transparent;
+}
+
+.ts-shared {
+  font-weight: 600;
+}
+
+.ts-lock {
+  width: 14px;
+  height: 14px;
+  color: var(--dt-muted);
+}
+
+.ts-old {
+  display: block;
+  font-size: 13px;
+  color: var(--dt-error);
+}
+
+.ts-par {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--dt-code-bg);
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
+
+.ts-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--dt-tone);
+  background: color-mix(in srgb, var(--dt-fg) 6%, var(--dt-bg));
+}
+
+.ts-tag-changed {
+  color: var(--dt-hue-amber);
+  background: color-mix(in srgb, var(--dt-hue-amber) 12%, var(--dt-bg));
+}
+
+.ts-tag-added {
+  color: var(--dt-hue-green);
+  background: color-mix(in srgb, var(--dt-hue-green) 12%, var(--dt-bg));
+}
+
+.ts-tag-shared {
+  color: var(--dt-hue-blue);
+  background: color-mix(in srgb, var(--dt-hue-blue) 10%, var(--dt-bg));
+}
+
+/* Editable cells look like text until they get focus. */
+.ts-cell {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 42px;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 21px;
+  resize: vertical;
+}
+
+.ts-cell:hover {
+  border-color: var(--dt-border);
+}
+
+.ts-cell:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: 1px;
+}
+
+.ts-info {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--dt-info-fg);
+  background: var(--dt-info-bg);
+}
+
+.ts-error,
+.ts-status {
+  margin: 8px 20px 0;
+}
+
+.ts-status {
+  font-size: 13px;
+  color: var(--dt-muted);
+}
+
+/* The footer stays at the bottom with an opaque background when the table scrolls. */
+.ts-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--dt-border);
+  background: var(--dt-bg);
+}
+
+.ts-foot .btn-row {
+  margin: 0 0 0 auto;
+  flex: none;
+}
+
+.ts-disclaimer {
+  margin: 0;
+  font-size: 12px;
+}
+
+.ts-applied {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dt-brand-line);
+}
+
+@media (max-width: 640px) {
+  .ts-foot {
+    flex-wrap: wrap;
+  }
+}

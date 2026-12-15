@@ -1,0 +1,297 @@
+/* The plan card (lazy chunk). Only existing tokens. K7: the K1 card frame, numbered
+   24px circles per step, expandable steps and the outcome to the right. */
+.plan-eyebrow {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dt-brand-line);
+}
+
+.plan-chips {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.plan-chips:empty {
+  display: none;
+}
+
+/* Summary chips: tinted with the accent; the target of a move a little stronger. */
+.plan-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dt-brand-line) 10%, var(--dt-bg));
+  color: var(--dt-brand-line);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.plan-chip.is-to {
+  background: color-mix(in srgb, var(--dt-brand-line) 18%, var(--dt-bg));
+}
+
+.plan-steps {
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--dt-fg) 8%, transparent);
+}
+
+/* The circle: the number (waiting), a spinner (running), ✓ (done), ! (partly failed), – (skipped). */
+.plan-num {
+  position: relative;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--dt-brand-line) 12%, var(--dt-bg));
+  color: var(--dt-brand-line);
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.plan-step[data-state="running"] .plan-num {
+  color: transparent;
+}
+
+.plan-step[data-state="running"] .plan-num::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 2px solid var(--dt-brand-line);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: dt-spin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-step[data-state="running"] .plan-num::after {
+    animation-duration: 2s;
+  }
+}
+
+.plan-step[data-state="done"] .plan-num {
+  background: var(--dt-brand);
+  color: var(--dt-brand-fg);
+}
+
+.plan-step[data-state="failed"] .plan-num {
+  background: color-mix(in srgb, var(--dt-warn) 16%, var(--dt-bg));
+  color: var(--dt-warn);
+}
+
+.plan-step[data-state="skipped"] .plan-num,
+.plan-step[data-state="off"] .plan-num,
+.plan-step.is-off .plan-num {
+  background: color-mix(in srgb, var(--dt-fg) 8%, var(--dt-bg));
+  color: var(--dt-tone);
+}
+
+.plan-step.is-off .plan-box {
+  opacity: 0.7;
+}
+
+.plan-box {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.plan-box-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+
+.plan-box-head > strong,
+.plan-fold {
+  flex: 1;
+}
+
+.plan-box-head strong {
+  font-size: 14px;
+}
+
+/* The step's title is the button that expands it. */
+.plan-fold {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--dt-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The chevron is CSS (▸ collapsed, ▾ expanded), with empty alt text so it isn't read out. */
+.plan-fold::before {
+  content: "▸";
+  content: "▸" / "";
+  width: 12px;
+  font-size: 11px;
+  color: var(--dt-tone);
+}
+
+.plan-fold[aria-expanded="true"]::before {
+  content: "▾";
+  content: "▾" / "";
+}
+
+.plan-fold:focus-visible,
+.plan-include input:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.plan-include {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--dt-tone);
+  white-space: nowrap;
+}
+
+/* The step's outcome, to the right of the title. */
+.plan-box-head .plan-status {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dt-tone);
+  text-align: right;
+}
+
+.plan-step[data-state="done"] .plan-box-head .plan-status {
+  color: var(--dt-hue-green);
+}
+
+.plan-step[data-state="failed"] .plan-box-head .plan-status {
+  color: var(--dt-warn);
+}
+
+.plan-status.is-bad {
+  color: var(--dt-error);
+}
+
+/* The expanded box: what the step does, indented under the title. */
+.plan-detail {
+  margin: 6px 0 2px 20px;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--dt-fg) 10%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--dt-fg) 2%, var(--dt-bg));
+}
+
+/* The lines under an expandable title line up with its text (after the chevron). */
+.plan-box > :is(p, .plan-chips, a) {
+  margin-left: 20px;
+}
+
+.plan-grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7em, 1fr));
+  gap: 6px 16px;
+}
+
+.plan-grid dt {
+  color: var(--dt-tone);
+  font-size: 12px;
+}
+
+.plan-grid dd {
+  margin: 0;
+}
+
+.plan-desc,
+.plan-box p,
+.plan-foot p {
+  margin-block: 0;
+}
+
+.plan-title {
+  min-width: 12em;
+  font: inherit;
+}
+
+.plan-note,
+.plan-status {
+  font-size: 12.5px;
+}
+
+.plan-warn {
+  color: var(--dt-warn);
+}
+
+/* The plan's progress while it runs: 6px above the footer. */
+.plan-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dt-fg) 8%, var(--dt-bg));
+  overflow: hidden;
+}
+
+.plan-bar > div {
+  height: 100%;
+  background: var(--dt-brand-line);
+}
+
+.plan-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+/* The status row is always mounted (live region); when empty it takes no space in the footer. */
+.plan-foot [role="status"]:empty {
+  margin-bottom: -6px;
+}
+
+.plan-foot [role="status"] {
+  font-weight: 600;
+}
+
+.plan-order {
+  flex: 1;
+  font-size: 12px;
+  color: var(--dt-tone);
+}
+
+/* The confirmation for many writes: inline (not a modal), in the warning style. */
+.plan-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--dt-warn) 12%, var(--dt-bg));
+  color: var(--dt-fg);
+}
+
+.plan-confirm > p {
+  flex: 1;
+}

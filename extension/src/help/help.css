@@ -1,0 +1,313 @@
+/* ---- Help in the hub ---- */
+.help-page {
+  container-type: inline-size;
+  max-width: 1040px;
+  padding: 12px 20px 24px;
+  font-size: 14px;
+}
+
+/* :where keeps the reset's specificity low, so the rules below win without. */
+.help-page :where(h1, h2, p, ul) {
+  margin: 0;
+  padding: 0;
+}
+
+.help-page :where(ul) {
+  list-style: none;
+}
+
+.help-page a,
+.help-text-button {
+  color: var(--dt-link);
+  text-decoration: none;
+}
+
+.help-page a:hover,
+.help-text-button:hover {
+  text-decoration: underline;
+}
+
+.help-page a:focus-visible,
+.help-page button:focus-visible {
+  outline: 2px solid var(--dt-link);
+  outline-offset: 1px;
+}
+
+.help-header h1 {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+}
+
+.help-header p {
+  max-width: 680px;
+  margin-top: 6px;
+  color: var(--dt-muted);
+  line-height: 1.5;
+}
+
+/* The field style comes from .fp-search; its input rule only applies inside .prompt-toolbar. */
+.help-search {
+  height: 36px;
+  margin-top: 24px;
+  box-sizing: border-box;
+}
+
+.help-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--dt-fg);
+  font: inherit;
+}
+
+.help-search input::placeholder {
+  color: var(--dt-muted);
+  opacity: 1;
+}
+
+.help-search input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.help-clear,
+.help-arrow {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.help-clear {
+  color: var(--dt-muted);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.help-arrow {
+  flex: none;
+  color: var(--dt-link);
+  font-size: 16px;
+}
+
+.help-clear:hover,
+.help-arrow:hover {
+  background: color-mix(in srgb, var(--dt-fg) 6%, transparent);
+}
+
+.help-status {
+  color: var(--dt-muted);
+  font-size: 13px;
+}
+
+.help-status:not(:empty) {
+  margin-top: 20px;
+}
+
+.help-columns {
+  display: flex;
+  align-items: flex-start;
+  gap: 40px;
+  margin-top: 24px;
+}
+
+.help-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.help-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--dt-brand-line);
+}
+
+.help-section-icon {
+  display: inline-flex;
+  color: var(--dt-brand-line);
+}
+
+.help-section-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.help-section-head h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.help-section-how {
+  color: var(--dt-muted);
+  font-size: 13px;
+}
+
+.help-row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--dt-border);
+}
+
+.help-row-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.help-row-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.help-row-name {
+  font-weight: 500;
+}
+
+.help-where {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--dt-code-bg);
+  color: var(--dt-muted);
+  font-size: 12px;
+}
+
+.help-row-desc {
+  margin-top: 3px;
+  color: var(--dt-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.help-row > a {
+  flex: none;
+  font-size: 13px;
+}
+
+.help-note {
+  margin-top: 12px;
+  color: var(--dt-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.help-empty {
+  padding: 12px 0;
+}
+
+.help-empty h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.help-empty p {
+  margin-top: 6px;
+  color: var(--dt-muted);
+  line-height: 1.5;
+}
+
+.help-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 12px;
+}
+
+.help-text-button {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.help-aside {
+  flex: none;
+  width: 288px;
+  box-sizing: border-box;
+  padding: 20px;
+  border-radius: 8px;
+  background: var(--dt-surface);
+}
+
+.help-group + .help-group {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--dt-border);
+}
+
+.help-group h2 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.help-group ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.help-about-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.help-feedback {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.help-email {
+  margin-top: 10px;
+  color: var(--dt-muted);
+  font-size: 12px;
+}
+
+/* By the page's own width, not the window's: the hub menu takes 240 px when expanded and 56 px when collapsed.
+   Below this the main column would be narrower than when stacked. */
+@container (max-width: 780px) {
+  .help-columns {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 24px;
+  }
+
+  .help-aside {
+    width: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .help-page {
+    padding: 0 0 8px;
+  }
+
+  .help-section-how {
+    flex-basis: 100%;
+  }
+
+  .help-row-title {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

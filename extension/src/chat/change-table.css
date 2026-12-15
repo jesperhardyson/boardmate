@@ -1,0 +1,92 @@
+/* K6: the change table (lazy, ships with the proposal cards). Only existing tokens. */
+.change-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.change-pill {
+  padding: 3px 10px;
+  border: 1px solid var(--dt-border);
+  border-radius: 999px;
+  background: var(--dt-bg);
+  color: var(--dt-fg);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.change-pill:hover {
+  border-color: var(--dt-brand-line);
+}
+
+/* The chosen filter: inverted (text colour as the fill) — the same contrast as the body text in both themes. */
+.change-pill[aria-pressed="true"] {
+  background: var(--dt-fg);
+  border-color: var(--dt-fg);
+  color: var(--dt-bg);
+}
+
+.change-pill:focus-visible,
+.change-table input:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: 1px;
+}
+
+/* Long lists scroll inside the card; the card's header and footer stay visible. */
+.change-scroll {
+  max-height: 470px;
+  overflow: auto;
+}
+
+.change-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.change-table th {
+  padding: 6px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--dt-tone);
+}
+
+.change-table td {
+  padding: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--dt-fg) 8%, transparent);
+  vertical-align: top;
+}
+
+.change-table :is(th, td):first-child {
+  padding-left: 0;
+}
+
+.change-table :is(th, td):last-child {
+  padding-right: 0;
+  text-align: right;
+  font-weight: 600;
+}
+
+.change-table td.is-child {
+  padding-left: 24px;
+}
+
+.change-table del {
+  color: var(--dt-tone);
+}
+
+.change-table tr.is-off {
+  color: var(--dt-tone);
+}
+
+.change-table td.is-ok {
+  color: var(--dt-hue-green);
+}
+
+.change-table td.is-bad {
+  color: var(--dt-error);
+}

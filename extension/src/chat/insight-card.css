@@ -1,0 +1,86 @@
+/* The insight cards (ReachCards.tsx): Analytics charts and the wiki page diff. Theme tokens only — no raw colors. */
+.insight-chart {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--dt-border);
+  border-radius: 12px;
+  background: var(--dt-bg);
+}
+.insight-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 160px;
+}
+.ic-title {
+  font-weight: 600;
+  color: var(--dt-fg);
+  margin-bottom: 4px;
+}
+.ic-axis line {
+  stroke: var(--dt-border);
+  stroke-width: 1;
+}
+.ic-axis text,
+.ic-label {
+  fill: var(--dt-tone);
+  font-size: 9px;
+}
+.ic-line {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.ic-s0 { fill: var(--dt-brand-line); stroke: var(--dt-brand-line); }
+.ic-s1 { fill: var(--dt-tone); stroke: var(--dt-tone); }
+.ic-line.ic-s1 { stroke-dasharray: 4 3; fill: none; }
+.ic-line.ic-s0,
+.ic-line.ic-s2 { fill: none; }
+.ic-s2 { fill: var(--dt-hue-amber); stroke: var(--dt-hue-amber); }
+.ic-legend {
+  display: flex;
+  gap: 12px;
+  margin: 4px 0;
+  color: var(--dt-tone);
+  font-size: 12px;
+}
+.ic-key::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 2px;
+  margin-right: 4px;
+  vertical-align: middle;
+  background: currentColor;
+}
+.ic-key.ic-s0::before { background: var(--dt-brand-line); }
+.ic-key.ic-s1::before { background: var(--dt-tone); }
+.ic-key.ic-s2::before { background: var(--dt-hue-amber); }
+.ic-key { fill: none; stroke: none; color: var(--dt-tone); }
+.ic-table {
+  margin-top: 6px;
+  border-collapse: collapse;
+  font-size: 12px;
+  color: var(--dt-fg);
+}
+.ic-table th,
+.ic-table td {
+  padding: 2px 8px;
+  text-align: right;
+  border-bottom: 1px solid var(--dt-border);
+}
+.wiki-diff {
+  max-height: 240px;
+  overflow: auto;
+  margin: 6px 0;
+  padding: 6px 8px;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--dt-code-bg);
+  border-radius: 6px;
+  color: var(--dt-fg);
+}
+.wiki-add { color: var(--dt-hue-green); }
+.wiki-del { color: var(--dt-error); text-decoration: line-through; }
+.wiki-gap { color: var(--dt-tone); }

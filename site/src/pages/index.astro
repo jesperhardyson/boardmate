@@ -1,0 +1,808 @@
+---
+import Base from "../layouts/Base.astro";
+import MarketplaceButton from "../components/MarketplaceButton.astro";
+import Icon from "../components/Icon.astro";
+import { latestAnnouncement as news } from "../lib/changelog";
+import { LEGAL, SITE } from "../config";
+import { faqPage, organization, softwareApplication, website } from "../lib/seo";
+
+const features = [
+  {
+    title: "Chat that knows your project",
+    body: "Ask in plain words and the assistant looks it up: work items and their history, saved queries, the project wiki, Markdown docs in your repos and Microsoft's Azure DevOps documentation, with source links under every answer.",
+    icon: "chat",
+  },
+  {
+    title: "Better work items in one click",
+    body: "Templates on the work item form write descriptions, acceptance criteria, repro steps and summaries. Use the defaults or write your own per project or organization, pinned to wiki pages such as your Definition of Done.",
+    icon: "pen",
+  },
+  {
+    title: "Break down work items",
+    body: "Generate tasks under a story, stories under a feature or test cases for a requirement. Edit the titles, tick the ones you want and create them in bulk with the parent's area and sprint.",
+    icon: "tree",
+  },
+  {
+    title: "Insights and spec health",
+    body: "A 0–100 spec health score with rule checks, decisions and open questions pulled from the comments, and your project's own review checks. The rule checks work without AI.",
+    icon: "gauge",
+  },
+  {
+    title: "Plans and bulk changes, approved by you",
+    body: "\"Close sprint 11\", \"move the open bugs to Sprint 9\" or \"tag everything untouched for 60 days\": the assistant drafts a step-by-step plan, you review it and run it. Nothing is written without your approval.",
+    icon: "listChecks",
+  },
+  {
+    title: "Code and pull requests, read-only",
+    body: "Find the pull requests waiting for your review, summarize a PR, search the code or show a file. Off by default; a project admin picks the repositories. Boardmate never changes code.",
+    icon: "code",
+  },
+];
+
+
+// The data points live in the security section, so they are not repeated here.
+const reasons = [
+  {
+    title: "Bring your own AI",
+    body: "Use OpenAI, OpenRouter, Azure OpenAI or any OpenAI-compatible endpoint such as LiteLLM. You keep your model choice and your AI contract, and pay your provider directly.",
+  },
+  {
+    title: "Free and open source",
+    body: "No license, no trial and no seat count. Boardmate is free for every Azure DevOps organization, and its code is licensed under the Apache License 2.0.",
+  },
+  {
+    title: "No Boardmate server",
+    body: "Everything runs in your browser inside Azure DevOps. Your content goes only to Azure DevOps and to the AI provider you chose, never to us.",
+  },
+  {
+    title: "Works with your process",
+    body: "Inherited and custom processes, renamed and custom work item types: Boardmate reads the type categories and lets each project map its own fields.",
+  },
+];
+
+// Competitor facts are limited to what each vendor states on its own page or Marketplace listing (checked October 2026).
+const comparison = {
+  columns: ["Boardmate", "Copilot4DevOps", "ClearSpecs AI", "AI Work Item Assistant"],
+  vendors: ["Hardyson", "Modern Requirements", "Publisher FJANIT", "Microsoft Digital"],
+  rows: [
+    {
+      label: "Runs inside Azure DevOps",
+      cells: ["Yes", "Yes", "Yes", "Yes, embedded in work items"],
+    },
+    {
+      label: "Where the AI comes from",
+      cells: [
+        "Your own provider and key (OpenAI, OpenRouter, Azure OpenAI, OpenAI-compatible)",
+        "Not stated; a \"Bring Your Own LLM\" add-on for custom training is listed",
+        "Hosted by the vendor; no API keys needed",
+        "Microsoft Foundry",
+      ],
+    },
+    {
+      label: "Pricing model",
+      cells: [
+        "Free and open source; you pay your AI provider for what you use",
+        "Plans by token volume (Lite, Plus, Ultimate)",
+        "Free tier and yearly plans; all plans allow unlimited users",
+        "Described in a Microsoft Inside Track article, not a priced listing",
+      ],
+    },
+    {
+      label: "Chat over the backlog",
+      cells: ["Yes, plus wiki, repo docs, code and pull requests", "Yes", "Yes", "Not stated"],
+    },
+    {
+      label: "Generates work items",
+      cells: ["Yes: child items, test cases and new items from the chat", "Generates requirements and test cases", "Yes, child item generation", "Helps create and refine work items"],
+    },
+  ],
+};
+
+const faqs = [
+  {
+    q: "Which Azure DevOps versions are supported?",
+    a: "Azure DevOps Services (the cloud service at dev.azure.com). Azure DevOps Server installed on your own servers is not supported.",
+  },
+  {
+    q: "Do I need my own AI subscription?",
+    a: "Yes. An organization administrator can share one OpenAI or OpenRouter key with everyone, or each person adds their own key for OpenAI, OpenRouter, Azure OpenAI or any OpenAI-compatible endpoint with streaming and tool calls. AI usage is billed by your provider under your own contract.",
+  },
+  {
+    q: "Is our content stored?",
+    a: "Not by us. Boardmate has no server: it reads work items, wiki pages and code in your browser with your own Azure DevOps token and sends what a request needs straight to your AI provider. Settings and keys are stored in your Azure DevOps organization.",
+  },
+  {
+    q: "Can the assistant change things on its own?",
+    a: "No. Every change is shown as a suggestion card or a plan, and nothing is written to Azure DevOps until a user approves it. Every call runs with that user's own permissions, so the assistant can never see or do more than the user can.",
+  },
+  {
+    q: "What does Boardmate cost?",
+    a: "Nothing. Boardmate is free, with no trial, license or purchase. You pay your AI provider for what its models use, under your own contract with them.",
+  },
+  {
+    q: "Who can read a shared AI key?",
+    a: "Everyone who uses Boardmate in the organization, because the key is used from each person's browser. Use a key made only for Boardmate with a spending limit, or let each person add their own key, which only they can read.",
+  },
+];
+---
+
+<Base
+  title="AI assistant for Azure DevOps Boards"
+  heading="Your AI teammate in Azure Boards"
+  jsonLd={[
+    softwareApplication(SITE.description, new URL("/og-image.png", SITE.url).href),
+    organization(),
+    website(),
+    faqPage(faqs, `${SITE.url}/`),
+  ]}
+>
+  <section class="hero aurora">
+    <div class="wrap">
+      <div class="hero-copy">
+        <a class="hero-pill" href={news.href} data-hero-pill>
+          <span class="pill-tag">{news.label}</span>
+          <span class="pill-text">{news.highlight}</span>
+          <Icon name="arrowRight" />
+        </a>
+        <h1>Your AI teammate in Azure&nbsp;Boards</h1>
+        <p class="hero-lead">
+          Boardmate writes acceptance criteria, breaks stories into test cases and answers questions about your
+          backlog, right on the work item, and changes nothing until you approve it.
+        </p>
+        <div class="hero-ctas">
+          <MarketplaceButton />
+          <a class="trial-link" href="/get-started/">Read the setup guide</a>
+        </div>
+        <ul class="trust">
+          <li><Icon name="check" />Free and open source</li>
+          <li><Icon name="check" />Your own AI provider</li>
+          <li><Icon name="check" />No Boardmate server</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Everything your team needs from AI in Azure Boards</h2>
+        <p class="lead">One extension for the work item form, the Boards hub and the settings pages. Nothing to install on anyone's computer.</p>
+      </div>
+      <div class="features">
+        {
+          features.map((f) => (
+            <article class="feature">
+              <span class="icon" aria-hidden="true">
+                <Icon name={f.icon} />
+              </span>
+              <h3>{f.title}</h3>
+              <p class="muted">{f.body}</p>
+            </article>
+          ))
+        }
+      </div>
+      <p class="also muted">
+        Also included: project context shared with every answer, a prompt library with test runs, image-safe rewrites,
+        per-project field mapping and organization-wide settings.
+      </p>
+
+      <div class="reasons">
+        {
+          reasons.map((r) => (
+            <div class="reason">
+              <h3>{r.title}</h3>
+              <p class="muted">{r.body}</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="security">
+    <div class="wrap trust-grid">
+      <div class="trust-intro">
+        <h2>Your data, your permissions, your approval</h2>
+        <p class="lead">
+          The assistant sees only what the signed-in user can see, writes nothing on its own, and sends nothing to
+          us.
+        </p>
+        <p><a href="/legal/privacy/">Read the privacy policy</a></p>
+      </div>
+      <ul class="check-list security-list">
+        <li>Every tool call runs with the user's own Azure DevOps token and permissions</li>
+        <li>Nothing is written to Azure DevOps without the user's approval</li>
+        <li>Content goes only to Azure DevOps and to the AI provider you chose</li>
+        <li>No Boardmate server, no telemetry and no analytics in the extension</li>
+        <li>A personal AI key is stored under your own Azure DevOps account, readable only by you</li>
+        <li>The AI key is sent only to your AI provider, never to us</li>
+      </ul>
+    </div>
+    <div class="wrap">
+      <h3 class="steps-title" id="how-it-works">Up and running in three steps</h3>
+      <ol class="steps">
+        <li>
+          <h4>Install from the Marketplace</h4>
+          <p class="muted">An organization administrator installs Boardmate for the Azure DevOps organization. It is free, with nothing to buy.</p>
+        </li>
+        <li>
+          <h4>Connect your AI provider</h4>
+          <p class="muted">In Organization settings › Boardmate › AI connection, share one key, or let each person add their own.</p>
+        </li>
+        <li>
+          <h4>Ask, review, approve</h4>
+          <p class="muted">Open a work item or the Boards hub. Boardmate suggests; your team reviews and approves every change.</p>
+        </li>
+      </ol>
+      <p class="steps-more"><a href="/get-started/">Read the full setup guide</a></p>
+    </div>
+  </section>
+
+  <section class="section" id="compare">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>How Boardmate compares</h2>
+        <p class="muted">
+          Other AI tools for Azure DevOps, as described on each vendor's own website or Marketplace listing in October
+          2026. Details change; check the vendor's page for current information.
+        </p>
+      </div>
+      <p class="swipe small muted">Swipe sideways to see every column.</p>
+      <div class="table-scroll compare">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col"><span class="sr-only">Aspect</span></th>
+              {
+                comparison.columns.map((c, i) => (
+                  <th scope="col" class:list={{ ours: i === 0 }}>
+                    {c}
+                    <small>{comparison.vendors[i]}</small>
+                  </th>
+                ))
+              }
+            </tr>
+          </thead>
+          <tbody>
+            {
+              comparison.rows.map((r) => (
+                <tr>
+                  <th scope="row">{r.label}</th>
+                  {r.cells.map((c, i) => (
+                    <td class:list={{ ours: i === 0 }}>{c}</td>
+                  ))}
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="small muted">All product names are trademarks of their respective owners.</p>
+    </div>
+  </section>
+
+  <section class="section alt" id="free">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Free for every organization</h2>
+        <p class="lead">
+          No license, no trial and no seat count. You pay only your AI provider, for what its models use.
+        </p>
+      </div>
+      <div class="free-foot">
+        <MarketplaceButton label="Install from the Marketplace" />
+        <p class="muted">
+          Open source under the Apache License 2.0. See the <a href="/legal/terms/">Terms of Service</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="wrap faq-wrap">
+      <div class="section-head">
+        <h2>Questions teams ask</h2>
+        <p class="muted">
+          Something else? Email <a href={`mailto:${LEGAL.email}`}>{LEGAL.email}</a> or visit <a href="/support/">Support</a>.
+        </p>
+      </div>
+      <div class="faq">
+        {
+          faqs.map((f) => (
+            <details>
+              <summary>
+                {f.q}
+                <Icon name="chevronDown" class="faq-chevron" />
+              </summary>
+              <p>{f.a}</p>
+            </details>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="cta aurora">
+    <div class="wrap cta-inner">
+      <div>
+        <h2>Add Boardmate to your organization</h2>
+        <p>Free. Everything included. Bring your own AI provider.</p>
+      </div>
+      <div class="cta-actions">
+        <MarketplaceButton variant="light" />
+        <a class="cta-guide" href="/get-started/">Read the setup guide</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  /* Hero: the headline, the promise and the way in, in one column. */
+  .hero {
+    padding: clamp(3rem, 7vw, 5.5rem) 0 clamp(3rem, 7vw, 5.5rem);
+    background: var(--bg-alt);
+    --aurora-1: rgb(15 94 90 / 10%);
+    --aurora-2: rgb(191 232 220 / 60%);
+  }
+
+  /* The announcement above the headline: the latest release from CHANGELOG.md. */
+  .hero-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    max-width: 100%;
+    margin: 0 0 1.25rem;
+    padding: 0.3rem 0.8rem 0.3rem 0.35rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--brand) 22%, transparent);
+    background: color-mix(in srgb, var(--surface) 60%, transparent);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: var(--text);
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+      border-color 0.15s,
+      background 0.15s;
+  }
+
+  .hero-pill:hover {
+    border-color: color-mix(in srgb, var(--brand) 55%, transparent);
+    background: color-mix(in srgb, var(--surface) 85%, transparent);
+  }
+
+  .hero-pill:focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 3px;
+  }
+
+  .pill-tag {
+    flex: none;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    background: var(--brand);
+    color: var(--on-brand);
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  .pill-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted);
+  }
+
+  .hero-pill :global(svg) {
+    flex: none;
+    width: 0.95rem;
+    height: 0.95rem;
+    color: var(--link);
+    transition: transform 0.15s;
+  }
+
+  .hero-pill:hover :global(svg) {
+    transform: translateX(2px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-pill,
+    .hero-pill :global(svg) {
+      transition: none;
+    }
+  }
+
+  .hero h1 {
+    font-size: clamp(2.4rem, 5vw, 3.9rem);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    font-weight: 800;
+    margin: 0 0 1.1rem;
+    max-width: 16ch;
+    text-wrap: balance;
+    color: var(--teal-deep);
+  }
+
+  .hero-lead {
+    font-size: clamp(1.05rem, 1.5vw, 1.2rem);
+    color: var(--muted);
+    margin: 0 0 1.6rem;
+    max-width: 32rem;
+  }
+
+  .hero-ctas {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.9rem 1.4rem;
+  }
+
+  .trial-link {
+    font-weight: 700;
+    color: var(--link);
+  }
+
+  .trust {
+    list-style: none;
+    padding: 0;
+    margin: 1.4rem 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.25rem;
+    color: var(--muted);
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+
+  .trust li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .trust :global(svg) {
+    width: 1.05rem;
+    height: 1.05rem;
+    color: var(--ok);
+    stroke-width: 2.25;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .hero {
+      --aurora-1: rgb(15 94 90 / 30%);
+      --aurora-2: rgb(127 214 190 / 7%);
+    }
+
+    .hero h1 {
+      color: var(--text);
+    }
+  }
+
+  /* Key benefits */
+  .features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 2.25rem 2.5rem;
+  }
+
+  .feature h3 {
+    margin-bottom: 0.4rem;
+  }
+
+  .feature p {
+    margin: 0;
+  }
+
+  .also {
+    margin: 2.5rem 0 0;
+    max-width: 52rem;
+  }
+
+  .reasons {
+    margin-top: clamp(3rem, 6vw, 4.5rem);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+    gap: 1.75rem 2rem;
+  }
+
+  .reason {
+    border-top: 3px solid var(--brand);
+    padding-top: 1rem;
+  }
+
+  .reason p {
+    margin: 0;
+    font-size: 0.97rem;
+  }
+
+  /* Trust and setup */
+  .trust-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: 2rem clamp(2rem, 5vw, 4rem);
+    align-items: start;
+  }
+
+  .trust-intro .lead {
+    margin-bottom: 1rem;
+  }
+
+  .security-list {
+    margin: 0.4rem 0 0;
+    gap: 0.85rem;
+    font-weight: 500;
+  }
+
+  @media (max-width: 860px) {
+    .trust-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .steps-title {
+    margin: clamp(3rem, 6vw, 4.5rem) 0 1.25rem;
+    font-size: 1.3rem;
+  }
+
+  .steps {
+    list-style: none;
+    counter-reset: step;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 1.25rem;
+  }
+
+  .steps li {
+    counter-increment: step;
+    position: relative;
+    padding: 1.4rem 1.5rem 1.5rem 4.25rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  .steps li::before {
+    content: counter(step);
+    position: absolute;
+    top: 1.3rem;
+    left: 1.4rem;
+    width: 2rem;
+    height: 2rem;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--brand);
+    color: var(--on-brand);
+    font-weight: 800;
+  }
+
+  .steps h4 {
+    font-size: 1.05rem;
+    margin: 0.2rem 0 0.35rem;
+  }
+
+  .steps p {
+    margin: 0;
+  }
+
+  .steps-more {
+    margin: 1.25rem 0 0;
+    font-weight: 600;
+  }
+
+  /* Free */
+  .free-foot {
+    margin-top: 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+  }
+
+  .free-foot p {
+    margin: 0;
+  }
+
+  /* Comparison */
+  .compare {
+    background: var(--surface);
+  }
+
+  .compare table {
+    width: 100%;
+    min-width: 760px;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+  }
+
+  .compare th,
+  .compare td {
+    text-align: left;
+    vertical-align: top;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .compare tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  .compare thead th {
+    background: var(--surface-2);
+    font-size: 0.98rem;
+  }
+
+  .compare thead small {
+    display: block;
+    font-weight: 500;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  .compare tbody th {
+    font-weight: 700;
+    width: 16%;
+  }
+
+  .swipe {
+    display: none;
+  }
+
+  @media (max-width: 800px) {
+    .compare table {
+      min-width: 900px;
+    }
+
+    .compare tbody th,
+    .compare thead th:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      width: 8.5rem;
+      background: var(--surface);
+      box-shadow: 1px 0 0 var(--border);
+    }
+
+    .compare thead th:first-child {
+      background: var(--surface-2);
+    }
+
+    .swipe {
+      display: block;
+    }
+  }
+
+  .compare .ours {
+    background: color-mix(in srgb, var(--mint) 28%, var(--surface));
+    font-weight: 600;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .compare .ours {
+      background: #1a3a36;
+    }
+  }
+
+  /* FAQ */
+  .faq-wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    gap: 2.5rem;
+    align-items: start;
+  }
+
+  @media (max-width: 860px) {
+    .faq-wrap {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+  }
+
+  .faq details {
+    border-bottom: 1px solid var(--border);
+    padding: 1.05rem 0;
+  }
+
+  .faq details:first-child {
+    border-top: 1px solid var(--border);
+  }
+
+  .faq summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 1.05rem;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .faq summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq summary :global(.faq-chevron) {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: 0.15rem;
+    color: var(--link);
+    transition: transform 0.2s ease;
+  }
+
+  .faq details[open] summary :global(.faq-chevron) {
+    transform: rotate(180deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .faq summary :global(.faq-chevron) {
+      transition: none;
+    }
+  }
+
+  .faq details p {
+    margin: 0.75rem 0 0;
+    color: var(--muted);
+  }
+
+  /* Closing call to action */
+  .cta {
+    background: var(--teal);
+    --aurora-1: rgb(191 232 220 / 8%);
+    --aurora-2: rgb(10 68 65 / 45%);
+    color: #ffffff;
+    padding: clamp(3rem, 6vw, 4.5rem) 0;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .cta {
+      background: #0f3a37;
+    }
+  }
+
+  .cta-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
+
+  .cta h2 {
+    margin-bottom: 0.3rem;
+  }
+
+  .cta p {
+    margin: 0;
+    color: #d9efe8;
+  }
+
+  .cta-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.9rem 1.4rem;
+  }
+
+  .cta-guide {
+    color: #ffffff;
+    font-weight: 700;
+  }
+
+  .cta :focus-visible {
+    outline-color: var(--mint);
+  }
+</style>

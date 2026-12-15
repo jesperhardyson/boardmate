@@ -1,0 +1,153 @@
+/* Project context (lazy chunk). Only tokens from ui/styles.css, so light and
+   dark themes follow ADO. The editor on the left, the help on the right on wide
+   screens; stacked on narrow ones. */
+.context-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.context-head h2 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.context-head .dt-subtitle {
+  max-width: 68ch;
+}
+
+.context-grid {
+  display: grid;
+  gap: 20px;
+}
+
+@media (min-width: 860px) {
+  .context-grid {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: start;
+  }
+}
+
+.context-editor {
+  display: grid;
+  gap: 8px;
+}
+
+.context-labelrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.context-labelrow label {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.context-saved {
+  color: var(--dt-muted);
+  font-size: 12px;
+}
+
+.context-saved.is-on {
+  color: var(--dt-hue-green);
+}
+
+.context-editor .dt-note {
+  margin: 0;
+}
+
+.context-tab textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 220px;
+  border: 1px solid var(--dt-border);
+  border-radius: 6px;
+  padding: 10px;
+  font: inherit;
+  line-height: 1.5;
+  background: var(--dt-bg);
+  color: var(--dt-fg);
+  resize: vertical;
+}
+
+.context-tab textarea:focus-visible,
+.context-help .btn-ghost:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: 1px;
+}
+
+.context-meta {
+  display: flex;
+  gap: 12px;
+  color: var(--dt-muted);
+  font-size: 12px;
+}
+
+.context-dirty {
+  color: var(--dt-warn);
+}
+
+/* The dot is decoration (not read aloud); the text carries the meaning. */
+.context-dirty::before {
+  content: "● " / "";
+}
+
+.context-help {
+  padding: 12px 14px;
+  border: 1px solid var(--dt-border);
+  border-radius: 10px;
+  background: var(--dt-surface);
+}
+
+.context-help h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+
+.context-help .dt-hint {
+  margin: 0 0 8px;
+  color: var(--dt-muted);
+  font-size: 12px;
+}
+
+.context-help ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.context-help li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--dt-border);
+}
+
+.context-help li > div {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.context-help strong {
+  display: block;
+  font-weight: 600;
+}
+
+.context-help li span {
+  color: var(--dt-muted);
+}
+
+.context-help .btn-ghost {
+  flex: none;
+  padding: 3px 10px;
+  font-size: 12px;
+  background: var(--dt-bg);
+}

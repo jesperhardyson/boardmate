@@ -1,0 +1,109 @@
+/* The cards' pickers (OptionPicker, ChoiceButtons). Lazy: ships with the card chunks.
+   Only tokens from ui/styles.css, so light and dark theme follow ADO. */
+.picker {
+  position: relative;
+  min-width: 0;
+}
+
+.picker input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 28px 6px 8px;
+  border: 1px solid var(--dt-border);
+  border-radius: 6px;
+  background: var(--dt-bg)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%235f6368' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E")
+    no-repeat right 8px center;
+  color: var(--dt-fg);
+  font: inherit;
+}
+
+.picker input:focus-visible,
+.choice-button:focus-visible {
+  outline: 2px solid var(--dt-brand-line);
+  outline-offset: 1px;
+}
+
+.picker input[aria-invalid="true"] {
+  border-color: var(--dt-warn);
+}
+
+.picker-popup {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: calc(100% + 2px);
+  border: 1px solid var(--dt-border);
+  border-radius: 6px;
+  background: var(--dt-bg);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+  max-height: 260px;
+  overflow: auto;
+}
+
+.picker-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+}
+
+.picker-group {
+  padding: 6px 10px 2px;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--dt-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.picker-option {
+  padding: 5px 10px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.picker-option.is-active,
+.picker-option:hover {
+  background: var(--dt-warm-soft);
+}
+
+.picker-option[aria-selected="true"] {
+  font-weight: 650;
+}
+
+.picker-note {
+  margin: 0;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--dt-muted);
+}
+
+.picker-warning {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--dt-warn);
+}
+
+.choice-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.choice-button {
+  padding: 4px 10px;
+  border: 1px solid var(--dt-border);
+  border-radius: 999px;
+  background: var(--dt-bg);
+  color: var(--dt-fg);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.choice-button.is-checked {
+  border-color: var(--dt-warm-border);
+  background: var(--dt-warm-soft);
+  font-weight: 650;
+}

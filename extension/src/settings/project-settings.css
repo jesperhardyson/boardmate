@@ -1,0 +1,877 @@
+/* Project settings on one page. Only tokens from
+   ui/styles.css, so light and dark themes follow ADO. Brand red is --dt-brand. */
+
+.ps-page {
+  /* Status pills and info boxes (S2/S4), the same on both settings pages. A hue mixed with the theme's background
+     or text color, like ui/styles.css: light theme gives the approved colors (ok #e3f3ee/#0f6b47, neutral
+     #f1f3f2/#5d6765, attention #fdf0e3/#8a4b12, info #f2f5f8/#34465a) and both themes keep 4.5:1 (pill-tones.test.ts). */
+  --ps-ok-bg: color-mix(in srgb, #169b71 12%, var(--dt-bg));
+  --ps-ok-fg: color-mix(in srgb, #049e62 60%, var(--dt-fg));
+  --ps-neutral-bg: color-mix(in srgb, #8a9b93 12%, var(--dt-bg));
+  --ps-neutral-fg: color-mix(in srgb, #869794 60%, var(--dt-fg));
+  --ps-attention-bg: color-mix(in srgb, #ee8216 12%, var(--dt-bg));
+  --ps-attention-fg: color-mix(in srgb, #d16809 60%, var(--dt-fg));
+  --ps-info-bg: color-mix(in srgb, #93acc5 12%, var(--dt-bg));
+  --ps-info-fg: color-mix(in srgb, #496d95 50%, var(--dt-fg));
+  /* The accent on selected toggle pills and links (S6–S8): light theme #e7f0ef / #0f5e5a, 4.5:1 in both themes. */
+  --ps-accent-bg: color-mix(in srgb, #0f695f 10%, var(--dt-bg));
+  --ps-accent-fg: color-mix(in srgb, #048881 60%, var(--dt-fg));
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: color-mix(in srgb, var(--dt-fg) 3%, var(--dt-bg));
+}
+
+.ps-top {
+  background: var(--dt-bg);
+  border-bottom: 1px solid var(--dt-border);
+  padding: 20px 32px 8px;
+}
+
+.ps-main {
+  flex: 1;
+  width: 100%;
+  max-width: 880px;
+  box-sizing: border-box;
+  padding: 24px 32px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ps-card {
+  background: var(--dt-bg);
+  border: 1px solid var(--dt-border);
+  border-radius: 8px;
+}
+
+.ps-activation {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+}
+
+.ps-activation-text {
+  flex: 1;
+}
+
+.ps-activation h2 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+
+.ps-activation p {
+  margin: 0;
+  color: var(--dt-muted);
+}
+
+/* Toggle (role="switch"): brand red when on. */
+.ps-switch {
+  flex: none;
+  width: 44px;
+  height: 24px;
+  border: none;
+  border-radius: 12px;
+  padding: 2px;
+  display: flex;
+  justify-content: flex-start;
+  background: color-mix(in srgb, var(--dt-fg) 28%, var(--dt-bg));
+  cursor: pointer;
+}
+
+.ps-switch[aria-checked="true"] {
+  justify-content: flex-end;
+  background: var(--dt-brand);
+}
+
+.ps-switch > span {
+  width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--dt-brand-fg);
+}
+
+/* The sources' switch: 40×22. */
+.ps-switch-sm {
+  width: 40px;
+  height: 22px;
+  padding: 3px;
+}
+
+.ps-switch-sm > span {
+  width: 16px;
+  height: 16px;
+}
+
+.ps-switch:focus-visible,
+.ps-panel-head:focus-visible,
+.ps-chip:focus-within,
+.ps-cell:focus-visible,
+.ps-pair:focus-visible,
+.ps-info-action:focus-visible,
+.ps-setting select:focus-visible {
+  outline: 2px solid var(--dt-link);
+  outline-offset: 2px;
+}
+
+.ps-switch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.ps-off-note {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 6px;
+  color: var(--dt-warn);
+  background: color-mix(in srgb, var(--dt-warn) 14%, transparent);
+}
+
+.ps-panels {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ps-panels.is-off .ps-panel {
+  opacity: 0.55;
+  filter: grayscale(1);
+}
+
+.ps-panel {
+  overflow: hidden;
+}
+
+.ps-panel-heading {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.ps-panel-head {
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  border: none;
+  background: none;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ps-panel-head:disabled {
+  cursor: default;
+}
+
+.ps-panel-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dt-brand-line);
+  background: color-mix(in srgb, var(--dt-brand) 8%, var(--dt-bg));
+}
+
+.ps-panel-titles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ps-panel-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ps-panel-summary {
+  color: var(--dt-muted);
+  font-size: 13px;
+}
+
+.ps-pill {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.ps-pill.is-ok {
+  color: var(--ps-ok-fg);
+  background: var(--ps-ok-bg);
+}
+
+.ps-pill.is-neutral {
+  color: var(--ps-neutral-fg);
+  background: var(--ps-neutral-bg);
+}
+
+.ps-pill.is-attention {
+  color: var(--ps-attention-fg);
+  background: var(--ps-attention-bg);
+}
+
+/* An info box: neutral blue-grey with an info icon; real warnings keep the warm warning style. */
+.ps-info {
+  margin: 0;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--ps-info-fg);
+  background: var(--ps-info-bg);
+}
+
+.ps-info > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.ps-info-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ps-info-text p {
+  margin: 0;
+}
+
+/* A link-style button at the right of an info box (e.g. "How templates work"). */
+.ps-info-action {
+  font: inherit;
+  font-size: 13px;
+  flex: none;
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--ps-accent-fg);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ps-info-action:hover {
+  text-decoration: underline;
+}
+
+.ps-chevron {
+  flex: none;
+  color: var(--dt-muted);
+  transition: transform 0.15s;
+}
+
+[aria-expanded="true"] > .ps-chevron {
+  transform: rotate(180deg);
+}
+
+.ps-panel-body {
+  border-top: 1px solid var(--dt-border);
+  padding: 16px 20px 20px 70px;
+}
+
+.ps-panel-body[hidden] {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .ps-top,
+  .ps-main {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .ps-panel-body {
+    padding-left: 20px;
+  }
+  .ps-cols {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-chevron {
+    transition: none;
+  }
+}
+
+/* ---- shared save bar ---- */
+.ps-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 32px;
+  background: var(--dt-bg);
+  border-top: 1px solid var(--dt-border);
+}
+
+.ps-savebar[hidden] {
+  display: none;
+}
+
+.ps-save-count {
+  color: var(--dt-muted);
+}
+
+.ps-save-status {
+  flex: 1;
+  font-size: 13px;
+  color: var(--dt-muted);
+}
+
+.ps-save-status.is-error {
+  color: var(--dt-error);
+}
+
+.ps-savebar .btn-ghost:disabled,
+.ps-savebar .dt-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---- panel content ---- */
+.ps-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ps-stack-sm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ps-muted {
+  margin: 0;
+  color: var(--dt-muted);
+  font-size: 13px;
+}
+
+/* A panel's lead paragraph (S7/S8). */
+.ps-lead {
+  margin: 0;
+  font-size: 14px;
+  color: var(--dt-tone);
+}
+
+.ps-desc {
+  display: block;
+  color: var(--dt-muted);
+  font-size: 13px;
+}
+
+.ps-label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dt-muted);
+}
+
+.ps-check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.ps-check input {
+  margin-top: 3px;
+  accent-color: var(--dt-brand-line);
+}
+
+.ps-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ps-col {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ps-col legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+.ps-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ps-chip {
+  font: inherit;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--dt-border);
+  background: var(--dt-bg);
+  color: var(--dt-muted);
+  cursor: pointer;
+}
+
+.ps-chip.is-on {
+  border-color: var(--dt-brand-line);
+  color: var(--dt-error);
+  background: color-mix(in srgb, var(--dt-brand) 6%, var(--dt-bg));
+}
+
+.ps-chip input {
+  margin: 0;
+  accent-color: var(--dt-brand-line);
+}
+
+
+.ps-type-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--dt-fg) 30%, var(--dt-bg));
+}
+
+
+
+
+.ps-footnote {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--dt-muted);
+  background: color-mix(in srgb, var(--dt-fg) 4%, var(--dt-bg));
+}
+
+/* Break down work item: one row per parent type, the child types as toggle pills. */
+.ps-pair-tools {
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+}
+
+.ps-pair-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--dt-border);
+  border-radius: 12px;
+}
+
+.ps-pair-parent {
+  flex: none;
+  width: 150px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.ps-pair-parent strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ps-pair-arrow {
+  flex: none;
+  color: var(--dt-muted);
+}
+
+.ps-pair-kids {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ps-pair {
+  font: inherit;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--dt-border);
+  background: var(--dt-bg);
+  color: var(--dt-fg);
+  cursor: pointer;
+}
+
+.ps-pair:hover {
+  border-color: var(--ps-accent-fg);
+}
+
+.ps-pair[aria-pressed="true"] {
+  border-color: var(--ps-accent-fg);
+  background: var(--ps-accent-bg);
+  color: var(--ps-accent-fg);
+}
+
+/* The small checkbox in the pill (decoration; the state is aria-pressed). */
+.ps-pair-box {
+  flex: none;
+  position: relative;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1.5px solid color-mix(in srgb, var(--dt-fg) 45%, var(--dt-bg));
+  background: var(--dt-bg);
+}
+
+[aria-pressed="true"] > .ps-pair-box {
+  border-color: var(--ps-accent-fg);
+  background: var(--ps-accent-fg);
+}
+
+[aria-pressed="true"] > .ps-pair-box::after {
+  content: "";
+  position: absolute;
+  left: 3.5px;
+  top: 0.5px;
+  width: 3px;
+  height: 7px;
+  border: solid var(--dt-bg);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+.ps-pair-rel {
+  font-size: 11px;
+  color: var(--dt-muted);
+}
+
+/* Settings as cards side by side. */
+.ps-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ps-setting {
+  border: 1px solid var(--dt-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 14px;
+}
+
+.ps-setting-select {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ps-setting select {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  width: 120px;
+  padding: 7px 10px;
+  border: 1px solid var(--dt-border);
+  border-radius: 8px;
+  background: var(--dt-bg);
+  color: var(--dt-fg);
+}
+
+.ps-setting strong {
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .ps-pair-row {
+    flex-wrap: wrap;
+  }
+
+  .ps-pair-parent {
+    width: auto;
+  }
+
+  .ps-settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Sources: every source as the same card. */
+.ps-source {
+  border: 1px solid var(--dt-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ps-source-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ps-source-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ps-source-text strong {
+  font-size: 14px;
+}
+
+/* What shows while the source is on, indented under the switch (40 px + 12 px gap). */
+.ps-source-more {
+  margin-left: 52px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.ps-found {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ps-found-title {
+  padding: 0;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dt-muted);
+}
+
+.ps-found ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ps-found li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--dt-muted);
+}
+
+.ps-found-name {
+  color: var(--dt-fg);
+  font-weight: 600;
+}
+
+.ps-repo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 24px;
+}
+
+@media (max-width: 640px) {
+  .ps-source-more {
+    margin-left: 0;
+  }
+}
+
+/* Fields and roles */
+.ps-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--dt-muted);
+}
+
+.ps-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--dt-muted);
+}
+
+.ps-dot.is-own {
+  background: var(--dt-brand);
+}
+
+/* A card per type: two columns where there's room, one on narrow screens. */
+.ps-type-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 10px;
+}
+
+.ps-type-card {
+  border: 1px solid var(--dt-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ps-type-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ps-type-card-head h3 {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ps-type-state {
+  font-size: 12px;
+  color: var(--dt-muted);
+}
+
+.ps-type-state.is-own {
+  color: var(--dt-brand-line);
+  font-weight: 600;
+}
+
+.ps-type-roles {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.ps-type-roles > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.ps-type-roles dt {
+  color: var(--dt-muted);
+}
+
+.ps-type-roles dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.ps-show-all {
+  align-self: flex-start;
+}
+
+.ps-cell-wrap {
+  position: relative;
+}
+
+.ps-cell {
+  font: inherit;
+  font-size: 13px;
+  width: 100%;
+  min-width: 84px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 1px solid var(--dt-border);
+  border-radius: 6px;
+  background: var(--dt-bg);
+  color: var(--dt-fg);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ps-cell.is-own {
+  border-color: var(--dt-brand-line);
+}
+
+.ps-cell.is-missing {
+  display: block;
+  border: none;
+  padding: 5px 9px;
+  color: var(--dt-muted);
+  cursor: default;
+}
+
+.ps-cell-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ps-picker {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 220px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--dt-bg);
+  border: 1px solid var(--dt-border);
+  border-radius: 6px;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--dt-fg) 14%, transparent);
+}
+
+.ps-picker label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ps-picker select {
+  font: inherit;
+  padding: 5px 8px;
+  border: 1px solid var(--dt-border);
+  border-radius: 4px;
+  background: var(--dt-bg);
+  color: var(--dt-fg);
+}

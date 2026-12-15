@@ -1,0 +1,80 @@
+---
+title: Connect your AI provider
+seoTitle: "Connect OpenAI, OpenRouter or Azure OpenAI to Boardmate"
+description: Reach your AI service with one shared key for the organization or a personal key per person, and what each choice means.
+order: 2
+---
+
+Boardmate has no server of its own. The AI features (the field panel, the chat, Break down, test steps and the AI
+checks in Insights) call your AI service straight from the browser, with a key. Until a key is available, an AI feature
+shows a form where you can add your own key; everything else keeps working.
+
+There are two ways to provide the key. An administrator chooses in **Organization settings › Boardmate › AI
+connection**.
+
+| | Personal keys | Shared key |
+|---|---|---|
+| Set by | Each person, the first time they use an AI feature | An administrator, once |
+| Who can read the key | Only that person | **Everyone who uses Boardmate** in the organization |
+| Providers | OpenRouter, OpenAI, Azure OpenAI, OpenAI-compatible | OpenRouter, OpenAI |
+
+A personal key always wins over the shared key.
+
+## Shared key
+
+1. Open **Organization settings › Boardmate › AI connection** and choose **Shared key**.
+2. Choose the **provider** (OpenRouter or OpenAI). Both use their fixed address.
+3. Check the **model**. The recommended model is filled in: `openai/gpt-4.1-mini` for OpenRouter, `gpt-4.1-mini` for
+   OpenAI.
+4. Enter the **API key** and select **Save**.
+
+The key field is cleared after saving, and the key is never shown again. **Remove key** deletes it; also revoke it at
+the provider.
+
+<div class="callout callout-warning">
+
+Everyone who can use Boardmate in the organization can read the shared key with the browser's developer tools, and can
+replace it. Use a key made only for Boardmate, and set a spending limit at the provider.
+
+</div>
+
+**Each person confirms it.** The first time someone uses the shared key, and whenever its provider, model or key
+changes, Boardmate shows **Confirm the AI setting** (or **The AI setting has changed**) with what changed. Nothing is
+sent until they choose **Use this setting and send**. Boardmate can't show who changed the setting, so people should
+ask an administrator if they didn't expect a change.
+
+## Personal keys
+
+With no shared key, each person sees **Your AI key** the first time they open an AI feature. The key is stored in
+Azure DevOps under that person's account, and only they can read it. Nothing has to be set up for the organization.
+Under each AI feature, **Change key** replaces it.
+
+Choose the provider, check the model and enter the key, then **Save**. Azure OpenAI and OpenAI-compatible services also
+need their **address**.
+
+## Notes per provider
+
+| Provider | What to know |
+|---|---|
+| OpenRouter | Fixed address. Use a model that supports tool calls, for example `openai/gpt-4.1-mini`. |
+| OpenAI | Fixed address. Recommended: `gpt-4.1-mini`. |
+| Azure OpenAI | Personal keys only. The address is `https://<resource>.openai.azure.com/openai/v1` (the v1 API, no `?api-version=`), and the model is your **deployment name**. |
+| OpenAI-compatible | Personal keys only. Any service with the OpenAI chat completions API that supports streaming and tool calls. Enter its `https://…/v1` address. |
+
+<div class="callout callout-note">
+
+The service must accept calls from the browser (CORS) over HTTPS. Boardmate never follows redirects from the AI
+service. Anthropic isn't offered yet.
+
+</div>
+
+## Where content goes
+
+Under each AI feature a line says where content goes, for example "Content is sent to OpenRouter with the
+organization's shared key." Content goes from the browser straight to that provider, under your agreement with it, and
+you pay the provider for what the model uses. See
+[Data, permissions and the AI provider](/docs/security/data-and-permissions/).
+
+## Next
+
+[Choose which projects](/docs/getting-started/projects/) use Boardmate.

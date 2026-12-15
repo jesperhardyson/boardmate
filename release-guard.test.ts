@@ -1,0 +1,125 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test } from "vitest";
+
+// The publishing workflows: who may publish, with which token, under which version, and to whom the dev package is shared.
+const workflow = (name: string) => readFileSync(join(import.meta.dirname, ".github/workflows", name), "utf8");
+
+/** The job's text: from `  <name>:` to the next job at the same level. */
+function job(yml: string, name: string): string {
+  const start = yml.indexOf(`\n  ${name}:\n`);
+  expect(start, name).toBeGreaterThan(-1);
+  const rest = yml.slice(start + 1);
+  const next = rest.slice(1).search(/\n  [a-z][a-z0-9-]*:\n/);
+  return next === -1 ? rest : rest.slice(0, next + 1);
+}
+
+test("ci.yml: publish-prod fails without an explicit version", () => {
+  const j = job(workflow("ci.yml"), "publish-prod");
+  expect(j).toMatch(/VERSION: \$\{\{ inputs\.version \}\}/);
+  expect(j).toMatch(/if \[ -z "\$VERSION" \]; then[\s\S]*?A version is required[\s\S]*?exit 1/);
+});
+
+test("ci.yml: publish-prod runs only on a manual prod run, after verify, unshared", () => {
+  const j = job(workflow("ci.yml"), "publish-prod");
+  expect(j).toContain("if: github.event_name == 'workflow_dispatch' && inputs.track == 'prod'");
+  expect(j).toMatch(/needs: verify/);
+  expect(j).toMatch(/--overrides-file extension\/overrides\.prod\.json/);
+  expect(j).toMatch(/require\('\.\/extension\/overrides\.prod\.json'\)\.id/);
+  expect(j).not.toMatch(/--share-with/);
+});
+
+test("ci.yml: publish-dev shares with vars.ADO_SHARE_ORG only, with no hard-coded org fallback", () => {
+  const j = job(workflow("ci.yml"), "publish-dev");
+  expect(j).toMatch(/SHARE_ORG: \$\{\{ vars\.ADO_SHARE_ORG \}\}/);
+  // No `vars.*_ORG || 'some-org'` fallback: a package must never be shared with a guessed org.
+  expect(workflow("ci.yml")).not.toMatch(/_ORG\s*\|\|/);
+  expect(j).toMatch(/if \[ -z "\$SHARE_ORG" \]; then[\s\S]*?exit 0/);
+});
+
+// Global PATs stop working on 2026-12-01: both publish jobs sign in to Entra ID with workload identity
+// federation (no secret) and keep VSCE_PAT only as a fallback until the Entra path has published once.
+test("the marketplace-token action signs in with Entra ID, masks the token and falls back to VSCE_PAT", () => {
+  const action = readFileSync(join(import.meta.dirname, ".github/actions/marketplace-token/action.yml"), "utf8");
+  expect(action).toMatch(/using: composite/);
+  expect(action).toMatch(/if: inputs\.client-id != ''\s*\n\s+uses: azure\/login@v2/);
+  expect(action).toMatch(/allow-no-subscriptions: true/);
+  expect(action).toContain("az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798");
+  expect(action.match(/::add-mask::\$token/g)).toHaveLength(2);
+  expect(action).toContain('echo "PUBLISH_TOKEN=$token" >> "$GITHUB_ENV"');
+  expect(action).not.toMatch(/echo "?\$token"?\s*$/m);
+});
+
+for (const name of ["publish-dev", "publish-prod"]) {
+  test(`ci.yml: ${name} gets an OIDC token through the action and publishes with PUBLISH_TOKEN`, () => {
+    const j = job(workflow("ci.yml"), name);
+    expect(j).toMatch(/permissions:\s*\n\s+id-token: write\s*\n\s+contents: read/);
+    expect(j).toMatch(
+      /uses: \.\/\.github\/actions\/marketplace-token\s*\n\s+with:\s*\n\s+client-id: \$\{\{ vars\.AZURE_CLIENT_ID \}\}\s*\n\s+tenant-id: \$\{\{ vars\.AZURE_TENANT_ID \}\}\s*\n\s+pat: \$\{\{ secrets\.VSCE_PAT \}\}/,
+    );
+    // The local action needs the checkout first.
+    expect(j.indexOf("actions/checkout@v4")).toBeLessThan(j.indexOf("./.github/actions/marketplace-token"));
+    expect(j).toContain('--token "$PUBLISH_TOKEN"');
+    expect(j).not.toMatch(/ADO_SERVICES_(PAT|ORG)/);
+  });
+}
+
+test("no workflow publishes with the PAT directly", () => {
+  expect(workflow("ci.yml")).not.toMatch(/--token "\$VSCE_PAT"/);
+});
+
+test("entra-whoami.yml: manual only, prints the Marketplace profile id", () => {
+  const yml = workflow("entra-whoami.yml");
+  const on = yml.split(/^on:\s*$/m)[1]!.split(/^[a-z]/m)[0]!;
+  expect(on.match(/^  [a-z_]+:/gm)).toEqual(["  workflow_dispatch:"]);
+  expect(yml).toMatch(/^permissions:\s*\n\s+id-token: write\s*\n\s+contents: read\s*$/m);
+  expect(yml).toContain("_apis/profile/profiles/me");
+  expect(yml).toContain("allow-no-subscriptions: true");
+});
+
+test("ci.yml: the package artifact and the published dev VSIX get the same run-numbered version", () => {
+  const ci = workflow("ci.yml");
+  const versions = [...ci.matchAll(/^\s+VERSION: (.+)$/gm)].map((m) => m[1]);
+  // package-vsix and publish-dev number by run; publish-prod takes the explicit version input.
+  expect(versions.length).toBe(3);
+  expect(versions.filter((v) => v.includes("github.run_number"))).toHaveLength(2);
+  expect(versions).toContain("${{ inputs.version }}");
+});
+
+test("ci.yml: publish-dev waits for Marketplace validation so a rejected package fails the job", () => {
+  // tfx's own wait crashes (undefined versions), so tfx exits early and our poller decides.
+  const ci = workflow("ci.yml");
+  expect(ci).toContain("--no-wait-validation");
+  expect(ci).toMatch(/node extension\/marketplace-validation\.mjs "\$PUBLISHER" "\$EXTENSION_ID" "\$VERSION"/);
+});
+
+test("ci.yml: publish-dev runs one at a time and a newer push cancels an older publish (versions can't race)", () => {
+  const job = workflow("ci.yml").split(/^  publish-dev:/m)[1]!.split(/^  [a-z-]+:/m)[0]!;
+  expect(job).toMatch(/concurrency:\s*\n\s+group: publish-dev\s*\n\s+cancel-in-progress: true/);
+});
+
+test("ci.yml: one PR job, docs and site skipped, older runs cancelled, VSIX artifact on demand", () => {
+  const ci = workflow("ci.yml");
+  expect(ci).toMatch(/^concurrency:\s*\n\s+group: ci-\$\{\{ github\.ref \}\}\s*\n\s+cancel-in-progress: true/m);
+  // The product site (site/) has its own workflow (site.yml), so it never runs this one.
+  expect(ci.match(/paths-ignore: \["docs\/\*\*", "\*\*\/\*\.md", "design\/\*\*", "site\/\*\*"\]/g)).toHaveLength(2);
+  const job = (name: string) => ci.split(new RegExp(`^  ${name}:`, "m"))[1]!.split(/^  [a-z-]+:/m)[0]!;
+  expect(job("verify")).toContain("if: github.event_name != 'push'");
+  expect(job("package-vsix")).toContain("if: github.event_name == 'workflow_dispatch'");
+  expect(job("publish-dev")).not.toContain("needs:");
+  expect(job("publish-prod")).toContain("needs: verify");
+});
+
+test("ci.yml: publish-prod requires a CHANGELOG.md entry before building, and adds What's new before publishing", () => {
+  const j = job(workflow("ci.yml"), "publish-prod");
+  const check = j.indexOf('node extension/changelog.mjs check "$VERSION"');
+  const install = j.indexOf("- run: npm ci");
+  const whatsNew = j.indexOf("node extension/changelog.mjs whats-new");
+  const publish = j.indexOf("npx tfx-cli extension publish");
+  expect(check).toBeGreaterThan(-1);
+  expect(check).toBeLessThan(install);
+  expect(whatsNew).toBeGreaterThan(install);
+  expect(whatsNew).toBeLessThan(publish);
+  // The dev listing is untouched.
+  expect(job(workflow("ci.yml"), "publish-dev")).not.toContain("changelog.mjs");
+});

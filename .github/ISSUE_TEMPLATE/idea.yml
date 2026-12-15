@@ -1,0 +1,11 @@
+name: Idea
+description: Suggest a feature or an improvement.
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What would you like Boardmate to do, and what problem would it solve for you?
+    validations:
+      required: true

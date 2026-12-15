@@ -1,0 +1,131 @@
+/* The export view for test questions (the dialog; ADO's theme via the styles.css variables). */
+.tq {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 4px 8px;
+  font-size: 14px;
+  color: var(--dt-fg);
+}
+
+.tq-title {
+  margin: 0;
+  font-size: 18px;
+}
+
+.tq p {
+  margin: 0;
+}
+
+.tq-muted {
+  font-size: 12.5px;
+  color: var(--dt-muted);
+}
+
+.tq-note {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--dt-warm-soft);
+  font-size: 13px;
+}
+
+.tq-error {
+  color: var(--dt-error);
+}
+
+.tq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tq-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--dt-border);
+  border-radius: 6px;
+  background: var(--dt-surface);
+}
+
+.tq-text {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  font: inherit;
+  color: var(--dt-fg);
+  background: var(--dt-bg);
+  border: 1px solid var(--dt-border);
+  border-radius: 4px;
+  padding: 6px 8px;
+}
+
+.tq-field,
+.tq-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.tq-field select {
+  font: inherit;
+  color: var(--dt-fg);
+  background: var(--dt-bg);
+  border: 1px solid var(--dt-border);
+  border-radius: 4px;
+  padding: 4px 6px;
+  max-width: 100%;
+}
+
+.tq-text:focus-visible,
+.tq-field select:focus-visible,
+.tq-check input:focus-visible {
+  outline: 2px solid var(--dt-link);
+  outline-offset: 1px;
+}
+
+.tq-history {
+  margin: 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--dt-border);
+  font-size: 13px;
+}
+
+.tq-history dt {
+  color: var(--dt-muted);
+  font-size: 12px;
+}
+
+.tq-history dd {
+  margin: 0 0 4px;
+  white-space: pre-wrap;
+}
+
+.tq-warn {
+  color: var(--dt-warn);
+  font-size: 13px;
+}
+
+.tq-actions,
+/* The footer (Download, Clear, Close) stays at the bottom when the list scrolls. */
+.tq-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--dt-border);
+  padding: 10px 0 8px;
+  background: var(--dt-bg);
+}
+
+.tq-actions {
+  justify-content: flex-end;
+}

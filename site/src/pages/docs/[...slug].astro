@@ -1,0 +1,117 @@
+---
+// One documentation page: breadcrumbs, the sidebar (a menu on narrow screens), the page, "On this page" for longer
+// pages and links to the previous and next page in reading order.
+import { render } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import DocsNav from "../../components/docs/DocsNav.astro";
+import Icon from "../../components/Icon.astro";
+import { docPages } from "../../lib/docs";
+import { SITE } from "../../config";
+import { breadcrumbList, faqPage, faqsFromHtml, ogImagePath, techArticle } from "../../lib/seo";
+import "../../styles/docs.css";
+
+export async function getStaticPaths() {
+  const pages = await docPages();
+  return pages.map((page) => ({ params: { slug: page.slug }, props: { slug: page.slug } }));
+}
+
+const pages = await docPages();
+const index = pages.findIndex((p) => p.slug === Astro.props.slug);
+const page = pages[index];
+const prev = pages[index - 1];
+const next = pages[index + 1];
+const { Content, headings } = await render(page.entry);
+const toc = headings.filter((h) => h.depth === 2);
+
+// Structured data from what the page shows: the article, the breadcrumbs below, and on the FAQ page its questions.
+const url = new URL(page.href, SITE.url).href;
+const crumbs = [
+  { name: "Docs", href: "/docs/" },
+  { name: page.section.label, href: `/docs/#${page.section.id}` },
+  { name: page.title, href: page.href },
+];
+const jsonLd = [
+  techArticle({
+    headline: page.title,
+    description: page.description,
+    url,
+    image: new URL(ogImagePath(page.href) ?? "/og-image.png", SITE.url).href,
+    section: page.section.label,
+  }),
+  breadcrumbList(crumbs),
+];
+if (page.slug === "troubleshooting/faq") jsonLd.push(faqPage(faqsFromHtml(page.entry.rendered?.html ?? ""), url));
+---
+
+<Base title={page.entry.data.seoTitle ?? page.title} heading={page.title} description={page.description} current="docs" jsonLd={jsonLd}>
+  <div class="wrap docs-layout">
+    <aside class="docs-side">
+      <DocsNav current={page.slug} label="Documentation" />
+    </aside>
+
+    <details class="docs-menu">
+      <summary>
+        <Icon name="menu" />
+        <span>{page.section.label}</span>
+      </summary>
+      <DocsNav current={page.slug} label="Documentation (menu)" />
+    </details>
+
+    <article class="docs-main">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href={crumbs[0].href}>{crumbs[0].name}</a></li>
+          <li><a href={crumbs[1].href}>{crumbs[1].name}</a></li>
+          <li aria-current="page">{crumbs[2].name}</li>
+        </ol>
+      </nav>
+      <h1>{page.title}</h1>
+      <p class="docs-lead">{page.description}</p>
+      <div class="prose docs-prose">
+        <Content />
+      </div>
+
+      <nav class="pager" aria-label="Previous and next page">
+        {
+          prev ? (
+            <a class="pager-prev" href={prev.href} rel="prev">
+              <span class="pager-label">
+                <Icon name="arrowLeft" />
+                Previous
+              </span>
+              <span class="pager-title">{prev.title}</span>
+            </a>
+          ) : (
+            <span />
+          )
+        }
+        {
+          next && (
+            <a class="pager-next" href={next.href} rel="next">
+              <span class="pager-label">
+                Next
+                <Icon name="arrowRight" />
+              </span>
+              <span class="pager-title">{next.title}</span>
+            </a>
+          )
+        }
+      </nav>
+    </article>
+
+    {
+      toc.length >= 3 && (
+        <aside class="docs-toc" aria-labelledby="toc-title">
+          <p id="toc-title" class="docs-toc-title">On this page</p>
+          <ul>
+            {toc.map((h) => (
+              <li>
+                <a href={`#${h.slug}`}>{h.text}</a>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )
+    }
+  </div>
+</Base>

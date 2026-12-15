@@ -1,0 +1,905 @@
+/* The project's Prompt templates (lazy): the list, the filters, the help and the edit drawer. Only tokens from
+   ui/styles.css, so light and dark themes follow ADO. */
+
+/* ---- the "How templates work" help (expanded from the info box's link, S6) ---- */
+.tp-help {
+  border-radius: 10px;
+  padding-top: 14px;
+  background: var(--ps-info-bg, color-mix(in srgb, #93acc5 12%, var(--dt-bg)));
+  color: var(--dt-fg);
+}
+
+.tp-filter:focus-visible,
+.tp-act:focus-visible,
+.tp-search:focus-visible,
+.td-var:focus-visible,
+.td-x:focus-visible,
+.td-pin button:focus-visible,
+.td-delete:focus-visible {
+  outline: 2px solid var(--dt-link);
+  outline-offset: 2px;
+}
+
+.tp-help-body {
+  padding: 0 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tp-help-body > p {
+  margin: 0;
+  color: var(--dt-tone);
+}
+
+.tp-help-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.tp-help-grid section {
+  background: var(--dt-bg);
+  border-radius: 6px;
+  padding: 12px;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tp-help-grid h4 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.tp-help-grid p,
+.tp-help-grid ol {
+  margin: 0;
+}
+
+.tp-help-grid ol {
+  padding-left: 18px;
+}
+
+.tp-help-example {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* ---- the toolbar: search, filter pills with counts, New template at the right ---- */
+.tp-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tp-search {
+  font: inherit;
+  font-size: 14px;
+  width: 240px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 7px 12px;
+  border: 1px solid var(--dt-border);
+  border-radius: 8px;
+  background: var(--dt-bg);
+  color: var(--dt-fg);
+}
+
+.tp-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tp-filter {
+  font: inherit;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--dt-border);
+  background: var(--dt-bg);
+  color: var(--dt-fg);
+  cursor: pointer;
+}
+
+/* The selected pill is dark in the light theme (#1f2523 / white) and inverted in the dark theme. */
+.tp-filter[aria-pressed="true"] {
+  background: var(--dt-fg);
+  border-color: var(--dt-fg);
+  color: var(--dt-bg);
+}
+
+.tp-new {
+  margin-left: auto;
+}
+
+/* ---- groups and rows ---- */
+.tp-group {
+  margin: 0;
+  padding: 6px 2px;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dt-muted);
+}
+
+.tp-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--dt-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.tp-row {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--dt-border);
+}
+
+.tp-row:last-child {
+  border-bottom: none;
+}
+
+.tp-row:hover {
+  background: color-mix(in srgb, var(--dt-fg) 2%, var(--dt-bg));
+}
+
+.tp-row-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tp-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tp-row-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.tp-desc {
+  font-size: 13px;
+  color: var(--dt-muted);
+}
+
+/* A hidden template: toned down (60 %) with the Hidden badge; the actions keep full contrast. */
+.tp-row.is-inactive .tp-row-text,
+.tp-row.is-inactive .tp-tag {
+  opacity: 0.6;
+}
+
+.tp-tag {
+  flex: none;
+  font-size: 11px;
+  white-space: nowrap;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--dt-border);
+  color: var(--dt-tone);
+}
+
+.tp-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 8px;
+  border-radius: 999px;
+  color: var(--ps-neutral-fg, var(--dt-muted));
+  background: var(--ps-neutral-bg, color-mix(in srgb, var(--dt-fg) 7%, var(--dt-bg)));
+}
+
+.tp-badge.is-outline {
+  font-weight: 400;
+  background: none;
+  border: 1px solid var(--dt-border);
+  color: var(--dt-tone);
+}
+
+/* The row's actions show on hover and keyboard focus (and while the details are open); always on touch screens. */
+.tp-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0;
+}
+
+.tp-row:hover .tp-actions,
+.tp-row:focus-within .tp-actions,
+.tp-row.is-expanded .tp-actions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .tp-actions {
+    opacity: 1;
+  }
+}
+
+.tp-act {
+  font: inherit;
+  font-size: 13px;
+  padding: 5px 10px;
+  border: 1px solid var(--dt-border);
+  border-radius: 8px;
+  background: var(--dt-bg);
+  color: var(--dt-fg);
+  cursor: pointer;
+}
+
+.tp-act:hover {
+  border-color: var(--dt-brand-line);
+}
+
+.tp-act[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--dt-fg) 6%, var(--dt-bg));
+}
+
+.tp-foot-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--dt-muted);
+}
+
+@media (max-width: 640px) {
+  .tp-search {
+    width: 100%;
+  }
+
+  .tp-new {
+    margin-left: 0;
+  }
+
+  .tp-row-main {
+    flex-wrap: wrap;
+  }
+}
+
+.tp-details {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  background: color-mix(in srgb, var(--dt-fg) 4%, var(--dt-bg));
+}
+
+.tp-details dt {
+  font-weight: 600;
+  margin-top: 6px;
+}
+
+.tp-details dd {
+  margin: 2px 0 0;
+}
+
+.tp-details pre,
+.td-trial-result pre,
+.td-answer pre {
+  margin: 0;
+  white-space: pre-wrap;
+  font: inherit;
+  font-size: 13px;
+}
+
+/* ---- the edit drawer ---- */
+.td-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+
+.td-backdrop {
+  position: absolute;
+  inset: 0;
+  /* A 35 % dark scrim over the page (S6b), the same in both themes. */
+  background: rgba(20, 26, 25, 0.35);
+}
+
+.td-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(560px, 100vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--dt-bg);
+  color: var(--dt-fg);
+  box-shadow: -20px 0 50px -20px rgba(0, 0, 0, 0.35);
+}
+
+.td-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--dt-border);
+}
+
+.td-head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.td-sub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--dt-muted);
+}
+
+/* The editor's fields (S6b): 14 px text, 8 px radius and an accent focus ring. */
+.td-body .dt-field input,
+.td-body .dt-field textarea,
+.td-body .dt-field select {
+  font-size: 14px;
+  border-radius: 8px;
+}
+
+.td-body .dt-field textarea {
+  line-height: 21px;
+  resize: vertical;
+}
+
+.td-body .dt-field input:focus-visible,
+.td-body .dt-field textarea:focus-visible,
+.td-body .dt-field select:focus-visible,
+.td-combo input:focus-visible {
+  outline: none;
+  border-color: var(--dt-brand-line);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dt-brand-line) 25%, transparent);
+}
+
+/* Hints outside a .dt-field (types, wiki pages) look like the fields' hints. */
+.td-body .dt-hint {
+  color: var(--dt-muted);
+  font-size: 12px;
+}
+
+/* A group's label (Applies to types, Pinned wiki pages) with its hint inline. */
+.td-label {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.td-label-hint {
+  font-weight: 400;
+  color: var(--dt-muted);
+}
+
+.td-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.td-pills .ps-pair {
+  gap: 4px;
+  padding: 4px 10px;
+}
+
+.td-head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.td-x {
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--dt-tone);
+  cursor: pointer;
+}
+
+.td-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-size: 14px;
+}
+
+.td-help {
+  padding: 12px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  background: var(--ps-info-bg, color-mix(in srgb, #93acc5 12%, var(--dt-bg)));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.td-help p {
+  margin: 0;
+}
+
+.td-context {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  background: color-mix(in srgb, var(--dt-fg) 4%, var(--dt-bg));
+}
+
+.td-context svg {
+  flex: none;
+  color: var(--dt-muted);
+}
+
+/* The project context link: the link color like "How templates work", never the browser's blue or visited purple. */
+.td-context a,
+.td-context a:visited {
+  color: var(--dt-link);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.td-context a:hover {
+  text-decoration: underline;
+}
+
+.td-context a:focus-visible {
+  outline: 2px solid var(--dt-link);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
+.td-label-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.td-vars,
+.td-types,
+.td-wiki {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.td-var {
+  font: inherit;
+  font-size: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--dt-border);
+  background: color-mix(in srgb, var(--dt-fg) 2%, var(--dt-bg));
+  color: var(--dt-tone);
+  cursor: pointer;
+}
+
+.td-var-more {
+  font-family: inherit;
+  color: var(--dt-link);
+  background: none;
+  border-color: transparent;
+}
+
+/* "Insert:" and the variables as monospace chips. */
+.td-var-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--dt-muted);
+}
+
+.td-var:hover {
+  border-color: var(--dt-brand-line);
+  color: var(--dt-fg);
+}
+
+.td-field-insert {
+  font: inherit;
+  font-size: 13px;
+  align-self: flex-start;
+  padding: 4px 8px;
+  border: 1px solid var(--dt-border);
+  border-radius: 4px;
+  background: var(--dt-bg);
+  color: var(--dt-fg);
+}
+
+.td-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 480px) {
+  .td-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.td-pin {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--dt-border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.td-pin button {
+  font: inherit;
+  margin-left: auto;
+  border: none;
+  background: none;
+  color: var(--dt-muted);
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.td-pins {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.td-pin svg {
+  flex: none;
+  color: var(--dt-muted);
+}
+
+.td-pin-path {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.td-combo {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.td-combo input {
+  font: inherit;
+  font-size: 13px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border: 1px solid var(--dt-border);
+  border-radius: 8px;
+  background: var(--dt-bg);
+  color: var(--dt-fg);
+}
+
+.td-listbox,
+.td-trial-popup {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 4px 0;
+  font-size: 13px;
+  background: var(--dt-bg);
+  border: 1px solid var(--dt-border);
+  border-radius: 6px;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--dt-fg) 14%, transparent);
+}
+
+.td-trial-popup .mention-list {
+  position: static;
+  box-shadow: none;
+  border: none;
+}
+
+.td-listbox-group {
+  margin: 0;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dt-muted);
+}
+
+.td-option {
+  display: flex;
+  gap: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.td-option span:first-child {
+  flex: 1;
+}
+
+.td-option.is-active,
+.td-option:hover {
+  background: color-mix(in srgb, var(--dt-brand) 6%, var(--dt-bg));
+}
+
+.td-option[aria-disabled="true"] {
+  cursor: default;
+}
+
+.td-pinned {
+  color: var(--dt-hue-green);
+}
+
+.td-trial {
+  border: 1px solid var(--dt-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: color-mix(in srgb, var(--dt-fg) 2%, var(--dt-bg));
+}
+
+.td-trial h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.td-trial-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.td-trial-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.td-run:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.td-trial-result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.td-step {
+  border: 1px solid var(--dt-border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.td-step-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.td-step-text {
+  margin: 0;
+  color: var(--dt-tone);
+}
+
+.td-unsaved {
+  font-size: 12px;
+  font-weight: 400;
+  padding: 0 8px;
+  border-radius: 10px;
+  color: var(--dt-warn);
+  background: color-mix(in srgb, var(--dt-warn) 14%, transparent);
+}
+
+.td-answer {
+  /* Like a suggestion card (K1): the page's surface, a 1 px border and a 3 px accent edge at the left. */
+  padding: 10px 12px;
+  border: 1px solid var(--dt-border);
+  border-left: 3px solid var(--dt-brand-line);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 20px;
+  background: var(--dt-bg);
+}
+
+.td-answer-label {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ps-accent-fg, var(--dt-brand-line));
+}
+
+/* Run: a secondary button with the accent's border and text. */
+.td-run {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  flex: none;
+  padding: 7px 12px;
+  border: 1px solid var(--ps-accent-fg, var(--dt-brand-line));
+  border-radius: 8px;
+  background: var(--dt-bg);
+  color: var(--ps-accent-fg, var(--dt-brand-line));
+  cursor: pointer;
+}
+
+.td-run:focus-visible {
+  outline: 2px solid var(--dt-link);
+  outline-offset: 2px;
+}
+
+.td-ai-badge {
+  font-weight: 600;
+  color: var(--dt-ai);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.td-confirm {
+  padding: 12px 20px;
+  border-top: 1px solid var(--dt-border);
+  background: color-mix(in srgb, var(--dt-warn) 10%, var(--dt-bg));
+}
+
+.td-confirm p {
+  margin: 0 0 8px;
+}
+
+.td-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--dt-border);
+}
+
+.td-grow {
+  flex: 1;
+}
+
+.td-foot .btn-ghost,
+.td-foot .btn-primary {
+  font-size: 14px;
+  padding: 8px 14px;
+  border-radius: 8px;
+}
+
+.td-foot .btn-primary {
+  padding: 8px 16px;
+}
+
+.td-delete {
+  font: inherit;
+  font-size: 14px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--dt-error);
+  cursor: pointer;
+}
+
+.td-foot .btn-primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* The editor's counter and warnings (unknown variable, long instruction, invalid reference name) and the checkboxes
+   for several fields. Moved here from the organization's old editor (templates-admin.css), which the project's drawer
+   never loaded. --dt-warn and --dt-tone on the form's surface are measured in styles.test.ts. */
+.tmpl-count {
+  color: var(--dt-tone);
+  font-size: 12px;
+}
+
+.tmpl-warn {
+  color: var(--dt-warn);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tmpl-checks {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.tmpl-checks legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.tmpl-checks .dt-hint {
+  flex-basis: 100%;
+  color: var(--dt-muted);
+  font-size: 12px;
+}
+
+.tmpl-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+/* The organization's Trial run: the project is chosen first. */
+.td-trial-project {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+.td-project-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  border: 1px solid var(--dt-border);
+  border-radius: 6px;
+}
+
+.td-project-list li + li {
+  border-top: 1px solid var(--dt-border);
+}
+
+.td-project {
+  font: inherit;
+  font-size: 13px;
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  border: none;
+  background: none;
+  color: var(--dt-fg);
+  cursor: pointer;
+}
+
+.td-project:hover {
+  background: color-mix(in srgb, var(--dt-fg) 5%, var(--dt-bg));
+}
+
+.td-project:focus-visible {
+  outline: 2px solid var(--dt-link);
+  outline-offset: -2px;
+}
