@@ -24,6 +24,9 @@ export function ConfirmCard({ connection, changed, firstTime = false, onConfirm,
   // The organization's own server: anyone can change its address, so it is shown in full. A fixed provider's address
   // is in the source and never changes, so it has no row (a move away from the own server shows as a provider change).
   if (connection.provider === "openai-compatible") rows.push({ label: c.address, value: connection.baseUrl, field: "address" });
+  // A fixed provider's address can only change with a release; show that on the provider row, which stands for it.
+  const isChanged = (field: ChangedField) =>
+    changed.includes(field) || (field === "provider" && changed.includes("address") && !rows.some((r) => r.field === "address"));
   return (
     <section className="aic-card">
       <h3>{firstTime ? c.firstTitle : c.changedTitle}</h3>
@@ -34,7 +37,7 @@ export function ConfirmCard({ connection, changed, firstTime = false, onConfirm,
             <tr key={r.field}>
               <th scope="row">{r.label}</th>
               <td>{r.value}</td>
-              {!firstTime && <td className={changed.includes(r.field) ? "is-changed" : undefined}>{changed.includes(r.field) ? c.changed : c.unchanged}</td>}
+              {!firstTime && <td className={isChanged(r.field) ? "is-changed" : undefined}>{isChanged(r.field) ? c.changed : c.unchanged}</td>}
             </tr>
           ))}
         </tbody>

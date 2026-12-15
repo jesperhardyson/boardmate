@@ -59,6 +59,12 @@ test("a fixed provider shows no address row even when the address changed (it mo
   expect(screen.getByText("Provider").closest("tr")!.textContent).toContain("Changed");
 });
 
+test("a fixed provider whose address alone changed marks the provider row as changed", () => {
+  render(<ConfirmCard connection={connection} changed={["address"]} onConfirm={vi.fn()} onCancel={vi.fn()} />);
+  expect(screen.getByText("Provider").closest("tr")!.textContent).toContain("Changed");
+  expect(screen.getByText("Model").closest("tr")!.textContent).toContain("Unchanged");
+});
+
 test("an organization's own server shows its address even when only the model changed", () => {
   const own: KeyConnection = { ...connection, provider: "openai-compatible", model: "qwen", baseUrl: "https://llm.contoso.local/v1" };
   render(<ConfirmCard connection={own} changed={["model"]} onConfirm={vi.fn()} onCancel={vi.fn()} />);

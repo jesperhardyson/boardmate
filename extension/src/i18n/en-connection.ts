@@ -6,7 +6,7 @@ export const CONNECTION = {
   personalIntro: "Your own key, for your own use. It's stored in Azure DevOps under your account, and your content goes straight from your browser to the AI service.",
   modes: {
     personal: { name: "Personal keys", description: "Each person adds their own key. Nothing to set up here.", setup: "Setup: None", readers: "Can read the key: Only that person" },
-    shared: { name: "Shared key", description: "One setting for everyone, saved here once.", setup: "Setup: None", readers: "Can read the key: Everyone using Boardmate" },
+    shared: { name: "Shared key", description: "One setting for everyone, saved here once.", setup: "Setup: None", readers: "Can read the setting and any key: Everyone using Boardmate" },
   },
   risk: "Everyone who can use Boardmate here can read this setting, and any key, with their browser's developer tools, and can change it. If you use a key, make one only for Boardmate and set a spending limit at the provider.",
   note: "When this setting changes, each person confirms it once before anything more is sent.",
@@ -27,7 +27,7 @@ export const CONNECTION = {
   didRemoveSetting: "The setting is removed.",
   invalid: "Enter a model and a key (your own server may not need one). An address must start with https://, or http:// for localhost, and hold no password.",
   saveFailed: "The key couldn't be saved. Check that you may change this setting, and try again.",
-  removeFailed: "The key couldn't be removed. Try again.",
+  removeFailed: "The setting couldn't be removed. Try again.",
   readFailed: "The AI connection couldn't be read, so nothing can be changed right now. Reload the page to try again.",
   providers: { openai: "OpenAI", openrouter: "OpenRouter", "azure-openai": "Azure OpenAI", "openai-compatible": "OpenAI-compatible service", anthropic: "Anthropic" },
   sentWith: {

@@ -23,7 +23,7 @@ const fill = (label: RegExp, value: string) => fireEvent.input(screen.getByLabel
 test("each mode says who can read the key", async () => {
   render(<ConnectionPanel store={fakeStore()} />);
   expect(await screen.findByText(/Can read the key: Only that person/)).toBeTruthy();
-  expect(screen.getByText(/Can read the key: Everyone using Boardmate/)).toBeTruthy();
+  expect(screen.getByText(/Can read the setting and any key: Everyone using Boardmate/)).toBeTruthy();
 });
 
 test("the shared mode shows the risk before anything is saved", async () => {
