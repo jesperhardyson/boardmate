@@ -1,11 +1,11 @@
 import { CONNECTION } from "../i18n/en-connection";
-import type { ChangedField, KeyConnection } from "./connection";
+import type { ChangedField, ConnectionView } from "./connection";
 import "./connection.css";
 
 // Rule 3: a shared setting anyone can write. Nothing goes to the AI service until this user has accepted it.
 
 export interface ConfirmCardProps {
-  connection: KeyConnection;
+  connection: ConnectionView;
   changed: ChangedField[];
   /** This user has never confirmed a shared setting, so nothing "changed". */
   firstTime?: boolean;
@@ -17,7 +17,7 @@ export interface ConfirmCardProps {
 
 export function ConfirmCard({ connection, changed, firstTime = false, busy = false, onConfirm, onCancel }: ConfirmCardProps) {
   const c = CONNECTION.confirm;
-  const keyText = !connection.apiKey ? c.keyNone : firstTime ? c.keyNew : changed.includes("key") ? c.keyValue : "";
+  const keyText = !connection.hasKey ? c.keyNone : firstTime ? c.keyNew : changed.includes("key") ? c.keyValue : "";
   const rows: { label: string; value: string; field: ChangedField }[] = [
     { label: c.provider, value: CONNECTION.providers[connection.provider], field: "provider" },
     { label: c.model, value: connection.model, field: "model" },

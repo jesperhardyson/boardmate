@@ -13,6 +13,13 @@ export interface ConnectionFields {
 
 export type KeyConnection = ConnectionFields & { source: "personal" | "shared" };
 
+/** What may be shown or kept in component state about a connection: never the key, only whether there is one. */
+export type ConnectionView = Pick<KeyConnection, "source" | "provider" | "model" | "baseUrl"> & { hasKey: boolean };
+
+export function viewOf(c: KeyConnection): ConnectionView {
+  return { source: c.source, provider: c.provider, model: c.model, baseUrl: c.baseUrl, hasKey: c.apiKey !== "" };
+}
+
 export type ChangedField = "provider" | "model" | "key" | "address";
 
 export type ResolvedConnection =

@@ -1,11 +1,11 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
 import { afterEach, expect, test, vi } from "vitest";
 import { ConfirmCard } from "./ConfirmCard";
-import type { KeyConnection } from "./connection";
+import type { ConnectionView } from "./connection";
 
 afterEach(cleanup);
 
-const connection: KeyConnection = { source: "shared", provider: "openrouter", model: "openai/gpt-4.1-mini", apiKey: "the-secret-key", baseUrl: "https://openrouter.ai/api/v1", auth: "bearer" };
+const connection: ConnectionView = { source: "shared", provider: "openrouter", model: "openai/gpt-4.1-mini", hasKey: true, baseUrl: "https://openrouter.ai/api/v1" };
 
 test("says nothing has been sent, names what changed and that the author is unknown", () => {
   render(<ConfirmCard connection={connection} changed={["key"]} onConfirm={vi.fn()} onCancel={vi.fn()} />);
@@ -41,7 +41,7 @@ test("nothing happens until the user chooses, and each button does its own thing
 });
 
 test("an organization's own server shows its full address", () => {
-  const own: KeyConnection = { ...connection, provider: "openai-compatible", model: "qwen", baseUrl: "https://llm.contoso.local/v1" };
+  const own: ConnectionView = { ...connection, provider: "openai-compatible", model: "qwen", baseUrl: "https://llm.contoso.local/v1" };
   render(<ConfirmCard connection={own} changed={["address"]} onConfirm={vi.fn()} onCancel={vi.fn()} />);
   const row = screen.getByText("Address").closest("tr")!;
   expect(row.textContent).toContain("https://llm.contoso.local/v1");
@@ -66,7 +66,7 @@ test("a fixed provider whose address alone changed marks the provider row as cha
 });
 
 test("an organization's own server shows its address even when only the model changed", () => {
-  const own: KeyConnection = { ...connection, provider: "openai-compatible", model: "qwen", baseUrl: "https://llm.contoso.local/v1" };
+  const own: ConnectionView = { ...connection, provider: "openai-compatible", model: "qwen", baseUrl: "https://llm.contoso.local/v1" };
   render(<ConfirmCard connection={own} changed={["model"]} onConfirm={vi.fn()} onCancel={vi.fn()} />);
   const row = screen.getByText("Address").closest("tr")!;
   expect(row.textContent).toContain("https://llm.contoso.local/v1");

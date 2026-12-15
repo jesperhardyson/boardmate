@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks"
 import { CONNECTION as T } from "../i18n/en-connection";
 import { ConfirmCard } from "./ConfirmCard";
 import { ConnectionPanel } from "./ConnectionPanel";
-import { hostOf, resolveConnection, type ConnectionStore, type KeyConnection, type ResolvedConnection } from "./connection";
+import { hostOf, resolveConnection, viewOf, type ChangedField, type ConnectionStore, type ConnectionView, type KeyConnection } from "./connection";
 
 // Stands in front of an AI feature: the feature only starts with a connection this user has accepted.
 
@@ -33,8 +33,16 @@ const notifying = (store: ConnectionStore, onSaved: () => void): ConnectionStore
 
 export { hostOf };
 
+/** The gate's state: what may be shown (rule 1: never the key, which stays in a ref). */
+type GateState =
+  | { kind: "ready"; view: ConnectionView }
+  | { kind: "needs-confirmation"; view: ConnectionView; changed: ChangedField[]; firstTime: boolean }
+  | { kind: "not-configured" };
+
 export function ConnectionGate({ store, onCancel, children }: ConnectionGateProps) {
-  const [state, setState] = useState<ResolvedConnection | "failed" | null>(null);
+  const [state, setState] = useState<GateState | "failed" | null>(null);
+  // The connection with its key: in a ref, never in component state (rule 1). Set in the same step as the state.
+  const connection = useRef<KeyConnection | null>(null);
   const [changingKey, setChangingKey] = useState(false);
   const [generation, setGeneration] = useState(0);
   const [confirming, setConfirming] = useState(false);
@@ -54,7 +62,14 @@ export function ConnectionGate({ store, onCancel, children }: ConnectionGateProp
       (next) => {
         if (mine !== loads.current) return;
         done();
-        setState(next);
+        connection.current = next.kind === "not-configured" ? null : next.connection;
+        setState(
+          next.kind === "ready"
+            ? { kind: "ready", view: viewOf(next.connection) }
+            : next.kind === "needs-confirmation"
+              ? { kind: "needs-confirmation", view: viewOf(next.connection), changed: next.changed, firstTime: next.firstTime }
+              : { kind: "not-configured" },
+        );
         setChangingKey(false);
         setGeneration((g) => g + 1);
       },
@@ -73,11 +88,11 @@ export function ConnectionGate({ store, onCancel, children }: ConnectionGateProp
   if (state === "failed") return <p className="chat-error" role="alert">{T.readFailed}</p>;
   if (state.kind === "ready") {
     // Rule 7: the user always sees where content goes.
-    const { source, provider, baseUrl, apiKey } = state.connection;
+    const { source, provider, baseUrl, hasKey } = state.view;
     // Your own server is named by its host, since "OpenAI-compatible service" says nothing about where content goes.
     const target = provider === "openai-compatible" ? hostOf(baseUrl) : T.providers[provider];
     // A function, so a "$" in a host is shown as it is and not read as a replacement pattern.
-    const sentWith = (apiKey ? T.sentWith[source] : T.sentWith.noKey[source]).replace("{provider}", () => target);
+    const sentWith = (hasKey ? T.sentWith[source] : T.sentWith.noKey[source]).replace("{provider}", () => target);
     return (
       <>
         {changingKey && (
@@ -94,7 +109,7 @@ export function ConnectionGate({ store, onCancel, children }: ConnectionGateProp
             <p className="ps-muted">{sentWith}</p>
             {source === "personal" && <button type="button" className="btn-ghost" onClick={() => setChangingKey(true)}>{T.changeKey}</button>}
           </div>
-          <Generation key={generation}>{children(state.connection)}</Generation>
+          <Generation key={generation}>{connection.current && children(connection.current)}</Generation>
         </div>
       </>
     );
@@ -102,16 +117,18 @@ export function ConnectionGate({ store, onCancel, children }: ConnectionGateProp
   if (state.kind === "not-configured") return <ConnectionPanel store={panelStore} modes={["personal"]} />;
   return (
     <ConfirmCard
-      connection={state.connection}
+      connection={state.view}
       changed={state.changed}
       firstTime={state.firstTime}
       onCancel={onCancel}
       busy={confirming}
       onConfirm={() => {
         if (confirmingNow.current) return;
+        const accepted = connection.current;
+        if (!accepted) return;
         confirmingNow.current = true;
         setConfirming(true);
-        store.confirm(state.connection).then(load, () => {
+        store.confirm(accepted).then(load, () => {
           confirmingNow.current = false;
           setConfirming(false);
           setState("failed");
