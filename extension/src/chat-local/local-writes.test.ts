@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, test } from "vitest";
+import { ADO_NOT_RESPONDING } from "@boardmate/shared/src/ai/engine/ado-fetch";
 import type { CreateWorkItemRequest } from "@boardmate/shared";
 import { adoUrlsFor } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
 import { localChatStream } from "./local-chat";
@@ -123,7 +124,7 @@ describe("localCreateWorkItem", () => {
 
   test("unknown ADO addresses create nothing, and make no call", async () => {
     const f = ado();
-    await expect(localCreateWorkItem(req(), deps(f.fetchFn, { getAdoUrls: async () => null }))).rejects.toThrow();
+    await expect(localCreateWorkItem(req(), deps(f.fetchFn, { getAdoUrls: async () => null }))).rejects.toThrow(ADO_NOT_RESPONDING);
     expect(f.calls).toEqual([]);
   });
 

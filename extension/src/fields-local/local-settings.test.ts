@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, test, vi } from "vitest";
+import { ADO_NOT_RESPONDING } from "@boardmate/shared/src/ai/engine/ado-fetch";
 import { DEFAULT_DOC_CAPABILITIES, type SseChunk } from "@boardmate/shared";
 import type { ConnectionStore } from "../ai-connection/connection";
 import { adoUrlsFor } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
@@ -93,7 +94,7 @@ describe("local settings reads", () => {
     const deps = { ...settingsDeps(s.fetchFn), getAdoUrls: async () => null };
     expect(await localFieldRoles(PROJECT, deps)).toBeNull();
     expect(await localEditorFields(PROJECT, deps)).toBe(STANDARD_EDITOR_FIELDS);
-    await expect(localPromptPreview(PROJECT, 7, template, { ...previewDeps(s.fetchFn), getAdoUrls: async () => null })).rejects.toThrow();
+    await expect(localPromptPreview(PROJECT, 7, template, { ...previewDeps(s.fetchFn), getAdoUrls: async () => null })).rejects.toThrow(ADO_NOT_RESPONDING);
     expect(s.urls).toEqual([]);
   });
 });
