@@ -1,5 +1,8 @@
 import { isFieldRef, MAX_VARIABLE_CHARS, TEMPLATE_FORMATS, type TemplateFormat } from "@boardmate/shared";
 import { validTemplateTargets, validTemplateTypes, validTemplateWikiPages } from "@boardmate/shared/src/template-output";
+import { isDocumentMissing } from "../host";
+import { TEMPLATE_CONFLICT, TEMPLATE_SAVE_FAILED } from "../i18n/en-host";
+import { fill } from "../i18n/en";
 
 export interface StoredPromptTemplate {
   id: string;
@@ -17,6 +20,11 @@ export interface StoredPromptTemplate {
   targets?: string[];
   /** Pinned wiki pages (step C): 1–3 page references. */
   wikiPages?: string[];
+  /**
+   * The document's __etag from the list read (not a template field, never stored as one). An update sends it, so a
+   * change by someone else since the list was read is a conflict instead of being overwritten.
+   */
+  etag?: string | number;
 }
 
 export interface ExtensionDataManagerLike {
@@ -86,28 +94,56 @@ function toTemplate(doc: unknown, id: string): StoredPromptTemplate {
   };
 }
 
-// ADO's Extension Data service rejects re-saving an existing document
-// without a matching __etag (400 Bad Request) — the same limitation host.ts's
-// getDataStore().setValue already solves for Project Context/the toggle. Read
-// the existing document (if there is one) to keep its __etag.
+const errorText = (e: unknown): string =>
+  typeof e === "object" && e !== null && typeof (e as { message?: unknown }).message === "string"
+    ? (e as { message: string }).message
+    : String(e);
+
+const etagOf = (doc: unknown): string | number | undefined => {
+  const e = (doc as { __etag?: unknown } | null | undefined)?.__etag;
+  return typeof e === "string" || typeof e === "number" ? e : undefined;
+};
+
+/** The template from a listed document, with the document's etag when it has one. */
+function listed(doc: unknown, id: string): StoredPromptTemplate {
+  const etag = etagOf(doc);
+  return { ...toTemplate(doc, id), ...(etag !== undefined ? { etag } : {}) };
+}
+
+/** The document's current etag; null = it doesn't exist. Other read errors are thrown. */
+async function currentEtag(mgr: ExtensionDataManagerLike, collection: string, docId: string): Promise<string | number | null> {
+  try {
+    return etagOf(await mgr.getDocument(collection, docId)) ?? null;
+  } catch (e) {
+    if (isDocumentMissing(e)) return null;
+    throw new Error(fill(TEMPLATE_SAVE_FAILED, { error: errorText(e) }));
+  }
+}
+
+// ADO's Extension Data service refuses an update without the document's current __etag. An edit sends the etag
+// from the list read the editor started from (`known`), so a change by someone else in between is a conflict
+// rather than silently overwritten. Without one (a new template) the document is read: only "doesn't exist"
+// means new; any other read error stops the save.
 async function saveWithEtag(
   mgr: ExtensionDataManagerLike,
   collection: string,
   docId: string,
   value: Record<string, unknown>,
+  known: string | number | undefined,
 ): Promise<void> {
-  let etag: unknown;
+  const etag = known ?? (await currentEtag(mgr, collection, docId));
   try {
-    const existing = (await mgr.getDocument(collection, docId)) as { __etag?: unknown };
-    etag = existing?.__etag;
-  } catch {
-    // the document doesn't exist yet — create a new one without etag
+    await mgr.setDocument(collection, {
+      ...value,
+      id: docId,
+      ...(etag != null ? { __etag: etag } : {}),
+    });
+  } catch (e) {
+    // Changed (or deleted, or created) by someone else since our read? Then it's a conflict, not an unknown error.
+    const now = await currentEtag(mgr, collection, docId).catch(() => undefined);
+    if (now !== undefined && now !== etag) throw new Error(TEMPLATE_CONFLICT);
+    throw new Error(fill(TEMPLATE_SAVE_FAILED, { error: errorText(e) }));
   }
-  await mgr.setDocument(collection, {
-    ...value,
-    id: docId,
-    ...(etag !== undefined ? { __etag: etag } : {}),
-  });
 }
 
 /**
@@ -121,7 +157,7 @@ export function createTemplateStore(mgr: ExtensionDataManagerLike): TemplateStor
       const docs = await listDocumentsSafe(mgr, ORG_COLLECTION);
       return docs.map((doc) => {
         const id = String((doc as Record<string, unknown>).id);
-        return toTemplate(doc, id.slice(PREFIX.length));
+        return listed(doc, id.slice(PREFIX.length));
       });
     },
     async listProjectTemplates(projectId) {
@@ -131,14 +167,14 @@ export function createTemplateStore(mgr: ExtensionDataManagerLike): TemplateStor
         .filter((doc) => String((doc as Record<string, unknown>).id).startsWith(prefix))
         .map((doc) => {
           const id = String((doc as Record<string, unknown>).id);
-          return toTemplate(doc, id.slice(prefix.length));
+          return listed(doc, id.slice(prefix.length));
         });
     },
     async saveOrgTemplate(t) {
-      await saveWithEtag(mgr, ORG_COLLECTION, `${PREFIX}${t.id}`, { ...toTemplate(t, t.id) });
+      await saveWithEtag(mgr, ORG_COLLECTION, `${PREFIX}${t.id}`, { ...toTemplate(t, t.id) }, t.etag);
     },
     async saveProjectTemplate(projectId, t) {
-      await saveWithEtag(mgr, PROJECT_COLLECTION, `${PREFIX}${projectId}:${t.id}`, { ...toTemplate(t, t.id) });
+      await saveWithEtag(mgr, PROJECT_COLLECTION, `${PREFIX}${projectId}:${t.id}`, { ...toTemplate(t, t.id) }, t.etag);
     },
     async deleteOrgTemplate(id) {
       await mgr.deleteDocument(ORG_COLLECTION, `${PREFIX}${id}`);

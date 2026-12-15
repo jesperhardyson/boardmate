@@ -231,8 +231,10 @@ export function TemplateDrawer(props: TemplateDrawerProps | OrgTemplateDrawerPro
 
   async function save(): Promise<void> {
     if (savingRef.current) return;
-    const payload = tools.templateOf(form, id ?? crypto.randomUUID());
-    if (!payload) return;
+    const built = tools.templateOf(form, id ?? crypto.randomUUID());
+    if (!built) return;
+    // An edit carries the etag from the list read it started from, so a concurrent change is a conflict.
+    const payload = isEdit && start.template.etag !== undefined ? { ...built, etag: start.template.etag } : built;
     savingRef.current = true;
     setSaving(true);
     setError(null);
