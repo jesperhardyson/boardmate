@@ -16,6 +16,7 @@ export const enChat = {
   "chat.stopped": "Response stopped.",
   "chat.interrupted": "Response interrupted.",
   "chat.typing": "The assistant is typing…",
+  "chat.answerReady": "Answer ready",
   "chat.newConversation": "New conversation",
   "chat.contextActive": "Project context on",
   "chat.contextPill": "Project context",

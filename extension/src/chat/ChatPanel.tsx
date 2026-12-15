@@ -363,6 +363,15 @@ export function ChatPanel(props: ChatPanelProps) {
   // The reply suggestions under the latest response: unchecked here (the lazy part cleans them), dropped on every send.
   const [suggestions, setSuggestions] = useState<string[] | undefined>(() => restored?.replySuggestions);
   const [stopped, setStopped] = useState(false);
+  // The one live region for answers (outside the log, which isn't live): "Answer ready" when a response has finished.
+  // Cleared when the next question is sent. Errors are alerts of their own; a stopped response says so on screen.
+  const [announce, setAnnounce] = useState("");
+  const wasSending = useRef(false);
+  useEffect(() => {
+    if (sending) setAnnounce("");
+    else if (wasSending.current && !error && !stopped && !offSeen) setAnnounce(t("chat.answerReady"));
+    wasSending.current = sending;
+  }, [sending]);
   // The latest response was based on the team's Project context (the meta chunk). null = no
   // response yet → the hub's value applies. Not saved.
   const [metaContext, setMetaContext] = useState<boolean | null>(null);
@@ -985,8 +994,9 @@ export function ChatPanel(props: ChatPanelProps) {
           </button>
         </header>
 
-        {/* Live region: screen readers announce new messages without moving focus. */}
-        <div className="chat-log" ref={logRef} onScroll={onLogScroll} role="log" aria-live="polite">
+        {/* Not live itself: a streamed answer would be read delta by delta (and the cards' statuses twice). The
+            visually hidden status after it says when an answer is ready. */}
+        <div className="chat-log" ref={logRef} onScroll={onLogScroll} role="log" aria-live="off">
           {/* The thread: one centred, readable column. */}
           <div className="chat-thread">
           {/* The Insights panel's greeting is a permanent part of its chat, not a placeholder — it stays
@@ -1146,9 +1156,10 @@ export function ChatPanel(props: ChatPanelProps) {
               <img className="msg-avatar" src={avatar} alt="" />
               <div className="bubble">
                 <span className="typing-dots" role="status" aria-label={t("chat.typing")}>
-                  <span />
-                  <span />
-                  <span />
+                  <span aria-hidden="true" />
+                  <span aria-hidden="true" />
+                  <span aria-hidden="true" />
+                  <span className="sr-only">{t("chat.typing")}</span>
                 </span>
               </div>
             </div>
@@ -1208,6 +1219,10 @@ export function ChatPanel(props: ChatPanelProps) {
             onPick={pickMention}
           />
         )}
+
+        <p className="sr-only" role="status" data-testid="chat-announce">
+          {announce}
+        </p>
 
         {off && <ProjectOffNotice href={settingsUrl} />}
         <div className="chat-composer">

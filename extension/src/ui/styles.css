@@ -1593,7 +1593,7 @@ input[type="radio"] {
   padding: 2px 0;
 }
 
-.typing-dots span {
+.typing-dots span:not(.sr-only) {
   width: 5px;
   height: 5px;
   border-radius: 50%;
@@ -1623,7 +1623,7 @@ input[type="radio"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .typing-dots span {
+  .typing-dots span:not(.sr-only) {
     animation: none;
     opacity: 0.6;
   }

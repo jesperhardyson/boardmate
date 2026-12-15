@@ -92,11 +92,13 @@ test("screen readers: the log is a live region, the typing indicator and status 
   const g = gated();
   const { container } = render(<ChatPanel store={chatStore} run={g.run} onApproveProposal={vi.fn()} />);
   const log = container.querySelector(".chat-log")!;
+  // The log isn't live itself (a streamed answer would be read delta by delta, and the cards' statuses twice).
   expect(log.getAttribute("role")).toBe("log");
-  expect(log.getAttribute("aria-live")).toBe("polite");
+  expect(log.getAttribute("aria-live")).toBe("off");
   ask("hi");
   const typing = await screen.findByRole("status", { name: t("chat.typing") });
   expect(typing.closest("[data-testid=chat-typing]")).not.toBeNull();
+  expect(typing.textContent).toBe(t("chat.typing"));
   g.push({ type: "status", text: "Using get_work_item…" });
   expect((await screen.findByTestId("chat-status")).getAttribute("role")).toBe("status");
   g.push({ type: "error", message: "backend responded 500" });
@@ -4298,4 +4300,21 @@ test("a run that throws after Stop shows no error", async () => {
   } finally {
     vi.useRealTimers();
   }
+});
+
+test("screen readers: one status outside the log announces when an answer is ready (not after an error)", async () => {
+  const g = gated();
+  const { container } = render(<ChatPanel store={chatStore} run={g.run} onApproveProposal={vi.fn()} />);
+  const live = container.querySelector("[data-testid=chat-announce]")!;
+  expect(live.getAttribute("role")).toBe("status");
+  expect(live.closest(".chat-log")).toBeNull();
+  expect(live.textContent).toBe("");
+  ask("hi");
+  await screen.findByTestId("chat-sending");
+  g.push({ type: "delta", text: "Hello there" });
+  await screen.findByText("Hello there");
+  expect(live.textContent).toBe("");
+  g.push({ type: "done" });
+  g.finish();
+  await waitFor(() => expect(live.textContent).toBe(t("chat.answerReady")));
 });
