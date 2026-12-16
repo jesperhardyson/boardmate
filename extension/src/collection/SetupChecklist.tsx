@@ -3,15 +3,16 @@ import type { SetupState } from "./setup-checklist";
 
 export interface SetupChecklistProps {
   state: SetupState;
-  /** Opens and shows the step's section (0 = AI connection, 1 = Which projects). */
-  onOpen: (step: 0 | 1) => void;
+  /** Opens and shows the step's section (0 = AI connection, 1 = Which projects, 2 = the Environment card). */
+  onOpen: (step: 0 | 1 | 2) => void;
 }
 
-/** The organization page's first-run checklist (S1, lazy chunk): two steps, "n of 2 done" and a progress bar. */
+/** The organization page's first-run checklist (S1, lazy chunk): three steps, "n of 3 done" and a progress bar. */
 export function SetupChecklist({ state, onOpen }: SetupChecklistProps) {
   const steps = [
     { title: t("setup.ai"), sub: t("setup.aiSub") },
     { title: t("setup.scope"), sub: t("setup.scopeSub") },
+    { title: t("setup.env"), sub: t("setup.envSub") },
   ];
   const next = state.done.indexOf(false);
   return (
@@ -28,7 +29,7 @@ export function SetupChecklist({ state, onOpen }: SetupChecklistProps) {
           const done = state.done[i]!;
           return (
             <li key={i} className={`org-setup-step${done ? " is-done" : i === next ? " is-next" : ""}`}>
-              <button type="button" className="org-setup-open" onClick={() => onOpen(i as 0 | 1)}>
+              <button type="button" className="org-setup-open" onClick={() => onOpen(i as 0 | 1 | 2)}>
                 <span className="org-setup-mark" aria-hidden="true">
                   {done ? "✓" : i + 1}
                 </span>

@@ -210,8 +210,19 @@ choose a different field or **None**; **Reset** brings back the suggestions for 
 ## Organization settings
 The organization's administrators find Boardmate under Organization settings (Collection settings on Server).
 The page looks like the project's:
-- A **setup checklist** at the top shows the two steps until they're done: choose how people reach AI, and choose which
-  projects use Boardmate.
+- A **setup checklist** at the top shows the setup steps until the first two are done: choose how people reach AI, and
+  choose which projects use Boardmate. A third step, **Environment check**, shows what the Environment card found.
+- **Environment:** says where the page runs, "Azure DevOps Services · organization *name*" or "Azure DevOps Server ·
+  collection *name*", and checks three things, each shown as available, **Missing** or **Couldn't be checked**, with
+  one sentence:
+  - **Organization reachable** (**Collection reachable** on Server): Boardmate can read from Azure DevOps. If this
+    fails, the other two aren't checked.
+  - **Search:** code search needs the Search extension. Wiki and work item search fall back to simpler searches without
+    it. On Server, ask your administrator to install the Search extension for the collection.
+  - **Analytics:** sprint history and flow questions in the chat need it. On Server, the Analytics extension must be
+    installed, and the server must support the OData version Boardmate uses (a 410 answer means it doesn't).
+  **Couldn't be checked** is not the same as missing: you may lack permission, or the request failed. The check reads
+  only, saves nothing, and runs again each time the page opens.
 - **AI connection:** a shared key for everyone, or personal keys, see
   [Set up the AI connection](#set-up-the-ai-connection).
 - **Which projects:** **Projects decide**, **All projects** or **Selected projects**. For selected
@@ -240,6 +251,15 @@ An administrator chooses between two ways in Organization settings → Boardmate
   addresses, or an OpenAI-compatible server of your own (https address, or http to localhost; the key is optional, and
   the server must allow Boardmate's origin through CORS). **Everyone who can use Boardmate here can read this key** with the browser's developer tools, and can
   replace it. Use a key made only for Boardmate, and set a spending limit at the provider.
+
+Before saving, select **Test connection** to try what is in the form without saving it. It sends a small request to the
+address in the form (a model-list or key lookup, or a short test message if the server has no model list), using the key
+in the field, or the saved key if the field is blank and the address is unchanged. It says whether the AI service
+answered, or why not (key refused, nothing at the address, no answer in time). If you changed the address, enter the key
+again first. For an own
+(OpenAI-compatible) server, a result that says the browser couldn't reach it often means the server doesn't allow this
+page's origin: add the origin shown in the message to the server's CORS settings. For a local address the browser's
+private network access may also block the call; Chrome can ask you to allow access to local network devices.
 
 For either, choose the **provider**, enter the **model** (the recommended model is filled in, for example
 `openai/gpt-4.1-mini` for OpenRouter and `gpt-4.1-mini` for OpenAI) and the **API key**, and select **Save**. For Azure

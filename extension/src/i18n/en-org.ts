@@ -4,8 +4,13 @@
 export { fill } from "./en";
 
 export const enOrg = {
-  intro: "Settings for the whole organization. Projects set up the rest themselves.",
-  badge: "Organization",
+  // {scope}: "organization" on Azure DevOps Services, "collection" on Server (scope.services / scope.server);
+  // {Scope} is the same word capitalized (the badge).
+  intro: "Settings for the whole {scope}. Projects set up the rest themselves.",
+  "scope.services": "organization",
+  "scope.server": "collection",
+  "badge.services": "Organization",
+  "badge.server": "Collection",
 
   // The panels' status pills: one vocabulary on both settings pages; the details are in the summary line.
   "pill.on": "On",
@@ -15,12 +20,12 @@ export const enOrg = {
   "panel.ai": "AI connection",
   "panel.scope": "Which projects",
   "panel.overview": "Project overview",
-  "panel.templates": "Organization prompt templates",
+  "panel.templates": "{Scope} prompt templates",
 
   "scope.off": "Projects decide",
   "scope.offDesc": "Each project turns on Boardmate in its own settings.",
   "scope.all": "All projects",
-  "scope.allDesc": "On for all projects in the organization.",
+  "scope.allDesc": "On for all projects in the {scope}.",
   "scope.selected": "Selected projects",
   "scope.selectedDesc": "Only the projects you select below.",
   "scope.choices": "Projects Boardmate is on for",
@@ -28,7 +33,7 @@ export const enOrg = {
   "scope.searchLabel": "Search projects",
   "scope.selectAll": "Select all",
   "scope.selectNone": "Clear selection",
-  "scope.none": "No projects found in the organization.",
+  "scope.none": "No projects found in the {scope}.",
   "scope.noMatch": "No projects match the search.",
   "scope.list": "Projects",
 
@@ -48,8 +53,8 @@ export const enOrg = {
   "pill.aiOwn": "Own keys",
   "sum.scopeOff": "Projects decide · {n} turned it on themselves",
   "sum.scopeOffUnknown": "Projects decide",
-  "sum.scopeAll": "All projects in the organization",
-  "sum.scopeSelected": "Selected projects · {n} of {total} turned on by the organization",
+  "sum.scopeAll": "All projects in the {scope}",
+  "sum.scopeSelected": "Selected projects · {n} of {total} turned on by the {scope}",
   "sum.overview": "What each project has turned on",
   "sum.overviewLoading": "Loading project settings …",
   "sum.overviewFailed": "Couldn't read the project settings",
@@ -60,7 +65,7 @@ export const enOrg = {
   "sum.templatesOne": "1 template · shown in all projects",
   "sum.templatesNone": "No custom templates · the standard templates are shown",
 
-  "active.org": "By the organization",
+  "active.org": "By the {scope}",
   "active.project": "By the project",
   "active.off": "Off",
   "feature.insights": "Insights",
@@ -72,7 +77,7 @@ export const enOrg = {
   yes: "On",
   none: "—",
 
-  "overview.intro": "Turned on: by the organization (Which projects) or by the project itself. Change the rest in the project's own settings.",
+  "overview.intro": "Turned on: by the {scope} (Which projects) or by the project itself. Change the rest in the project's own settings.",
   "overview.caption": "Project overview",
   "overview.project": "Project",
   "overview.active": "Turned on",
@@ -89,7 +94,32 @@ export const enOrg = {
   "overview.capped": "Showing the first {n} of {total} projects.",
   "overview.failed": "Couldn't read the project settings: {error}",
   "overview.loading": "Loading project settings …",
-  "overview.empty": "No projects found in the organization.",
+  "overview.empty": "No projects found in the {scope}.",
+
+  // The Environment card: where the page runs and whether what Boardmate needs is there. Never stored.
+  "env.title": "Environment",
+  "env.head.services": "Azure DevOps Services · organization {name}",
+  "env.head.server": "Azure DevOps Server · collection {name}",
+  "env.headNoName.services": "Azure DevOps Services",
+  "env.headNoName.server": "Azure DevOps Server",
+  "env.allOk": "Everything Boardmate needs is available",
+  "env.reach.services": "Organization reachable",
+  "env.reach.server": "Collection reachable",
+  "env.search": "Search",
+  "env.analytics": "Analytics",
+  "env.ok": "Available",
+  "env.missing": "Missing",
+  "env.unknown": "Couldn't be checked",
+  "env.checking": "Checking …",
+  "env.why.searchMissing": "Search isn't available. Code search needs the Search extension; wiki and work item search fall back to simpler searches.",
+  "env.why.analyticsMissing": "Sprint history and flow metrics are unavailable without Analytics.",
+  "env.why.unsupportedVersion": "This server's Analytics doesn't support the OData version Boardmate uses.",
+  "env.why.notAllowed": "You may not have permission to check this.",
+  "env.why.network": "Couldn't reach it.",
+  "env.why.notLoaded": "The check couldn't run. Reload the page to try again.",
+  "env.why.status": "Azure DevOps answered with an error ({status}).",
+  "env.why.notChecked": "Not checked because the {scope} couldn't be reached.",
+  "env.why.noAddress": "Couldn't find the {scope}'s address.",
 } as const;
 
 export type OrgStringKey = keyof typeof enOrg;

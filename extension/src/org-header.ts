@@ -22,3 +22,14 @@ export function isHostedPage(): boolean {
     return false;
   }
 }
+
+/** Services (organization) or Server (collection), and the host's name ("" when it can't be read). Server where the
+ * host can't be read, like isHostedPage. */
+export function pageEnvironment(): { kind: "services" | "server"; name: string } {
+  try {
+    const host = SDK.getHost();
+    return { kind: host?.isHosted === true ? "services" : "server", name: typeof host?.name === "string" ? host.name : "" };
+  } catch {
+    return { kind: "server", name: "" };
+  }
+}

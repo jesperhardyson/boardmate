@@ -9,7 +9,18 @@ import {
 } from "./chat-provider";
 
 /** A redirect throws instead of being followed, so the key never goes on to another address. */
-const fetchWithoutRedirect = (fetchFn: typeof fetch, url: string, init: RequestInit): Promise<Response> => fetchFn(url, { ...init, redirect: "error" });
+export const fetchWithoutRedirect = (fetchFn: typeof fetch, url: string, init: RequestInit): Promise<Response> => fetchFn(url, { ...init, redirect: "error" });
+
+/**
+ * The key header for the provider's auth style ("" = no key header at all, not an empty one: an OpenAI-compatible
+ * server may run without a key). Anthropic answers a browser's CORS preflight only when the request opts in with its
+ * direct browser access header (checked live 2026-12-14); it changes nothing for a server's call. Send these headers
+ * only through fetchWithoutRedirect.
+ */
+export function aiKeyHeaders(apiKey: string, auth: "bearer" | "api-key", provider: string): Record<string, string> {
+  const key: Record<string, string> = !apiKey ? {} : auth === "api-key" ? { "api-key": apiKey } : { Authorization: `Bearer ${apiKey}` };
+  return provider === "anthropic" ? { ...key, "anthropic-dangerous-direct-browser-access": "true" } : key;
+}
 
 export interface OpenRouterDeps {
   /** "" = no key header is sent (an OpenAI-compatible server without a key). */
@@ -114,16 +125,8 @@ export class OpenRouterProvider implements ChatProvider {
     this.name = deps.name ?? "openrouter";
   }
 
-  /** The key header for the provider's auth style. Anthropic answers a browser's CORS preflight only when the request
-   * opts in with its direct browser access header (checked live 2026-12-14); it changes nothing for a server's call. */
   private authHeader(): Record<string, string> {
-    // An OpenAI-compatible server may run without a key: then no key header at all, not an empty one.
-    const key: Record<string, string> = !this.deps.apiKey
-      ? {}
-      : this.deps.auth === "api-key"
-        ? { "api-key": this.deps.apiKey }
-        : { Authorization: `Bearer ${this.deps.apiKey}` };
-    return this.name === "anthropic" ? { ...key, "anthropic-dangerous-direct-browser-access": "true" } : key;
+    return aiKeyHeaders(this.deps.apiKey, this.deps.auth ?? "bearer", this.name);
   }
 
   async *stream(messages: ChatMessage[], opts: StreamOptions): AsyncIterable<ProviderChunk> {

@@ -3,7 +3,7 @@ import { test, expect, vi, beforeEach } from "vitest";
 const getHost = vi.fn();
 vi.mock("azure-devops-extension-sdk", () => ({ getHost: () => getHost() }));
 
-import { hostedOrgName, isHostedPage } from "./org-header";
+import { hostedOrgName, isHostedPage, pageEnvironment } from "./org-header";
 
 // (A braced body: mockReset() returns the spy, and vitest would run a returned function as a teardown.)
 beforeEach(() => {
@@ -49,4 +49,17 @@ test("isHostedPage is false (fail closed) when the host is missing, has no isHos
     throw new Error("SDK not initialized");
   });
   expect(isHostedPage()).toBe(false);
+});
+
+test("pageEnvironment: Services or Server with the host's name; Server and an empty name when the host can't be read", () => {
+  getHost.mockReturnValue({ name: "contoso", isHosted: true });
+  expect(pageEnvironment()).toEqual({ kind: "services", name: "contoso" });
+  getHost.mockReturnValue({ name: "DefaultCollection", isHosted: false });
+  expect(pageEnvironment()).toEqual({ kind: "server", name: "DefaultCollection" });
+  getHost.mockReturnValue(undefined);
+  expect(pageEnvironment()).toEqual({ kind: "server", name: "" });
+  getHost.mockImplementation(() => {
+    throw new Error("SDK not initialized");
+  });
+  expect(pageEnvironment()).toEqual({ kind: "server", name: "" });
 });

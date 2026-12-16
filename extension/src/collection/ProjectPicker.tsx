@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import type { AdoProject } from "../api/projects-client";
-import { t } from "../i18n/en-org";
+import { fill, t } from "../i18n/en-org";
 
 export interface ProjectPickerProps {
   projects: readonly AdoProject[];
@@ -8,10 +8,12 @@ export interface ProjectPickerProps {
   onChange: (ids: string[]) => void;
   /** Short line about what the project has turned on; undefined = unknown (no line). */
   summaryFor?: (projectId: string) => string | undefined;
+  /** "organization" or "collection": the page's wording. */
+  scopeWord: string;
 }
 
 /** Selected projects: search box, Select all and Clear selection (for the visible projects) and a list of checkboxes. */
-export function ProjectPicker({ projects, selectedIds, onChange, summaryFor }: ProjectPickerProps) {
+export function ProjectPicker({ projects, selectedIds, onChange, summaryFor, scopeWord }: ProjectPickerProps) {
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
   const filtered = q ? projects.filter((p) => p.name.toLowerCase().includes(q)) : projects;
@@ -38,7 +40,7 @@ export function ProjectPicker({ projects, selectedIds, onChange, summaryFor }: P
         </button>
       </div>
       {projects.length === 0 ? (
-        <p className="dt-note">{t("scope.none")}</p>
+        <p className="dt-note">{fill(t("scope.none"), { scope: scopeWord })}</p>
       ) : filtered.length === 0 ? (
         <p className="dt-note">{t("scope.noMatch")}</p>
       ) : (

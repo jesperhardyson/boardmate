@@ -5,11 +5,13 @@ export { fill } from "./en";
 
 export const enOrgSetup = {
   "setup.title": "Set up Boardmate",
-  "setup.progress": "{n} of 2 done",
+  "setup.progress": "{n} of 3 done",
   "setup.ai": "Choose how people reach AI",
   "setup.aiSub": "Share one key with everyone, or let each person add their own. Takes a couple of minutes.",
   "setup.scope": "Choose which projects",
   "setup.scopeSub": "Every project, selected ones, or let each project decide.",
+  "setup.env": "Environment check",
+  "setup.envSub": "Search and Analytics available",
   "setup.done": "Done",
   "setup.todo": "Not done yet",
 } as const;

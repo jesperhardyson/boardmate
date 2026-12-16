@@ -9,7 +9,7 @@ const projects: AdoProject[] = [
 ];
 
 test("lists all projects with checkboxes, checked per selectedIds", () => {
-  render(<ProjectPicker projects={projects} selectedIds={["id-2"]} onChange={vi.fn()} />);
+  render(<ProjectPicker scopeWord="organization" projects={projects} selectedIds={["id-2"]} onChange={vi.fn()} />);
   const checkboxes = screen.getAllByRole("checkbox") as HTMLInputElement[];
   expect(checkboxes).toHaveLength(2);
   const mine = screen.getByLabelText("My Project") as HTMLInputElement;
@@ -20,34 +20,34 @@ test("lists all projects with checkboxes, checked per selectedIds", () => {
 
 test("checking a project adds its ID in onChange", () => {
   const onChange = vi.fn();
-  render(<ProjectPicker projects={projects} selectedIds={[]} onChange={onChange} />);
+  render(<ProjectPicker scopeWord="organization" projects={projects} selectedIds={[]} onChange={onChange} />);
   fireEvent.click(screen.getByLabelText("My Project"));
   expect(onChange).toHaveBeenCalledWith(["id-1"]);
 });
 
 test("unchecking a project removes its ID from onChange", () => {
   const onChange = vi.fn();
-  render(<ProjectPicker projects={projects} selectedIds={["id-1", "id-2"]} onChange={onChange} />);
+  render(<ProjectPicker scopeWord="organization" projects={projects} selectedIds={["id-1", "id-2"]} onChange={onChange} />);
   fireEvent.click(screen.getByLabelText("My Project"));
   expect(onChange).toHaveBeenCalledWith(["id-2"]);
 });
 
 test("the search box filters the project list by name", () => {
-  render(<ProjectPicker projects={projects} selectedIds={[]} onChange={vi.fn()} />);
+  render(<ProjectPicker scopeWord="organization" projects={projects} selectedIds={[]} onChange={vi.fn()} />);
   fireEvent.input(screen.getByLabelText("Search projects"), { target: { value: "demo" } });
   expect(screen.queryByLabelText("My Project")).toBeNull();
   screen.getByLabelText("Demo project");
 });
 
 test("an empty project list shows a clear message", () => {
-  render(<ProjectPicker projects={[]} selectedIds={[]} onChange={vi.fn()} />);
+  render(<ProjectPicker scopeWord="organization" projects={[]} selectedIds={[]} onChange={vi.fn()} />);
   screen.getByText(/no projects/i);
 });
 
 test("Select all and Clear selection apply to the projects visible after the search", () => {
   const onChange = vi.fn();
   const three = [...projects, { id: "id-3", name: "Demo two" }];
-  render(<ProjectPicker projects={three} selectedIds={["id-1"]} onChange={onChange} />);
+  render(<ProjectPicker scopeWord="organization" projects={three} selectedIds={["id-1"]} onChange={onChange} />);
   fireEvent.input(screen.getByLabelText("Search projects"), { target: { value: "demo" } });
   fireEvent.click(screen.getByRole("button", { name: "Select all" }));
   expect(onChange).toHaveBeenLastCalledWith(["id-1", "id-2", "id-3"]);
@@ -57,7 +57,7 @@ test("Select all and Clear selection apply to the projects visible after the sea
 
 test("each project has a short line about what's turned on, tied to the checkbox"
 , () => {
-  render(<ProjectPicker projects={projects} selectedIds={[]} onChange={vi.fn()} summaryFor={(id) => (id === "id-1" ? "Insights · Wiki" : undefined)} />);
+  render(<ProjectPicker scopeWord="organization" projects={projects} selectedIds={[]} onChange={vi.fn()} summaryFor={(id) => (id === "id-1" ? "Insights · Wiki" : undefined)} />);
   const box = screen.getByLabelText("My Project");
   const desc = document.getElementById(box.getAttribute("aria-describedby")!);
   expect(desc?.textContent).toBe("Insights · Wiki");
@@ -75,11 +75,16 @@ test("search matches regardless of the browser locale (Turkish: 'I' must not low
     return upper.call(this, locales ?? "tr");
   });
   try {
-    render(<ProjectPicker projects={[{ id: "id-3", name: "Issue Tracker" }, ...projects]} selectedIds={[]} onChange={vi.fn()} />);
+    render(<ProjectPicker scopeWord="organization" projects={[{ id: "id-3", name: "Issue Tracker" }, ...projects]} selectedIds={[]} onChange={vi.fn()} />);
     fireEvent.input(screen.getByLabelText("Search projects"), { target: { value: "issue" } });
     screen.getByLabelText("Issue Tracker");
     expect(screen.queryByLabelText("My Project")).toBeNull();
   } finally {
     vi.restoreAllMocks();
   }
+});
+
+test("with no projects the note names the page's scope (collection on Server)", () => {
+  render(<ProjectPicker scopeWord="collection" projects={[]} selectedIds={[]} onChange={vi.fn()} />);
+  screen.getByText("No projects found in the collection.");
 });

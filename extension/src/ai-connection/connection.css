@@ -6,7 +6,7 @@
 .aic-mode-text, .aic-mode-readers { display: block; color: var(--dt-muted); font-size: 12px; }
 .aic-mode-readers.is-risk { color: var(--dt-warn); font-weight: 500; }
 .aic-form { display: flex; flex-direction: column; gap: 12px; max-width: 560px; }
-.aic-actions { display: flex; gap: 8px; align-items: center; }
+.aic-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 /* No box of its own, so the feature keeps the layout it has without the gate. */
 .aic-feature { display: contents; }
 .aic-feature[hidden] { display: none; }

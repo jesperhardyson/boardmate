@@ -10,15 +10,24 @@ that expand with a click.
 
 ## Setup checklist
 
-Until it's done, a checklist at the top shows the two setup steps: choose how people reach AI, and choose which
-projects use Boardmate.
+A checklist at the top shows the setup steps: choose how people reach AI, choose which projects use Boardmate, and
+read the environment check. It hides once the first two are done.
+
+## Environment
+
+Says whether the page runs on Azure DevOps Services or Server, and checks that the organization (collection on Server)
+is reachable and whether **Search** and **Analytics** are available. Each shows as available, **Missing** or
+**Couldn't be checked**, with one sentence. Without Search, code search is unavailable; wiki and work item search fall
+back to simpler searches. Without Analytics, sprint history and flow questions are unavailable. On Server, ask your administrator to install
+the missing extension. **Couldn't be checked** often means you lack permission, so it isn't the same as missing.
 
 ## AI connection
 
 How people reach your AI service: **Personal keys** (each person adds their own; nothing to set up here) or a
 **Shared key** (one key for everyone, saved here once, with OpenAI, OpenRouter or your own OpenAI-compatible server). The panel says plainly who can read
 the key: everyone who uses Boardmate can read a shared key. Each person confirms a shared setting, including the server address, before anything is
-sent, and again when it changes. Setup is described in
+sent, and again when it changes. **Test connection** tries the form without saving it. For your own server, if the browser can't reach it, allow
+this page's origin in the server's CORS settings. Setup is described in
 [Connect your AI provider](/docs/getting-started/ai-provider/).
 
 ## Which projects

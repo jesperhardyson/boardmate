@@ -15,12 +15,14 @@ import type { ProjectOverviewProps } from "./ProjectOverview";
 import type { ConnectionPanelProps } from "../ai-connection/ConnectionPanel";
 import { hostOf } from "../ai-connection/connection";
 import type { SetupChecklistProps } from "./SetupChecklist";
+import type { EnvironmentCardProps } from "./EnvironmentCard";
+import type { EnvironmentReport } from "./environment-check";
 import { setupSteps, type SetupInput } from "./setup-checklist";
 import { activeFor, hiddenCounts, scopeChanges, shortSummary, type OrgMode, type OrgScope, type Overview } from "./org-overview";
 import "../settings/project-settings.css";
 import "./org-settings.css";
 
-// The organization's settings on one page: header, the setup checklist until the organization is set up,
+// The organization's settings on one page: header, the Environment card, the setup checklist until it is set up,
 // and the collapsible panels like on the project's page. The shell holds the scope draft and the save bar; the AI
 // connection, the project overview and the templates are lazy code that loads the first time the panel expands.
 
@@ -31,6 +33,15 @@ const ConnectionPanel = lazyPanel<ConnectionPanelProps>(() => import("../ai-conn
 
 // The setup checklist is lazy too: once the organization is set up, the startup script never loads it.
 const loadChecklist = () => import("./SetupChecklist").then((m) => m.SetupChecklist);
+// The Environment card is lazy as well; the probes themselves come through props.loadEnvironment (also lazy).
+const loadEnvironmentCard = () => import("./EnvironmentCard").then((m) => m.EnvironmentCard);
+
+/** What the page shows when the probes couldn't even start (e.g. their code failed to load): unknown, never ok. */
+const NOT_LOADED: EnvironmentReport = {
+  reach: { state: "unknown", reason: "notLoaded" },
+  search: { state: "unknown", reason: "notLoaded" },
+  analytics: { state: "unknown", reason: "notLoaded" },
+};
 
 export type OrgPanelId = "ai" | "scope" | "overview" | "templates";
 
@@ -71,6 +82,10 @@ export interface CollectionSettingsProps {
   connectionStore: ConnectionPanelProps["store"];
   /** The AI connection's summary: the shared setting, and whether this user has a key of their own. */
   loadAiSetup: () => Promise<AiSetup>;
+  /** Services (an organization) or Server (a collection), and its name; decides the page's wording. */
+  environment: { kind: "services" | "server"; name: string };
+  /** Probes the collection, Search and Analytics; called once when the page mounts. */
+  loadEnvironment: () => Promise<EnvironmentReport>;
 }
 
 /** The shared connection (provider, model, address and whether it has a key; never the key) and whether this user has
@@ -132,6 +147,12 @@ export function CollectionSettings(props: CollectionSettingsProps) {
   const panelRefs = useRef<Partial<Record<OrgPanelId, HTMLElement | null>>>({});
   const [scopeChosen, setScopeChosen] = useState(props.scopeChosen ?? false);
   const [Checklist, setChecklist] = useState<ComponentType<SetupChecklistProps> | null>(null);
+  const [EnvCard, setEnvCard] = useState<ComponentType<EnvironmentCardProps> | null>(null);
+  const [envReport, setEnvReport] = useState<EnvironmentReport | undefined>(undefined);
+  const envRef = useRef<HTMLElement | null>(null);
+  const { kind } = props.environment;
+  /** "organization" or "collection", and capitalized for the badge and titles. */
+  const scopeWords = { scope: t(`scope.${kind}`), Scope: t(`badge.${kind}`) };
   // Shared with Trial run's project list, so the overview is read only once.
   const overviewPromise = useMemo(() => props.loadOverview(), []);
 
@@ -160,6 +181,23 @@ export function CollectionSettings(props: CollectionSettingsProps) {
     reloadAi();
     return () => {
       aiRead.current++;
+    };
+  }, []);
+
+  // The environment probes and the card's code: once, at load. A failed load only leaves the card out (its code) or
+  // shows the rows as couldn't be checked (the probes).
+  useEffect(() => {
+    let live = true;
+    props.loadEnvironment().then(
+      (r) => live && setEnvReport(r),
+      () => live && setEnvReport(NOT_LOADED),
+    );
+    loadEnvironmentCard().then(
+      (c) => live && setEnvCard(() => c),
+      () => {},
+    );
+    return () => {
+      live = false;
     };
   }, []);
 
@@ -213,6 +251,14 @@ export function CollectionSettings(props: CollectionSettingsProps) {
     setMounted((prev) => (prev.has(id) ? prev : new Set([...prev, id])));
   }
 
+  /** The checklist's environment step: moves to the Environment card. */
+  function openEnvironment(): void {
+    requestAnimationFrame(() => {
+      envRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+      envRef.current?.focus({ preventScroll: true });
+    });
+  }
+
   /** A checklist step: expands its section (never collapses it) and moves there. */
   function openSection(id: OrgPanelId): void {
     setOpen((prev) => (prev.has(id) ? prev : new Set([...prev, id])));
@@ -260,9 +306,9 @@ export function CollectionSettings(props: CollectionSettingsProps) {
   const selfEnabled = ov ? ov.rows.filter((r) => r.facts?.projectEnabled).length : 0;
   const scopeSummary: Summary =
     draft.mode === "all"
-      ? onOff(t("sum.scopeAll"), true)
+      ? onOff(fill(t("sum.scopeAll"), scopeWords), true)
       : draft.mode === "selected"
-        ? onOff(fill(t("sum.scopeSelected"), { n: selectedCount, total: availableProjects.length }), selectedCount > 0)
+        ? onOff(fill(t("sum.scopeSelected"), { ...scopeWords, n: selectedCount, total: availableProjects.length }), selectedCount > 0)
         : onOff(ov ? fill(t("sum.scopeOff"), { n: selfEnabled }) : t("sum.scopeOffUnknown"), selfEnabled > 0);
   const overviewSummary: Summary =
     overview.state === "ok"
@@ -289,6 +335,8 @@ export function CollectionSettings(props: CollectionSettingsProps) {
     ai: aiStep,
     // Chosen once (saved), or in use: All/Selected saved, or projects that turned it on themselves.
     scope: scopeChosen || saved.mode !== "off" || selfEnabled > 0,
+    // The same rule as environment-check's allOk, which the shell can't import without loading the probes' code.
+    environment: envReport ? Object.values(envReport).every((r) => r.state === "ok") : "unknown",
   });
   useEffect(() => {
     if (!setup.show || Checklist) return;
@@ -311,7 +359,7 @@ export function CollectionSettings(props: CollectionSettingsProps) {
         <input type="radio" name="org-mode" checked={draft.mode === value} onChange={() => update({ ...draft, mode: value })} />
         <strong>{t(`scope.${value}`)}</strong>
       </span>
-      <span className="org-choice-desc">{t(`scope.${value}Desc`)}</span>
+      <span className="org-choice-desc">{fill(t(`scope.${value}Desc`), scopeWords)}</span>
     </label>
   );
 
@@ -330,6 +378,7 @@ export function CollectionSettings(props: CollectionSettingsProps) {
             </fieldset>
             {draft.mode === "selected" && (
               <ProjectPicker
+                scopeWord={scopeWords.scope}
                 projects={availableProjects}
                 selectedIds={draft.projects}
                 onChange={(projects) => update({ ...draft, projects })}
@@ -344,6 +393,7 @@ export function CollectionSettings(props: CollectionSettingsProps) {
       case "overview":
         return (
           <ProjectOverview
+            scopeWord={scopeWords.scope}
             overview={overview.state === "ok" ? overview.value : overview.state === "failed" ? null : undefined}
             error={overview.state === "failed" ? overview.error : undefined}
             scope={draft}
@@ -358,11 +408,14 @@ export function CollectionSettings(props: CollectionSettingsProps) {
   return (
     <div className="ps-page">
       <div className="ps-top">
-        <BrandHeader subtitle={t("intro")} badge={t("badge")} />
+        <BrandHeader subtitle={fill(t("intro"), scopeWords)} badge={scopeWords.Scope} />
       </div>
       <div className="ps-main">
+        {EnvCard && (
+          <EnvCard environment={props.environment} report={envReport} sectionRef={(el) => (envRef.current = el)} />
+        )}
         {setup.show && Checklist && (
-          <Checklist state={setup} onOpen={(step) => openSection((["ai", "scope"] as const)[step])} />
+          <Checklist state={setup} onOpen={(step) => (step === 2 ? openEnvironment() : openSection((["ai", "scope"] as const)[step]))} />
         )}
         <div className="ps-panels">
           {panels.map((id) => {
@@ -372,7 +425,7 @@ export function CollectionSettings(props: CollectionSettingsProps) {
                 key={id}
                 id={id}
                 icon={ICONS[id]}
-                title={t(`panel.${id}`)}
+                title={fill(t(`panel.${id}`), scopeWords)}
                 summary={s.text}
                 pill={s.pill}
                 tone={s.tone}
