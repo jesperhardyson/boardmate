@@ -104,6 +104,15 @@ test("ci.yml: the package artifact and the published dev VSIX get the same run-n
   expect(versions).toContain("${{ inputs.version }}");
 });
 
+test("ci.yml: run-numbered dev versions start above the 0.1.x the Marketplace already has", () => {
+  // Hardyson.boardmate-preview reached 0.1.194 in the old repository; run numbers restarted after the move,
+  // and the Marketplace refuses a version that doesn't increase.
+  const ci = workflow("ci.yml");
+  const numbered = [...ci.matchAll(/^\s+VERSION: (.+)$/gm)].map((m) => m[1]).filter((v) => v.includes("github.run_number"));
+  expect(numbered).toHaveLength(2);
+  for (const v of numbered) expect(v).toMatch(/0\.2\./);
+});
+
 test("ci.yml: publish-dev waits for Marketplace validation so a rejected package fails the job", () => {
   // tfx's own wait crashes (undefined versions), so tfx exits early and our poller decides.
   const ci = workflow("ci.yml");

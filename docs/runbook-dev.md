@@ -46,9 +46,9 @@ runs in the `package-vsix` job on a manual run (Actions → CI → Run workflow)
 
 - **`verify`** — on pull requests and manual runs: `npm ci`, lint, typecheck, test, build.
 - **`package-vsix`** — manual runs only: builds a VSIX for the chosen track (dev or prod) and uploads it as an
-  artifact. The version is the input, or `0.1.<run number>`.
+  artifact. The version is the input, or `0.2.<run number>`.
 - **`publish-dev`** — on every push to `main`: publishes the dev VSIX (`Hardyson.boardmate-preview`, version
-  `0.1.<run number>`) privately and shares it with the organization in the repo variable `ADO_SHARE_ORG`. It needs a
+  `0.2.<run number>`) privately and shares it with the organization in the repo variable `ADO_SHARE_ORG`. It needs a
   publish token (Entra ID through `AZURE_CLIENT_ID`/`AZURE_TENANT_ID`, or the fallback secret `VSCE_PAT`) and
   `ADO_SHARE_ORG`; if either is missing, it skips publishing with a message. Installed extensions update themselves.
 - **`publish-prod`** — manual only: Actions → CI → Run workflow with track `prod` and a version. It requires an entry
