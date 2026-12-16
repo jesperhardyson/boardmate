@@ -17,8 +17,8 @@ read the environment check. It hides once the first two are done.
 
 Says whether the page runs on Azure DevOps Services or Server, and checks that the organization (collection on Server)
 is reachable and whether **Search** and **Analytics** are available. Each shows as available, **Missing** or
-**Couldn't be checked**, with one sentence. Without Search, code search is unavailable; wiki and work item search still
-work. Without Analytics, sprint history and flow questions are unavailable. On Server, ask your administrator to install
+**Couldn't be checked**, with one sentence. Without Search, code search is unavailable; wiki and work item search fall
+back to simpler searches. Without Analytics, sprint history and flow questions are unavailable. On Server, ask your administrator to install
 the missing extension. **Couldn't be checked** often means you lack permission, so it isn't the same as missing.
 
 ## AI connection

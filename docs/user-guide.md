@@ -217,8 +217,8 @@ The page looks like the project's:
   one sentence:
   - **Organization reachable** (**Collection reachable** on Server): Boardmate can read from Azure DevOps. If this
     fails, the other two aren't checked.
-  - **Search:** code search needs the Search extension. Wiki and work item search still work without it. On Server,
-    ask your administrator to install the Search extension for the collection.
+  - **Search:** code search needs the Search extension. Wiki and work item search fall back to simpler searches without
+    it. On Server, ask your administrator to install the Search extension for the collection.
   - **Analytics:** sprint history and flow questions in the chat need it. On Server, the Analytics extension must be
     installed, and the server must support the OData version Boardmate uses (a 410 answer means it doesn't).
   **Couldn't be checked** is not the same as missing: you may lack permission, or the request failed. The check reads
@@ -252,9 +252,11 @@ An administrator chooses between two ways in Organization settings → Boardmate
   the server must allow Boardmate's origin through CORS). **Everyone who can use Boardmate here can read this key** with the browser's developer tools, and can
   replace it. Use a key made only for Boardmate, and set a spending limit at the provider.
 
-Before saving, select **Test connection** to try what is in the form without saving it. It sends one small request to
-the address in the form, with the key you typed, and says whether the AI service answered, or why not (key refused,
-nothing at the address, no answer in time). If you changed the address, enter the key again first. For an own
+Before saving, select **Test connection** to try what is in the form without saving it. It sends a small request to the
+address in the form (a model-list or key lookup, or a short test message if the server has no model list), using the key
+in the field, or the saved key if the field is blank and the address is unchanged. It says whether the AI service
+answered, or why not (key refused, nothing at the address, no answer in time). If you changed the address, enter the key
+again first. For an own
 (OpenAI-compatible) server, a result that says the browser couldn't reach it often means the server doesn't allow this
 page's origin: add the origin shown in the message to the server's CORS settings. For a local address the browser's
 private network access may also block the call; Chrome can ask you to allow access to local network devices.
