@@ -201,3 +201,26 @@ test("hostOf names a URL's host, and keeps an address it can't parse as it is", 
   expect(hostOf("https://ai.contoso.local:8443/v1")).toBe("ai.contoso.local:8443");
   expect(hostOf("not a url")).toBe("not a url");
 });
+
+test("framed: the key form and the confirmation sit in the frame, the feature does not", async () => {
+  const empty = render(<ConnectionGate store={createConnectionStore(fakeData())} onCancel={vi.fn()} framed>{child}</ConnectionGate>);
+  expect((await screen.findByLabelText(/API key/)).closest(".aic-frame")).not.toBeNull();
+  empty.unmount();
+
+  const store = createConnectionStore(fakeData());
+  await store.writeShared(shared);
+  const card = render(<ConnectionGate store={store} onCancel={vi.fn()} framed>{child}</ConnectionGate>);
+  const accept = await screen.findByRole("button", { name: "Use this setting and send" });
+  expect(accept.closest(".aic-frame")).not.toBeNull();
+  fireEvent.click(accept);
+  const feature = await screen.findByText("feature with shared");
+  expect(feature.closest(".aic-frame")).toBeNull();
+  expect(screen.getByText(/sent/i, { selector: ".aic-sent p" }).closest(".aic-frame-bar")).not.toBeNull();
+  card.unmount();
+});
+
+test("unframed by default: the sidebar and other hosts keep their own margins", async () => {
+  render(<ConnectionGate store={createConnectionStore(fakeData())} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  await screen.findByLabelText(/API key/);
+  expect(document.querySelector(".aic-frame")).toBeNull();
+});

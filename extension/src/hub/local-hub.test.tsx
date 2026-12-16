@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import type { AppProps } from "./App";
 
 const seen: Partial<AppProps>[] = [];
+const entryProps: { framed?: boolean }[] = [];
 
 vi.mock("./App", () => ({
   App: (props: AppProps) => {
@@ -11,7 +12,10 @@ vi.mock("./App", () => ({
   },
 }));
 vi.mock("./local-chat-entry", () => ({
-  LocalChatEntry: ({ children }: { children: (run: unknown) => unknown }) => children(() => undefined),
+  LocalChatEntry: ({ children, framed }: { children: (run: unknown) => unknown; framed?: boolean }) => {
+    entryProps.push({ framed });
+    return children(() => undefined);
+  },
 }));
 vi.mock("../host", () => ({ currentProjectName: () => "Proj", extensionVersion: () => "1", getDataStore: vi.fn(), getToken: vi.fn(), pageAdoUrls: vi.fn() }));
 vi.mock("../host-panel", () => ({ openTestStepsDialog: vi.fn() }));
@@ -51,4 +55,9 @@ test("the suggestions are the local ones", () => {
   expect(typeof props.suggestPeople).toBe("function");
   expect(props.suggestWorkItems).not.toBe(backend.suggestWorkItems);
   expect(props.suggestPeople).not.toBe(backend.suggestPeople);
+});
+
+test("the hub frames the key screens, since it has no margin of its own around them", () => {
+  render(<LocalHub {...({ projectId: "p1", initialContext: "", onApproveProposal: vi.fn() } as unknown as LocalHubProps)} />);
+  expect(entryProps.at(-1)!.framed).toBe(true);
 });
