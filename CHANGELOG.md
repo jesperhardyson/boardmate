@@ -22,6 +22,11 @@ choose.
 
 ### Added
 
+- **Environment check**: the organization settings page shows whether it runs on Azure DevOps Services or Server, and
+  whether the organization or collection, Search and Analytics are available, with one sentence for each that isn't.
+  The setup checklist has a third step for it.
+- **Test connection**: the AI connection panel can try what is in the form before you save it, and for your own AI
+  server it says when the server needs to allow Boardmate's origin in its CORS settings.
 - **Azure DevOps Server 2022 and newer**: Boardmate installs on Server as well as Services. On Server it talks only to
   your collection's own address. Wiki and work item search fall back to simpler searches when the Search extension
   is missing; code search needs it, and sprint and flow questions need Analytics. When one is missing the chat says
