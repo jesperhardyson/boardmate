@@ -3,7 +3,8 @@ import { render } from "preact";
 import "../ui/styles.css";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { initSdk } from "../sdk-init";
-import { currentProjectId, getDataStore, adoOrgBaseUrl, getToken, getHostQueryParam, extensionDataManager, isDocumentMissing, manageTemplatesUrl } from "../host";
+import { currentProjectId, getDataStore, adoOrgBaseUrl, getToken, getHostQueryParam, extensionDataManager, isDocumentMissing, manageTemplatesUrl, pageAdoUrls } from "../host";
+import { pageEnvironment } from "../org-header";
 import * as SDK from "azure-devops-extension-sdk";
 import { localTrialRun } from "../fields-local/lazy-trial-run";
 import { getTemplateStore } from "../host-templates";
@@ -37,6 +38,17 @@ const loadAiSetup: CollectionSettingsProps["loadAiSetup"] = async () => {
   const [shared, personal] = await Promise.all([connectionStore.readShared(), connectionStore.readPersonal()]);
   const s = parseSharedConnection(shared);
   return { shared: s ? { provider: s.provider, model: s.model, hasKey: s.apiKey !== "", baseUrl: s.baseUrl } : null, personal: parsePersonalConnection(personal) !== null };
+};
+
+/** The environment probes (lazy code): the token goes only to the page's own ADO addresses (on Server exactly the
+ * collection URL). No address → nothing is requested and the rows say so. */
+const loadEnvironment: CollectionSettingsProps["loadEnvironment"] = async () => {
+  const [{ checkEnvironment }, urls] = await Promise.all([
+    import("./environment-check"),
+    // pageAdoUrls can throw before its promise exists (the SDK's host unreadable): treat that as no address.
+    (async () => pageAdoUrls())().catch(() => null),
+  ]);
+  return checkEnvironment({ urls, getToken, fetchFn: fetch });
 };
 
 function App() {
@@ -112,6 +124,8 @@ function App() {
       initialTab={state.initialTab}
       connectionStore={connectionStore}
       loadAiSetup={loadAiSetup}
+      environment={pageEnvironment()}
+      loadEnvironment={loadEnvironment}
       savedScope={state.scope}
       scopeChosen={state.scopeChosen}
       onSaveScope={async (scope) => saveSettings(await getDataStore(), currentProjectId(), scopeToSettings(scope))}

@@ -305,3 +305,90 @@
   margin: -6px 0 12px 52px;
   font-size: 13px;
 }
+
+/* ---- the Environment card: Services or Server, and what Boardmate needs ---- */
+.org-env {
+  border: 1px solid var(--dt-border);
+  border-radius: 12px;
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.org-env:focus-visible {
+  outline: 2px solid var(--dt-link);
+  outline-offset: 2px;
+}
+
+.org-env h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.org-env-ok {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--dt-muted);
+}
+
+.org-env-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.org-env-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 8px 0;
+  font-size: 13px;
+}
+
+.org-env-row + .org-env-row {
+  border-top: 1px solid var(--dt-border);
+}
+
+.org-env-name {
+  font-weight: 600;
+}
+
+.org-env-state {
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.org-env-mark.is-ok,
+.org-env-state.is-ok {
+  color: var(--dt-hue-green);
+}
+
+.org-env-state.is-missing {
+  color: var(--dt-warn);
+}
+
+.org-env-state.is-unknown {
+  color: var(--dt-muted);
+}
+
+.org-env-spin {
+  justify-self: end;
+  width: 13px;
+  height: 13px;
+  border-width: 2px;
+}
+
+.org-env-why {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  color: var(--dt-muted);
+}

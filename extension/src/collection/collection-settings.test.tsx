@@ -4,6 +4,7 @@ import { CollectionSettings, orgPanelFromTab, type AiSetup, type CollectionSetti
 import { buildOverview, type OrgScope } from "./org-overview";
 import type { AdoProject } from "../api/projects-client";
 import type { ConnectionStore } from "../ai-connection/connection";
+import type { EnvironmentReport } from "./environment-check";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -45,6 +46,9 @@ function props(over: Partial<CollectionSettingsProps> = {}): CollectionSettingsP
     trialFor: vi.fn(),
     connectionStore: memoryStore(),
     loadAiSetup: async () => SHARED,
+    environment: { kind: "services", name: "contoso" },
+    // Pending by default: the checklist's step 3 stays not done.
+    loadEnvironment: () => new Promise(() => {}),
     ...over,
   };
 }
@@ -215,10 +219,10 @@ test("the panel is lazy: the shell and the startup script only import the connec
 
 // --- Setup checklist ---
 
-test("setup checklist: n of 2 done, a step opens its section", async () => {
+test("setup checklist: n of 3 done, a step opens its section", async () => {
   render(<CollectionSettings {...props({ loadAiSetup: async () => NONE, loadOverview: async () => noneOn })} />);
   const list = await screen.findByRole("region", { name: "Set up Boardmate" });
-  within(list).getByText("0 of 2 done");
+  within(list).getByText("0 of 3 done");
   fireEvent.click(within(list).getByRole("button", { name: /Choose how people reach AI/ }));
   expect(head(/^AI connection/).getAttribute("aria-expanded")).toBe("true");
   fireEvent.click(within(list).getByRole("button", { name: /Choose which projects/ }));
@@ -231,13 +235,13 @@ test("setup checklist: steps follow the saved state; saving Which projects compl
   const onSaveScope = vi.fn(async () => {});
   render(<CollectionSettings {...props({ loadOverview: async () => noneOn, onSaveScope })} />);
   const list = await screen.findByRole("region", { name: "Set up Boardmate" });
-  await within(list).findByText("1 of 2 done");
+  await within(list).findByText("1 of 3 done");
   within(list).getByRole("button", { name: /Choose how people reach AI.*Done/ });
   within(head(/^Which projects/)).getByText("Off");
   fireEvent.click(head(/^Which projects/));
   fireEvent.click(screen.getByRole("radio", { name: /All projects/ }));
   // A draft isn't a choice yet.
-  within(list).getByText("1 of 2 done");
+  within(list).getByText("1 of 3 done");
   fireEvent.click(within(screen.getByRole("region", { name: "Save" })).getByRole("button", { name: "Save" }));
   await waitFor(() => expect(screen.queryByRole("region", { name: "Set up Boardmate" })).toBeNull());
 });
@@ -256,7 +260,7 @@ test("the AI summary and the setup checklist refresh after the AI connection pan
   const loadAiSetup = vi.fn(async () => setup);
   render(<CollectionSettings {...props({ initialTab: "ai", loadAiSetup, loadOverview: async () => noneOn })} />);
   await screen.findByText("Not set up · share a key, or each person adds their own");
-  within(await screen.findByRole("region", { name: "Set up Boardmate" })).getByText("0 of 2 done");
+  within(await screen.findByRole("region", { name: "Set up Boardmate" })).getByText("0 of 3 done");
   fireEvent.click(await screen.findByRole("radio", { name: /Shared key/ }));
   fireEvent.input(screen.getByLabelText(/Model/), { target: { value: "gpt-5-mini" } });
   fireEvent.input(screen.getByLabelText(/API key/), { target: { value: "k" } });
@@ -264,5 +268,63 @@ test("the AI summary and the setup checklist refresh after the AI connection pan
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await screen.findByText("Shared key · OpenAI · gpt-5-mini");
   expect(loadAiSetup).toHaveBeenCalledTimes(2);
-  await waitFor(() => within(screen.getByRole("region", { name: "Set up Boardmate" })).getByText("1 of 2 done"));
+  await waitFor(() => within(screen.getByRole("region", { name: "Set up Boardmate" })).getByText("1 of 3 done"));
+});
+
+// --- Environment ---
+
+const ALL_OK: EnvironmentReport = { reach: { state: "ok" }, search: { state: "ok" }, analytics: { state: "ok" } };
+
+test("on Server the page says collection: the badge, the intro and the scope's descriptions", async () => {
+  const loadEnvironment = vi.fn(async () => ALL_OK);
+  render(<CollectionSettings {...props({ environment: { kind: "server", name: "DefaultCollection" }, loadEnvironment, savedScope: { mode: "all", projects: [] } })} />);
+  screen.getByRole("heading", { level: 1, name: /Boardmate\s*Collection/ });
+  screen.getByText("Settings for the whole collection. Projects set up the rest themselves.");
+  screen.getByText("All projects in the collection");
+  fireEvent.click(head(/^Which projects/));
+  screen.getByText("On for all projects in the collection.");
+  await screen.findByRole("heading", { name: "Azure DevOps Server · collection DefaultCollection" });
+  screen.getByText("Everything Boardmate needs is available");
+  expect(loadEnvironment).toHaveBeenCalledTimes(1);
+});
+
+test("on Services the environment card names the organization; the probes run once", async () => {
+  const loadEnvironment = vi.fn(async () => ALL_OK);
+  render(<CollectionSettings {...props({ loadEnvironment })} />);
+  await screen.findByRole("heading", { name: "Azure DevOps Services · organization contoso" });
+  await screen.findByText("Shared key · OpenAI · gpt-5-mini");
+  expect(loadEnvironment).toHaveBeenCalledTimes(1);
+});
+
+test("setup checklist step 3: done when every environment row is ok; it moves to the environment card", async () => {
+  const report: EnvironmentReport = { ...ALL_OK, search: { state: "missing" } };
+  const r1 = render(<CollectionSettings {...props({ loadAiSetup: async () => NONE, loadOverview: async () => noneOn, loadEnvironment: async () => report })} />);
+  const list = await screen.findByRole("region", { name: "Set up Boardmate" });
+  await screen.findByText("Missing");
+  within(list).getByText("0 of 3 done");
+  const card = screen.getByRole("region", { name: "Environment" });
+  const scroll = vi.fn();
+  card.scrollIntoView = scroll;
+  fireEvent.click(within(list).getByRole("button", { name: /Environment check/ }));
+  await waitFor(() => expect(scroll).toHaveBeenCalled());
+  r1.unmount();
+  render(<CollectionSettings {...props({ loadAiSetup: async () => NONE, loadOverview: async () => noneOn, loadEnvironment: async () => ALL_OK })} />);
+  await screen.findByText("Everything Boardmate needs is available");
+  await waitFor(() => within(screen.getByRole("region", { name: "Set up Boardmate" })).getByText("1 of 3 done"));
+  within(screen.getByRole("region", { name: "Set up Boardmate" })).getByRole("button", { name: /Environment check.*Done/ });
+});
+
+test("a failed load of the probes shows the environment as couldn't be checked, never ok", async () => {
+  render(<CollectionSettings {...props({ loadEnvironment: async () => { throw new Error("chunk") } })} />);
+  await screen.findByRole("heading", { name: "Azure DevOps Services · organization contoso" });
+  await waitFor(() => expect(screen.getAllByText("Couldn't be checked")).toHaveLength(3));
+});
+
+test("the environment check is lazy: the shell and the startup script only import it dynamically", () => {
+  for (const file of ["collection-settings.tsx", "index.tsx"]) {
+    const code = readFileSync(join(__dirname, file), "utf8");
+    for (const m of code.matchAll(/^import\s+(?!type\b)[^;]*?from\s+"([^"]+)"/gm)) {
+      expect(m[1], `${file} imports ${m[1]} statically`).not.toMatch(/EnvironmentCard|environment-check/);
+    }
+  }
 });
