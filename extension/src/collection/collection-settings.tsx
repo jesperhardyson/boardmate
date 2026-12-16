@@ -38,9 +38,9 @@ const loadEnvironmentCard = () => import("./EnvironmentCard").then((m) => m.Envi
 
 /** What the page shows when the probes couldn't even start (e.g. their code failed to load): unknown, never ok. */
 const NOT_LOADED: EnvironmentReport = {
-  reach: { state: "unknown", reason: "network" },
-  search: { state: "unknown", reason: "notChecked" },
-  analytics: { state: "unknown", reason: "notChecked" },
+  reach: { state: "unknown", reason: "notLoaded" },
+  search: { state: "unknown", reason: "notLoaded" },
+  analytics: { state: "unknown", reason: "notLoaded" },
 };
 
 export type OrgPanelId = "ai" | "scope" | "overview" | "templates";

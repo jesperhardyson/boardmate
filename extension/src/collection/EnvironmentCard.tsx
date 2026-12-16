@@ -22,6 +22,9 @@ function why(id: RowId, row: ProbeRow, scope: string): string | undefined {
     return t(id === "analytics" ? "env.why.analyticsMissing" : "env.why.searchMissing");
   }
   switch (row.reason) {
+    case "notLoaded":
+      // Nothing ran: said once, on the first row.
+      return id === "reach" ? t("env.why.notLoaded") : undefined;
     case "notAllowed":
       return t("env.why.notAllowed");
     case "status":
@@ -46,6 +49,10 @@ export function EnvironmentCard({ environment, report, sectionRef }: Environment
   return (
     <section className="org-env" aria-label={t("env.title")} tabIndex={-1} ref={sectionRef}>
       <h2>{heading}</h2>
+      {/* One live region for the whole card, so a screen reader hears "Checking …" once, not once per row. */}
+      <p className="sr-only" role="status">
+        {report ? "" : t("env.checking")}
+      </p>
       {report && allOk(report) ? (
         <p className="org-env-ok">
           <span className="org-env-mark is-ok" aria-hidden="true">
@@ -62,7 +69,7 @@ export function EnvironmentCard({ environment, report, sectionRef }: Environment
               <li key={id} className="org-env-row">
                 <span className="org-env-name">{label}</span>
                 {!row ? (
-                  <span className="dt-spinner org-env-spin" role="status" aria-label={t("env.checking")} />
+                  <span className="dt-spinner org-env-spin" aria-hidden="true" />
                 ) : row.state === "ok" ? (
                   <span className="org-env-state is-ok">
                     <span aria-hidden="true">✓</span>

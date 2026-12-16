@@ -3,7 +3,8 @@ import { adoReadFetch } from "@boardmate/shared/src/ai/engine/ado-fetch";
 import type { AdoUrls } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
 
 export type ProbeState = "ok" | "missing" | "unknown";
-export type ProbeReason = "notAllowed" | "network" | "unsupportedVersion" | "notChecked" | "status";
+/** notLoaded: the probes' code itself couldn't load, so nothing was checked (set by the page, not by a probe). */
+export type ProbeReason = "notAllowed" | "network" | "unsupportedVersion" | "notChecked" | "status" | "notLoaded";
 export interface ProbeRow {
   state: ProbeState;
   reason?: ProbeReason;

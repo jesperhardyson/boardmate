@@ -318,6 +318,8 @@ test("a failed load of the probes shows the environment as couldn't be checked, 
   render(<CollectionSettings {...props({ loadEnvironment: async () => { throw new Error("chunk") } })} />);
   await screen.findByRole("heading", { name: "Azure DevOps Services · organization contoso" });
   await waitFor(() => expect(screen.getAllByText("Couldn't be checked")).toHaveLength(3));
+  screen.getByText("The check couldn't run. Reload the page to try again.");
+  expect(screen.queryByText("Couldn't reach it.")).toBeNull();
 });
 
 test("the environment check is lazy: the shell and the startup script only import it dynamically", () => {
