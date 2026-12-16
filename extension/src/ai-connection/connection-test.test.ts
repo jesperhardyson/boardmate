@@ -40,6 +40,13 @@ describe("testConnection", () => {
     expect(await testConnection(OPENAI, fetchFn)).toEqual({ kind: "ok" });
   });
 
+  test("/models 200 that isn't JSON doesn't prove the server: it falls back to chat", async () => {
+    const fetchFn = fakeFetch(new Response("<html>proxy</html>", { status: 200 }), new Response("", { status: 404 }));
+    expect(await testConnection(LOCAL, fetchFn)).toEqual({ kind: "notFound" });
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect(fetchFn.mock.calls[1]![1]?.method).toBe("POST");
+  });
+
   test("/models 404 then chat 200 → ok, two calls, the second a POST with max_tokens 1", async () => {
     const fetchFn = fakeFetch(new Response("", { status: 404 }), json({ choices: [] }));
     expect(await testConnection(LOCAL, fetchFn)).toEqual({ kind: "ok" });
@@ -159,11 +166,16 @@ describe("isPrivateTarget", () => {
     "https://172.31.255.255/v1",
     "https://192.168.1.10/v1",
     "https://llm.local/v1",
+    "http://169.254.1.2/v1",
+    "http://[fc00::1]/v1",
+    "http://[fd12:3456::1]:8000/v1",
+    "http://[fe80::1]/v1",
+    "http://[febf::1]/v1",
   ])("%s is private", (url) => {
     expect(isPrivateTarget(url)).toBe(true);
   });
 
-  test.each(["https://api.openai.com/v1", "https://172.32.0.1/v1", "https://172.15.0.1/v1", "https://11.0.0.1/v1", "https://192.169.0.1/v1", "https://local.example.com/v1", "not a url"])(
+  test.each(["https://api.openai.com/v1", "https://172.32.0.1/v1", "https://172.15.0.1/v1", "https://11.0.0.1/v1", "https://192.169.0.1/v1", "https://local.example.com/v1", "http://169.255.0.1/v1", "http://[2001:db8::1]/v1", "http://[fec0::1]/v1", "http://[f00d::1]/v1", "not a url"])(
     "%s is not private",
     (url) => {
       expect(isPrivateTarget(url)).toBe(false);

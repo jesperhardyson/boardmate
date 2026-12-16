@@ -38,9 +38,14 @@ export async function testConnection(input: TestInput, fetchFn: typeof fetch, ti
   try {
     if (preset.supportsModelList) {
       const res = await send("/models", { method: "GET", headers });
-      if (res.ok) return { kind: "ok", ...(await modelListed(res, input.model)) };
-      discard(res);
-      if (res.status !== 404 && res.status !== 405) return failure(res.status);
+      if (res.ok) {
+        // A 2xx that isn't JSON (a proxy's or a web server's page) doesn't prove the AI server: ask the chat endpoint.
+        const listed = await modelListed(res, input.model);
+        if (listed) return { kind: "ok", ...listed };
+      } else {
+        discard(res);
+        if (res.status !== 404 && res.status !== 405) return failure(res.status);
+      }
     }
     const res = await send("/chat/completions", {
       method: "POST",
@@ -55,13 +60,15 @@ export async function testConnection(input: TestInput, fetchFn: typeof fetch, ti
   }
 }
 
-/** `{ modelListed }` when the body is a model list (`{ data: [{ id }] }`), else nothing. */
-async function modelListed(res: Response, model: string): Promise<{ modelListed?: boolean }> {
+/** `{ modelListed }` when the body is a model list (`{ data: [{ id }] }`), `{}` for other JSON, null when it isn't JSON. */
+async function modelListed(res: Response, model: string): Promise<{ modelListed?: boolean } | null> {
   let body: unknown;
   try {
     body = await res.json();
-  } catch {
-    return {};
+  } catch (e) {
+    // Not JSON. Anything else (the time limit while reading) goes on to the caller's catch.
+    if (e instanceof SyntaxError) return null;
+    throw e;
   }
   const data = (body as { data?: unknown } | null)?.data;
   if (!Array.isArray(data)) return {};
@@ -79,7 +86,7 @@ function discard(res: Response): void {
   void res.body?.cancel().catch(() => undefined);
 }
 
-/** localhost, 127.0.0.0/8, [::1], 10/8, 172.16/12, 192.168/16 and *.local: an address the browser may block as a private network. */
+/** localhost, 127.0.0.0/8, [::1], 10/8, 172.16/12, 192.168/16, 169.254/16, fc00::/7, fe80::/10 and *.local: an address the browser may block as a private network. */
 export function isPrivateTarget(baseUrl: string): boolean {
   let host: string;
   try {
@@ -88,8 +95,10 @@ export function isPrivateTarget(baseUrl: string): boolean {
     return false;
   }
   if (host === "localhost" || host === "[::1]" || host.endsWith(".local")) return true;
+  // IPv6 unique local (fc00::/7) and link-local (fe80::/10); URL keeps IPv6 hosts in brackets.
+  if (/^\[f[cd][0-9a-f]{0,2}:/.test(host) || /^\[fe[89ab][0-9a-f]?:/.test(host)) return true;
   const ip = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
   if (!ip) return false;
   const [a, b] = [Number(ip[1]), Number(ip[2])];
-  return a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+  return a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254);
 }

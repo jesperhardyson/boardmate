@@ -112,3 +112,26 @@ test("guard: fixtures — a comment doesn't count, another call doesn't count, t
   expect(unguarded("await myFetch(fetchFn, url, { headers: { Authorization: `Bearer ${t}` } });")).toBe(1);
   expect(unguarded("const init = buildInit({ headers: { Authorization: `Bearer ${t}` } }); await adoFetch(f, url, init);")).toBe(1);
 });
+
+/**
+ * aiKeyHeaders (shared/src/ai/openai-compatible.ts) builds the AI key header apart from the call, so the same-call
+ * check above can't see it. A file that uses it must reach the network only through fetchWithoutRedirect, which
+ * forces redirect: "error": no direct fetch/fetchFn call at all.
+ */
+const keyHeadersUnguarded = (source: string) => /\baiKeyHeaders\b/.test(stripComments(source)) && directFetch(source);
+
+test("guard: a file that builds AI key headers with aiKeyHeaders sends them only through fetchWithoutRedirect", () => {
+  const repo = join(__dirname, "../../..");
+  const files = [...sourceFiles(join(__dirname, "..")), ...sourceFiles(join(repo, "shared/src"))].filter((f) => !f.endsWith("openai-compatible.ts"));
+  const users = files.filter((f) => /\baiKeyHeaders\b/.test(stripComments(readFileSync(f, "utf8"))));
+  expect(users.map((f) => relative(repo, f))).toContain("extension/src/ai-connection/connection-test.ts");
+  expect(users.filter((f) => keyHeadersUnguarded(readFileSync(f, "utf8"))).map((f) => relative(repo, f))).toEqual([]);
+});
+
+test("guard: fixtures — aiKeyHeaders with a direct fetch is flagged, through fetchWithoutRedirect it is not", () => {
+  expect(keyHeadersUnguarded("const h = aiKeyHeaders(k, a, p); await fetch(url, { headers: h });")).toBe(true);
+  expect(keyHeadersUnguarded("const h = aiKeyHeaders(k, a, p); await fetchFn(url, { headers: h });")).toBe(true);
+  expect(keyHeadersUnguarded("await (deps.fetchFn ?? fetch)(url, { headers: aiKeyHeaders(k, a, p) });")).toBe(true);
+  expect(keyHeadersUnguarded("const h = aiKeyHeaders(k, a, p); await fetchWithoutRedirect(fetchFn, url, { headers: h });")).toBe(false);
+  expect(keyHeadersUnguarded("// aiKeyHeaders\nawait fetch(url);")).toBe(false);
+});
