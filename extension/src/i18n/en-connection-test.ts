@@ -17,7 +17,7 @@ export const CONNECTION_TEST = {
     notFound: "Nothing was found at this address. Check the address and the model.",
     timeout: "The AI service didn't answer in time. Check the address, or try again.",
     status: "The AI service answered with an error (status {status}).",
-    /** The form or the test's code couldn't be read (not the AI service's answer). */
+    /** Something in the panel failed while testing (reading the form or the saved key), not the AI service's answer. */
     failed: "The test couldn't run. Try again.",
   },
 } as const;
