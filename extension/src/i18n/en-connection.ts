@@ -6,7 +6,7 @@ export const CONNECTION = {
   personalIntro: "Your own key, for your own use. It's stored in Azure DevOps under your account, and your content goes straight from your browser to the AI service.",
   modes: {
     personal: { name: "Personal keys", description: "Each person adds their own key. Nothing to set up here.", setup: "Setup: None", readers: "Can read the key: Only that person" },
-    shared: { name: "Shared key", description: "One setting for everyone, saved here once.", setup: "Setup: None", readers: "Can read the setting and any key: Everyone using Boardmate" },
+    shared: { name: "Shared key", description: "One setting for everyone, saved here once. Personal keys aren't used while it's saved.", setup: "Setup: None", readers: "Can read the setting and any key: Everyone using Boardmate" },
   },
   risk: "Everyone who can use Boardmate here can read this setting, and any key, with their browser's developer tools, and can change it. If you use a key, make one only for Boardmate and set a spending limit at the provider.",
   note: "When this setting changes, each person confirms it once before anything more is sent.",

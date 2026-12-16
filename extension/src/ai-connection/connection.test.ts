@@ -119,12 +119,27 @@ describe("resolveConnection", () => {
     expect(await resolveConnection(setup().store)).toEqual({ kind: "not-configured" });
   });
 
-  test("a personal key is ready at once and goes before a shared key", async () => {
+  test("a personal key is ready at once when the organization has no shared setting", async () => {
     const { store } = setup();
-    await store.writeShared(shared);
     await store.writePersonal({ provider: "openrouter", model: "own", apiKey: "own-key" });
     const r = await resolveConnection(store);
     expect(r).toMatchObject({ kind: "ready", connection: { source: "personal", apiKey: "own-key" } });
+  });
+
+  test("the organization's shared setting goes before a personal key, and is still confirmed first", async () => {
+    const { store } = setup();
+    await store.writePersonal({ provider: "openrouter", model: "own", apiKey: "own-key" });
+    await store.writeShared(shared);
+    const r = await resolveConnection(store);
+    expect(r).toMatchObject({ kind: "needs-confirmation", connection: { source: "shared", apiKey: "shared-key" } });
+  });
+
+  test("a shared setting that can't be read stops a personal key too, so it can't go around the organization", async () => {
+    const data = fakeData();
+    const store = createConnectionStore(data);
+    await store.writePersonal({ provider: "openrouter", model: "own", apiKey: "own-key" });
+    data.failRead = Object.assign(new Error("down"), { status: 503 });
+    await expect(resolveConnection(store)).rejects.toThrow();
   });
 
   test("a first shared key needs confirmation, and then it's ready", async () => {

@@ -113,15 +113,16 @@ test("a changed key restarts the feature with the new key only", async () => {
   expect(screen.queryByLabelText(/API key/)).toBeNull();
 });
 
-test("removing the personal key asks before the shared key is used", async () => {
+test("once the organization saves a shared key, a personal key isn't used and can't be changed from the gate", async () => {
   const store = await personalStore();
   await store.writeShared(shared);
   const f = startsOnMount();
   render(<ConnectionGate store={store} onCancel={vi.fn()}>{f.children}</ConnectionGate>);
-  fireEvent.click(await screen.findByRole("button", { name: "Change key" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Remove key" }));
-  expect(await screen.findByRole("button", { name: "Use this setting and send" })).toBeTruthy();
-  expect(f.sentWith).toEqual(["old-key"]);
+  // The shared setting is confirmed first; nothing is sent with either key before that.
+  fireEvent.click(await screen.findByRole("button", { name: "Use this setting and send" }));
+  expect(await screen.findByText(/with the organization's shared key/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Change key" })).toBeNull();
+  await waitFor(() => expect(f.sentWith).toEqual(["shared-key"]));
 });
 
 test("a ready connection always says where the content goes, and which kind of key sends it", async () => {

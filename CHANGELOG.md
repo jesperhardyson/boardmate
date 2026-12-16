@@ -37,7 +37,8 @@ choose.
   address and confirms it.
 - **Your own AI key**: an organization administrator can share one OpenAI or OpenRouter key with everyone, or each
   person adds their own key for OpenAI, OpenRouter, Azure OpenAI or any OpenAI-compatible service such as LiteLLM.
-  A personal key is stored under your own Azure DevOps account and only you can read it.
+  A personal key is stored under your own Azure DevOps account and only you can read it. Once the organization saves a
+  shared key, everyone uses that one.
 - Before a shared AI setting is used, and whenever it changes, each person confirms it; nothing is sent until they do.
 - When the project's Boardmate settings can't be read, Boardmate shows an error with **Try again** and sends nothing.
 - An answer the AI service breaks off shows as an error, never as a finished answer.
