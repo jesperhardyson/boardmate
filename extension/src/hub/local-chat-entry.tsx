@@ -20,18 +20,23 @@ export interface LocalChatEntryProps {
   readers: Pick<LocalChatDeps, "readProjectContext" | "readFieldRoles" | "readCapabilities" | "readCodeSettings">;
   /** The sidebar's run also sends "Help me" and the selected work items (PanelRunExtras); the hub's never does. */
   children: (run: PanelChatSetup["run"]) => ComponentChildren;
+  /** The hub has no margin of its own around the gate's screens; the sidebar has. */
+  framed?: boolean;
   /** The cards the chat renders; the hub's by default. */
   features?: readonly ClientFeature[];
   store?: ConnectionStore;
   stream?: typeof localChatStream;
 }
 
-export function LocalChatEntry({ projectId, projectName, session, readers, children, features = LOCAL_HUB_CHAT_FEATURES, store = hostConnectionStore(), stream = localChatStream }: LocalChatEntryProps) {
+export function LocalChatEntry({ framed = false, projectId, projectName, session, readers, children, features = LOCAL_HUB_CHAT_FEATURES, store = hostConnectionStore(), stream = localChatStream }: LocalChatEntryProps) {
   const [stableStore] = useState(store);
   const [declined, setDeclined] = useState(false);
-  if (declined) return <p className="ps-muted">{T.chatOff}</p>;
+  if (declined) {
+    const off = <p className="ps-muted">{T.chatOff}</p>;
+    return framed ? <div className="aic-frame">{off}</div> : off;
+  }
   return (
-    <ConnectionGate store={stableStore} onCancel={() => setDeclined(true)}>
+    <ConnectionGate store={stableStore} onCancel={() => setDeclined(true)} framed={framed}>
       {(connection) =>
         children((messages, signal, extras) =>
           stream(

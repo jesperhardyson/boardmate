@@ -18,3 +18,6 @@
 .aic-card th, .aic-card td { padding: 8px 12px; border: 1px solid var(--dt-border); text-align: left; font-weight: 400; }
 .aic-card th { color: var(--dt-muted); }
 .aic-card .is-changed { color: var(--dt-warn); font-weight: 600; }
+/* The gate on a page with no margin of its own (the hub): the same margin as the hub's content, at a readable width. */
+.aic-frame { box-sizing: border-box; max-width: 600px; padding: 16px 20px; }
+.aic-frame-bar { padding: 8px 20px 0; }

@@ -11,6 +11,8 @@ export interface ConnectionGateProps {
   store: ConnectionStore;
   onCancel: () => void;
   children: (connection: KeyConnection) => ComponentChildren;
+  /** For a page with no margin of its own (the hub): the gate's screens get the page's margin and a readable width. */
+  framed?: boolean;
 }
 
 /** Adds nothing to the page: a new key on it restarts the feature inside. */
@@ -39,7 +41,7 @@ type GateState =
   | { kind: "needs-confirmation"; view: ConnectionView; changed: ChangedField[]; firstTime: boolean }
   | { kind: "not-configured" };
 
-export function ConnectionGate({ store, onCancel, children }: ConnectionGateProps) {
+export function ConnectionGate({ store, onCancel, children, framed = false }: ConnectionGateProps) {
   const [state, setState] = useState<GateState | "failed" | null>(null);
   // The connection with its key: in a ref, never in component state (rule 1). Set in the same step as the state.
   const connection = useRef<KeyConnection | null>(null);
@@ -84,8 +86,11 @@ export function ConnectionGate({ store, onCancel, children }: ConnectionGateProp
   // One wrapped store per store: a new object each render would make the panel read the store again.
   const panelStore = useMemo(() => notifying(store, load), [store, load]);
 
-  if (state === null) return <p className="ps-muted">…</p>;
-  if (state === "failed") return <p className="chat-error" role="alert">{T.readFailed}</p>;
+  // The gate's own screens; the feature itself keeps its own layout.
+  const frame = (node: JSX.Element) => (framed ? <div className="aic-frame">{node}</div> : node);
+
+  if (state === null) return frame(<p className="ps-muted">…</p>);
+  if (state === "failed") return frame(<p className="chat-error" role="alert">{T.readFailed}</p>);
   if (state.kind === "ready") {
     // Rule 7: the user always sees where content goes.
     const { source, provider, baseUrl, hasKey } = state.view;
@@ -95,17 +100,18 @@ export function ConnectionGate({ store, onCancel, children }: ConnectionGateProp
     const sentWith = (hasKey ? T.sentWith[source] : T.sentWith.noKey[source]).replace("{provider}", () => target);
     return (
       <>
-        {changingKey && (
-          <>
-            <ConnectionPanel store={panelStore} modes={["personal"]} />
-            <div className="aic-actions">
-              <button type="button" className="btn-ghost" onClick={() => setChangingKey(false)}>{T.back}</button>
-            </div>
-          </>
-        )}
+        {changingKey &&
+          frame(
+            <>
+              <ConnectionPanel store={panelStore} modes={["personal"]} />
+              <div className="aic-actions">
+                <button type="button" className="btn-ghost" onClick={() => setChangingKey(false)}>{T.back}</button>
+              </div>
+            </>,
+          )}
         {/* Hidden, not removed: a feature that starts when it mounts must not send again when the user goes back. */}
         <div className="aic-feature" hidden={changingKey}>
-          <div className="aic-sent">
+          <div className={framed ? "aic-sent aic-frame-bar" : "aic-sent"}>
             <p className="ps-muted">{sentWith}</p>
             {source === "personal" && <button type="button" className="btn-ghost" onClick={() => setChangingKey(true)}>{T.changeKey}</button>}
           </div>
@@ -114,8 +120,8 @@ export function ConnectionGate({ store, onCancel, children }: ConnectionGateProp
       </>
     );
   }
-  if (state.kind === "not-configured") return <ConnectionPanel store={panelStore} modes={["personal"]} />;
-  return (
+  if (state.kind === "not-configured") return frame(<ConnectionPanel store={panelStore} modes={["personal"]} />);
+  return frame(
     <ConfirmCard
       connection={state.view}
       changed={state.changed}
@@ -134,6 +140,6 @@ export function ConnectionGate({ store, onCancel, children }: ConnectionGateProp
           setState("failed");
         });
       }}
-    />
+    />,
   );
 }

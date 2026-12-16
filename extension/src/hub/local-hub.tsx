@@ -42,6 +42,7 @@ export function LocalHub(props: LocalHubProps) {
   if (props.projectOff) return hub(offRun);
   return (
     <LocalChatEntry
+      framed
       projectId={props.projectId}
       projectName={currentProjectName()}
       session={{ getToken, getAdoUrls: pageAdoUrls, org: currentOrg(), user: currentUser() }}
