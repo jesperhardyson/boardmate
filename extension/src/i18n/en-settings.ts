@@ -1,6 +1,7 @@
 // The project settings shell: the header, Activation,
 // the panels' headings and summaries and the shared save bar. Only the settings page's startup script
 // imports the file; the panels' own text lives in their lazy files (en-settings-panels.ts and others).
+import { LAZY_PANEL } from "./en-lazy-panel";
 
 export { fill } from "./en";
 
@@ -20,9 +21,7 @@ export const enSettings = {
   "panel.sources": "Sources",
   "panel.templates": "Prompt templates",
   "panel.fields": "Fields and roles",
-  "panel.loading": "Loading …",
-  "panel.loadFailed": "Couldn't load this section.",
-  "panel.reload": "Reload page",
+  ...LAZY_PANEL,
 
   "pill.on": "On",
   "pill.off": "Off",

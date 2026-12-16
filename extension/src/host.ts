@@ -9,6 +9,7 @@ import { SETTINGS_CONFLICT, SETTINGS_READ_FAILED, SETTINGS_WRITE_FAILED, WRITE_R
 import { fieldTitle } from "./i18n/field-names";
 import { fill } from "./i18n/en";
 import { openSidebar, PANEL_SIZE_LARGE } from "./host-panel";
+import { pageIsHosted } from "./page-hosted";
 import { adoUrlsFor, adoUrlsForCollection, isServicesHost, type AdoUrls } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
 
 // Stable contribution IDs (the package's enums are AMD modules that don't bundle cleanly;
@@ -120,7 +121,7 @@ export function adoOrgBaseUrl(): Promise<string | undefined> {
         SDK.getService<ILocationService>(LOCATION_SERVICE_ID).then((svc) => svc.getServiceLocation()),
         LOCATION_LOOKUP_TIMEOUT_MS,
       ),
-    isHosted: host.isHosted,
+    isHosted: pageIsHosted(),
     hostName: host.name,
   });
   baseUrlPromise = keepIfFound(lookup, (v) => v === undefined, (stale) => {
@@ -168,7 +169,7 @@ let adoUrlsPromise: Promise<AdoUrls | null> | undefined;
 export function pageAdoUrls(): Promise<AdoUrls | null> {
   if (adoUrlsPromise) return adoUrlsPromise;
   const host = SDK.getHost();
-  const lookup = resolveAdoUrls({ isHosted: host.isHosted, hostName: host.name, getBaseUrl: adoOrgBaseUrl });
+  const lookup = resolveAdoUrls({ isHosted: pageIsHosted(), hostName: host.name, getBaseUrl: adoOrgBaseUrl });
   adoUrlsPromise = keepIfFound(lookup, (v) => v === null, (stale) => {
     if (adoUrlsPromise === stale) adoUrlsPromise = undefined;
   });

@@ -1,4 +1,7 @@
 import * as SDK from "azure-devops-extension-sdk";
+import { pageIsHosted } from "./page-hosted";
+
+export { pageIsHosted } from "./page-hosted";
 
 // Kept tiny on purpose: every entry already bundles the SDK, and this module must not pull in
 // i18n (unlike host.ts), so it adds next to nothing to the initial scripts.
@@ -8,7 +11,7 @@ import * as SDK from "azure-devops-extension-sdk";
 export function hostedOrgName(): string | undefined {
   try {
     const host = SDK.getHost();
-    return host?.isHosted && host.name ? host.name : undefined;
+    return pageIsHosted() && host?.name ? host.name : undefined;
   } catch {
     return undefined;
   }
@@ -16,11 +19,7 @@ export function hostedOrgName(): string | undefined {
 
 /** True on Azure DevOps Services, false on Server. False where the host can't be read (fail closed: no dev.azure.com links). */
 export function isHostedPage(): boolean {
-  try {
-    return SDK.getHost()?.isHosted === true;
-  } catch {
-    return false;
-  }
+  return pageIsHosted();
 }
 
 /** Services (organization) or Server (collection), and the host's name ("" when it can't be read). Server where the
@@ -28,7 +27,7 @@ export function isHostedPage(): boolean {
 export function pageEnvironment(): { kind: "services" | "server"; name: string } {
   try {
     const host = SDK.getHost();
-    return { kind: host?.isHosted === true ? "services" : "server", name: typeof host?.name === "string" ? host.name : "" };
+    return { kind: pageIsHosted() ? "services" : "server", name: typeof host?.name === "string" ? host.name : "" };
   } catch {
     return { kind: "server", name: "" };
   }
