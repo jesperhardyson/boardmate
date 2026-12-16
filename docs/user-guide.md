@@ -269,8 +269,10 @@ field is cleared after saving, and a saved key is never shown again; leave it bl
 for the same address: for a new address, enter the key again. **Remove key** (**Remove setting** when no key is saved)
 removes the whole saved setting; also revoke the key at the provider.
 
-- A personal key wins over the shared key. Under each AI feature a line says where content goes, for example "Content
-  is sent to OpenRouter with the organization's shared key." With a personal key, **Change key** replaces it.
+- Once the organization has saved a shared key, it is the one used: a personal key is ignored, and the AI features
+  don't offer **Change key**. Without a shared key, each person uses their own. Under each AI feature a line says where
+  content goes, for example "Content is sent to OpenRouter with the organization's shared key." With a personal key,
+  **Change key** replaces it.
 - **Confirming the shared key:** the first time you use the shared key, and whenever the provider, model, address or key
   changes, Boardmate shows **Confirm the AI setting** (or **The AI setting has changed**) with what changed. Nothing is
   sent until you choose **Use this setting and send**. **Don't send** sends nothing. Boardmate can't show who changed

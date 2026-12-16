@@ -24,7 +24,8 @@ the missing extension. **Couldn't be checked** often means you lack permission, 
 ## AI connection
 
 How people reach your AI service: **Personal keys** (each person adds their own; nothing to set up here) or a
-**Shared key** (one key for everyone, saved here once, with OpenAI, OpenRouter or your own OpenAI-compatible server). The panel says plainly who can read
+**Shared key** (one key for everyone, saved here once, with OpenAI, OpenRouter or your own OpenAI-compatible server).
+Once a shared key is saved, it is the one everyone uses: personal keys are ignored. The panel says plainly who can read
 the key: everyone who uses Boardmate can read a shared key. Each person confirms a shared setting, including the server address, before anything is
 sent, and again when it changes. **Test connection** tries the form without saving it. For your own server, if the browser can't reach it, allow
 this page's origin in the server's CORS settings. Setup is described in

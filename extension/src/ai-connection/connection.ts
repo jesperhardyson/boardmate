@@ -148,13 +148,15 @@ export function keyHash(apiKey: string): Promise<string> {
   return sha256(apiKey);
 }
 
-/** Personal goes first and is never confirmed; a shared setting must match what this user last confirmed. Read errors throw. */
+/** The shared setting goes first and must match what this user last confirmed; a personal key is used only without one. Read errors throw. */
 export async function resolveConnection(store: ConnectionStore): Promise<ResolvedConnection> {
-  const personal = parsePersonalConnection(await store.readPersonal());
-  if (personal) return { kind: "ready", connection: { ...personal, source: "personal" } };
-
+  // The organization's shared setting comes first: once it is saved, a personal key is not used. If it can't be read,
+  // nothing is used (the caller shows the read error), since a personal key might go around the organization's choice.
   const shared = parseSharedConnection(await store.readShared());
-  if (!shared) return { kind: "not-configured" };
+  if (!shared) {
+    const personal = parsePersonalConnection(await store.readPersonal());
+    return personal ? { kind: "ready", connection: { ...personal, source: "personal" } } : { kind: "not-configured" };
+  }
   const connection: KeyConnection = { ...shared, source: "shared" };
 
   const confirmed = await store.readConfirmed();
