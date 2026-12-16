@@ -14,7 +14,7 @@ const projects: AdoProject[] = [
 const overview = buildOverview(projects, [{ id: "project:id-b", projectEnabled: true }, { id: "hidden-org-templates:id-a", hiddenIds: ["o1"] }], []);
 const noneOn = buildOverview(projects, [], []);
 
-const SHARED: AiSetup = { shared: { provider: "openai", model: "gpt-5-mini" }, personal: false };
+const SHARED: AiSetup = { shared: { provider: "openai", model: "gpt-5-mini", hasKey: true, baseUrl: "https://api.openai.com/v1" }, personal: false };
 const NONE: AiSetup = { shared: null, personal: false };
 
 /** Extension Data in memory: what the connection panel reads and writes. */
@@ -169,6 +169,16 @@ test("deep link ?tab= expands the right panel", () => {
 
 // --- AI connection ---
 
+test("a shared setting without a key isn't called a shared key, and your own server is named by its host", async () => {
+  const own: AiSetup = { shared: { provider: "openai-compatible", model: "qwen", hasKey: false, baseUrl: "https://llm.contoso.local:8443/v1" }, personal: false };
+  const r1 = render(<CollectionSettings {...props({ loadAiSetup: async () => own })} />);
+  await screen.findByText("Shared setting · llm.contoso.local:8443 · qwen");
+  expect(screen.queryByText(/Shared key/)).toBeNull();
+  r1.unmount();
+  render(<CollectionSettings {...props({ loadAiSetup: async () => ({ ...own, shared: { ...own.shared!, hasKey: true } }) })} />);
+  await screen.findByText("Shared key · llm.contoso.local:8443 · qwen");
+});
+
 test("AI connection summaries: shared key, own keys only, not set up and a read error", async () => {
   const r1 = render(<CollectionSettings {...props()} />);
   await screen.findByText("Shared key · OpenAI · gpt-5-mini");
@@ -239,4 +249,20 @@ test("setup checklist: a personal key counts as connected; hidden when set up an
   r1.unmount();
   render(<CollectionSettings {...props({ loadAiSetup: () => new Promise(() => {}) })} />);
   expect(screen.queryByRole("region", { name: "Set up Boardmate" })).toBeNull();
+});
+
+test("the AI summary and the setup checklist refresh after the AI connection panel saves", async () => {
+  let setup: AiSetup = NONE;
+  const loadAiSetup = vi.fn(async () => setup);
+  render(<CollectionSettings {...props({ initialTab: "ai", loadAiSetup, loadOverview: async () => noneOn })} />);
+  await screen.findByText("Not set up · share a key, or each person adds their own");
+  within(await screen.findByRole("region", { name: "Set up Boardmate" })).getByText("0 of 2 done");
+  fireEvent.click(await screen.findByRole("radio", { name: /Shared key/ }));
+  fireEvent.input(screen.getByLabelText(/Model/), { target: { value: "gpt-5-mini" } });
+  fireEvent.input(screen.getByLabelText(/API key/), { target: { value: "k" } });
+  setup = SHARED;
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await screen.findByText("Shared key · OpenAI · gpt-5-mini");
+  expect(loadAiSetup).toHaveBeenCalledTimes(2);
+  await waitFor(() => within(screen.getByRole("region", { name: "Set up Boardmate" })).getByText("1 of 2 done"));
 });

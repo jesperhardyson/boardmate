@@ -2,48 +2,8 @@ import { checkFieldRoleMapping, type FieldRoleMapping } from "@boardmate/shared/
 import { DEFAULT_DOC_CAPABILITIES, type DocCapabilities } from "@boardmate/shared/src/dto";
 import { DEFAULT_INSIGHTS_SETTINGS, checkInsightsSettings, type InsightsSettings } from "@boardmate/shared/src/insights";
 
-// An old `backendUrl` in the org document is never read or written.
-export interface Settings {
-  projectEnabled: boolean;
-  activateEverywhere: boolean;
-  enabledProjects?: string[];
-  model?: string;
-}
-
-export interface DataStore {
-  getValue<T>(key: string): Promise<T | undefined>;
-  setValue<T>(key: string, value: T): Promise<void>;
-}
-
-interface OrgDoc {
-  activateEverywhere?: boolean;
-  enabledProjects?: string[];
-  model?: string;
-}
-
-interface ProjectDoc {
-  projectEnabled?: boolean;
-}
-
-const ORG_KEY = "org";
-const projectKey = (projectId: string) => `project:${projectId}`;
-
-export async function loadSettings(ds: DataStore, projectId: string): Promise<Settings> {
-  // Independent documents — fetch in parallel so the panel waits for one
-  // network round trip instead of two.
-  const [orgDoc, projDoc] = await Promise.all([
-    ds.getValue<OrgDoc>(ORG_KEY),
-    ds.getValue<ProjectDoc>(projectKey(projectId)),
-  ]);
-  const org = orgDoc ?? {};
-  const proj = projDoc ?? {};
-  return {
-    projectEnabled: proj.projectEnabled ?? false,
-    activateEverywhere: org.activateEverywhere ?? false,
-    enabledProjects: org.enabledProjects,
-    model: org.model,
-  };
-}
+export { isEffectivelyEnabled, loadActivation, loadSettings, type DataStore, type Settings } from "./activation-store";
+import { ORG_KEY, projectKey, type DataStore, type OrgDoc, type ProjectDoc, type Settings } from "./activation-store";
 
 export async function saveSettings(
   ds: DataStore,
@@ -65,24 +25,6 @@ export async function saveSettings(
     const proj = (await ds.getValue<ProjectDoc>(projectKey(projectId))) ?? {};
     proj.projectEnabled = patch.projectEnabled;
     await ds.setValue(projectKey(projectId), proj);
-  }
-}
-
-export function isEffectivelyEnabled(s: Settings, projectId?: string): boolean {
-  if (s.activateEverywhere) return true;
-  if (projectId && s.enabledProjects?.includes(projectId)) return true;
-  return s.projectEnabled;
-}
-
-/**
- * Whether Boardmate is on for the project A read error
- * counts as on: users are never locked out because Extension Data can't be read.
- */
-export async function loadActivation(ds: DataStore, projectId: string): Promise<boolean> {
-  try {
-    return isEffectivelyEnabled(await loadSettings(ds, projectId), projectId);
-  } catch {
-    return true;
   }
 }
 

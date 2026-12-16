@@ -17,7 +17,7 @@ function Loader() {
   useEffect(() => {
     void (async () => {
       try {
-        await initSdk();
+        await initSdk({ reportsLoad: true });
         // From the panel's iframe via the host: validated before anything is shown.
         const parsed = parseResultConfig(SDK.getConfiguration());
         if (!parsed) throw new Error(t("result.badConfig"));

@@ -397,8 +397,8 @@ test("a too long title disables creating and explains why in the footer", async 
   expect(createButton(1).disabled).toBe(true);
 });
 
-test("results with the same title give no React key collisions", async () => {
-  const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+test("suggestions and results with the same title each keep their own row (keys don't merge them)", async () => {
+  // Preact without preact/debug logs no key warnings: assert what renders instead.
   const generate = async function* (): AsyncIterable<SseChunk> {
     yield { type: "suggestions", suggestions: [{ title: "Same", description: "D1" }, { title: "Same", description: "D2" }] };
     yield { type: "done" };
@@ -411,12 +411,15 @@ test("results with the same title give no React key collisions", async () => {
   }));
   render(<ChildGenerator {...base} generate={generate} create={create} />);
   fireEvent.click(screen.getByText(t("childgen.generate")));
-  await screen.findAllByDisplayValue("Same");
+  expect(await screen.findAllByDisplayValue("Same")).toHaveLength(2);
+  screen.getByDisplayValue("D1");
+  screen.getByDisplayValue("D2");
   fireEvent.click(createButton(2));
   fireEvent.click(within(foot()).getByRole("button", { name: t("childgen.confirm") }));
   await waitFor(() => expect(screen.getAllByText("Same")).toHaveLength(2));
-  expect(errorSpy.mock.calls.some((c) => String(c[0]).includes("same key"))).toBe(false);
-  errorSpy.mockRestore();
+  // Both created items show, each with its own id.
+  screen.getByText("#1");
+  screen.getByText("#2");
 });
 
 test("a new generation unlocks creating again after an earlier uncertain failure", async () => {

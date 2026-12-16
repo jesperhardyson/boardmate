@@ -18,6 +18,7 @@ import { markdownToHtml } from "@boardmate/shared/src/markdown-html";
 import { serializeSteps, STEPS_FIELD } from "@boardmate/shared/src/test-steps";
 import type { ChatMessage } from "../../chat-provider";
 import { logError } from "../../log-sink";
+import { ADO_NOT_RESPONDING } from "../ado-fetch";
 import { descriptionFieldFor, type ResolveRole } from "../../role-fields";
 import { buildChildGeneratorSystemPrompt, buildChildGeneratorUserMessage } from "../prompts/child-generator-prompt";
 import { createFailureMessage } from "../workitem/create-error";
@@ -112,7 +113,7 @@ export async function prepareBreakdown(body: GenerateChildrenRequest, reads: Bre
     parent = await reads.parent(body.parentId, descriptionRefs.length > 0 ? descriptionRefs : undefined);
   } catch (e) {
     logError(`${where}: fetchParent`, e);
-    return refuse(502, "Azure DevOps is not responding right now — try again in a moment");
+    return refuse(502, ADO_NOT_RESPONDING);
   }
   if (!parent) return refuse(400, "work item not found");
   // Never trust the client's own claim about the parent's type (manipulated payload or stale UI, §4/TOCTOU).
@@ -167,7 +168,7 @@ export async function createChildItems(
     parent = await reads.parent(body.parentId);
   } catch (e) {
     logError(`${where}: fetchParentContent`, e);
-    return refuse(502, "Azure DevOps is not responding right now — try again in a moment");
+    return refuse(502, ADO_NOT_RESPONDING);
   }
   // Missing, no access or in another project (the read checks the project first): all look the same.
   if (!parent) return refuse(400, "the parent work item was not found in this project");

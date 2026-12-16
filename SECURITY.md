@@ -16,7 +16,7 @@ Only the latest version on the Visual Studio Marketplace is supported. Installed
 
 ## Scope
 
-Boardmate has no server: it runs in the user's browser inside Azure DevOps Services and calls Azure DevOps and the
+Boardmate has no server: it runs in the user's browser inside Azure DevOps (Services or Server 2022 and newer) and calls Azure DevOps and the
 AI provider the organization or the user chose. Reports about the extension's code, its handling of Azure DevOps
 tokens and AI keys, prompt injection that leads to writes without approval, and the product site are in scope.
 Vulnerabilities in Azure DevOps or in an AI provider's service should go to Microsoft or that provider.

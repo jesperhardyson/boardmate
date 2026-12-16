@@ -5,10 +5,11 @@ import type { PathRef } from "@boardmate/shared";
 import type { DataStore } from "./settings/settings-store";
 import type { FieldWriter } from "./workitem/apply";
 import { formValueText } from "./workitem/form-value";
-import { SETTINGS_CONFLICT, SETTINGS_READ_FAILED, WRITE_REFUSED } from "./i18n/en-host";
+import { SETTINGS_CONFLICT, SETTINGS_READ_FAILED, SETTINGS_WRITE_FAILED, WRITE_REFUSED } from "./i18n/en-host";
 import { fieldTitle } from "./i18n/field-names";
 import { fill } from "./i18n/en";
 import { openSidebar, PANEL_SIZE_LARGE } from "./host-panel";
+import { adoUrlsFor, adoUrlsForCollection, isServicesHost, type AdoUrls } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
 
 // Stable contribution IDs (the package's enums are AMD modules that don't bundle cleanly;
 // the values are stable). Verified live against ADO Services.
@@ -41,7 +42,9 @@ export function currentProjectId(): string {
  * the SDK's location service (`getServiceLocation()` without arguments = the root URL for
  * the page's host — the same one azure-devops-extension-api's getClient uses), so
  * it's right on ADO Server (for example `https://ado.contoso.local/tfs/DefaultCollection`).
- * Only http(s) is accepted, and on Services only https. If that fails:
+ * Only http(s) is accepted, and on Services only https on a Microsoft host (dev.azure.com, *.visualstudio.com). On Server the cleaned URL must also pass
+ * adoUrlsForCollection (the same check resolveAdoUrls makes), so a Services host, a trailing-dot host and the like
+ * are refused on every path that sends the token, not only the ones that go through resolveAdoUrls. If that fails:
  * - Services: `https://dev.azure.com/{org}` (that address is always right there);
  * - Server: undefined — NEVER dev.azure.com (the user's token to the wrong host).
  *   Cards then read/write nothing and links become text.
@@ -55,7 +58,10 @@ export async function resolveAdoBaseUrl(deps: {
   try {
     const url = new URL(await deps.getLocation());
     if (url.protocol === "https:" || (!deps.isHosted && url.protocol === "http:")) {
-      return `${url.origin}${url.pathname}`.replace(/\/+$/, "");
+      const base = `${url.origin}${url.pathname}`.replace(/\/+$/, "");
+      if (deps.isHosted && !isServicesHost(url.hostname)) throw new Error("not a Services host");
+      if (!deps.isHosted) adoUrlsForCollection(base, { allowHttp: true }); // throws on an invalid collection URL
+      return base;
     }
   } catch {
     // falls through
@@ -65,14 +71,108 @@ export async function resolveAdoBaseUrl(deps: {
 
 let baseUrlPromise: Promise<string | undefined> | undefined;
 
-/** The ADO root URL for the iframe (see resolveAdoBaseUrl), determined once per iframe. */
+/** How long a failed lookup is remembered, so rapid callers don't hammer the SDK; after it a new lookup runs. */
+export const FAILED_LOOKUP_BACKOFF_MS = 2000;
+
+/** How long the location service gets to answer; a lookup that hangs then counts as failed (and the back-off applies). */
+export const LOCATION_LOOKUP_TIMEOUT_MS = 10_000;
+
+/** `promise`, or a rejection after `ms` if it hasn't settled by then. */
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("lookup timed out")), ms);
+    promise.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (e: unknown) => {
+        clearTimeout(timer);
+        reject(e);
+      },
+    );
+  });
+}
+
+/**
+ * Keeps a lookup for the iframe once it has a value; an empty result or a rejection is kept for
+ * FAILED_LOOKUP_BACKOFF_MS and then dropped, so a later call tries again. (Exported for tests.)
+ */
+export function keepIfFound<T>(promise: Promise<T>, isEmpty: (value: T) => boolean, clear: (stale: Promise<T>) => void): Promise<T> {
+  const dropLater = () => setTimeout(() => clear(promise), FAILED_LOOKUP_BACKOFF_MS);
+  // The rejection handler also keeps this side chain from being an unhandled rejection; callers still see it.
+  void promise.then((value) => {
+    if (isEmpty(value)) dropLater();
+  }, dropLater);
+  return promise;
+}
+
+/**
+ * The ADO root URL for the iframe (see resolveAdoBaseUrl), kept once found; a failed lookup is tried again after
+ * the back-off.
+ */
 export function adoOrgBaseUrl(): Promise<string | undefined> {
+  if (baseUrlPromise) return baseUrlPromise;
   const host = SDK.getHost();
-  return (baseUrlPromise ??= resolveAdoBaseUrl({
-    getLocation: async () => (await SDK.getService<ILocationService>(LOCATION_SERVICE_ID)).getServiceLocation(),
+  const lookup = resolveAdoBaseUrl({
+    getLocation: () =>
+      withTimeout(
+        SDK.getService<ILocationService>(LOCATION_SERVICE_ID).then((svc) => svc.getServiceLocation()),
+        LOCATION_LOOKUP_TIMEOUT_MS,
+      ),
     isHosted: host.isHosted,
     hostName: host.name,
-  }));
+  });
+  baseUrlPromise = keepIfFound(lookup, (v) => v === undefined, (stale) => {
+    if (baseUrlPromise === stale) baseUrlPromise = undefined;
+  });
+  return baseUrlPromise;
+}
+
+/**
+ * For entries that read the address once when they mount: adoOrgBaseUrl, and if that finds nothing, one more try
+ * after the back-off, so a passing failure doesn't stay for the iframe's life. Never rejects.
+ */
+export async function adoOrgBaseUrlAtMount(): Promise<string | undefined> {
+  const first = await adoOrgBaseUrl().catch(() => undefined);
+  if (first !== undefined) return first;
+  await new Promise((resolve) => setTimeout(resolve, FAILED_LOOKUP_BACKOFF_MS));
+  return adoOrgBaseUrl().catch(() => undefined);
+}
+
+/**
+ * The ADO addresses for the entries that take an AdoUrls (the token paths that take a base URL instead use
+ * adoOrgBaseUrl, which makes the same collection check):
+ * - Services (`isHosted`): the Microsoft hosts for the org name (adoUrlsFor);
+ * - Server: all five are the collection URL from the location service (adoUrlsForCollection), http allowed.
+ * Anything that can't be resolved, including a Services host on a non-hosted page, gives null: the entry
+ * then makes no call. NEVER dev.azure.com on Server.
+ */
+export async function resolveAdoUrls(deps: {
+  isHosted: boolean;
+  hostName: string;
+  getBaseUrl: () => Promise<string | undefined>;
+}): Promise<AdoUrls | null> {
+  try {
+    if (deps.isHosted) return adoUrlsFor(deps.hostName);
+    const base = await deps.getBaseUrl();
+    return base ? adoUrlsForCollection(base, { allowHttp: !deps.isHosted }) : null;
+  } catch {
+    return null;
+  }
+}
+
+let adoUrlsPromise: Promise<AdoUrls | null> | undefined;
+
+/** The page's ADO addresses (see resolveAdoUrls), kept once found; null is kept only for the back-off. */
+export function pageAdoUrls(): Promise<AdoUrls | null> {
+  if (adoUrlsPromise) return adoUrlsPromise;
+  const host = SDK.getHost();
+  const lookup = resolveAdoUrls({ isHosted: host.isHosted, hostName: host.name, getBaseUrl: adoOrgBaseUrl });
+  adoUrlsPromise = keepIfFound(lookup, (v) => v === null, (stale) => {
+    if (adoUrlsPromise === stale) adoUrlsPromise = undefined;
+  });
+  return adoUrlsPromise;
 }
 
 /**
@@ -231,12 +331,15 @@ const errorText = (e: unknown): string =>
     : String(e);
 
 /**
- * __etag per document from the iframe's FIRST read (null = didn't exist), updated
- * after our own saves. The save sends it, so a change by someone
- * else since the page loaded makes the save fail instead of
- * silently overwriting (saveSettings rereads the document right before it writes).
+ * __etag per document from the iframe's LATEST read (null = didn't exist), updated after our own saves. A save
+ * sends it (or the __etag the saved value carries from the caller's own read), so a change by someone else since
+ * that read makes the save fail instead of silently overwriting. Every read refreshes it: callers that read,
+ * merge and write (saveSettings, the shared Insights report) then write on top of what they just read, and a
+ * conflict doesn't stick for the iframe's life.
  */
 const knownEtags = new Map<string, unknown>();
+
+const hasEtag = (v: unknown): boolean => typeof v === "string" || typeof v === "number";
 
 export async function getDataStore(): Promise<DataStore> {
   const mgr = await extensionDataManager();
@@ -255,15 +358,14 @@ export async function getDataStore(): Promise<DataStore> {
   return {
     async getValue<T>(key: string): Promise<T | undefined> {
       const found = await readDoc(key);
-      if (!knownEtags.has(key)) knownEtags.set(key, found ? found.etag : null);
+      knownEtags.set(key, found ? found.etag : null);
       return found ? (found.doc as T) : undefined;
     },
     async setValue<T>(key: string, value: T): Promise<void> {
-      // The etag from the first read; if the key hasn't been read here, it's read now.
-      // (An update without a matching __etag is refused by ADO — observed: 400.)
-      const etag = knownEtags.has(key) ? knownEtags.get(key) : ((await readDoc(key))?.etag ?? null);
-      // The value may carry a fresher __etag (read just before) — it's never used.
-      const { __etag: _ignored, ...rest } = value as Record<string, unknown>;
+      // The value's own __etag (the caller's read) wins; else the etag from the latest read here; if the key
+      // hasn't been read here, it's read now. (An update without a matching __etag is refused by ADO — observed: 400.)
+      const { __etag: own, ...rest } = value as Record<string, unknown>;
+      const etag = hasEtag(own) ? own : knownEtags.has(key) ? knownEtags.get(key) : ((await readDoc(key))?.etag ?? null);
       try {
         const saved = (await mgr.setDocument(SETTINGS_COLLECTION, {
           ...rest,
@@ -276,7 +378,7 @@ export async function getDataStore(): Promise<DataStore> {
         // Has the document changed since we read it? Then it's a conflict, not an unknown error.
         const now = await readDoc(key).catch(() => undefined);
         if (now !== undefined && (now?.etag ?? null) !== etag) throw new Error(SETTINGS_CONFLICT);
-        throw e;
+        throw new Error(fill(SETTINGS_WRITE_FAILED, { error: errorText(e) }));
       }
     },
   };

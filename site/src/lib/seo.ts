@@ -63,7 +63,7 @@ export function softwareApplication(description: string, image: string): JsonLd 
     url: `${SITE.url}/`,
     image,
     applicationCategory: "BusinessApplication",
-    operatingSystem: "Web, Azure DevOps Services",
+    operatingSystem: "Web, Azure DevOps Services, Azure DevOps Server 2022+",
     inLanguage: "en",
     installUrl: LINKS.marketplace,
     publisher: { "@type": "Organization", "@id": ORG_ID, name: LEGAL.publisher, url: LINKS.publisherSite, logo: abs("/logo.png") },

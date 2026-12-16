@@ -22,7 +22,8 @@ const toc = [
       <h1>Set up Boardmate in a few minutes</h1>
       <p class="lead">
         Install the extension, connect your organization's AI provider and start asking. You need an Azure DevOps
-        Services organization and an API key for an AI provider.
+        Services organization or Azure DevOps Server 2022 or newer, and an API key for an AI provider (unless your own
+        AI server needs none).
       </p>
     </div>
   </section>
@@ -38,19 +39,22 @@ const toc = [
           it.
         </p>
         <p>
-          Boardmate supports <strong>Azure DevOps Services</strong> (dev.azure.com). Azure DevOps Server is not supported.
+          Boardmate supports <strong>Azure DevOps Services</strong> (dev.azure.com) and <strong>Azure DevOps Server 2022 and newer</strong>.
+          On Server, install it from the Marketplace or upload the downloaded file under Collection settings → Extensions →
+          Browse local extensions. Code search needs the Search extension (wiki and work item search fall back to simpler searches), and sprint and flow questions need Analytics.
           Boardmate is free, with everything included and nothing to buy.
         </p>
 
         <h2 id="ai-provider">2. Connect your AI provider</h2>
         <p>
           Boardmate has no server of its own: the AI features call your AI service straight from the browser, with a key.
-          An administrator chooses how in <strong>Organization settings → Boardmate → AI connection</strong>.
+          An administrator chooses how in <strong>Organization settings → Boardmate → AI connection</strong> (Collection settings on Server).
         </p>
         <ul>
           <li>
-            <strong>Shared key:</strong> the administrator chooses <strong>OpenRouter</strong> or <strong>OpenAI</strong>,
-            checks the model and saves one key for everyone. Everyone who uses Boardmate in the organization can read a
+            <strong>Shared key:</strong> the administrator chooses <strong>OpenRouter</strong>, <strong>OpenAI</strong> or an
+            <strong>OpenAI-compatible</strong> server of your own, checks the model and saves one key for everyone. Everyone sees
+            the server address and confirms it. Everyone who uses Boardmate in the organization can read a
             shared key, so use a key made only for Boardmate and set a spending limit at the provider.
           </li>
           <li>
@@ -68,7 +72,7 @@ const toc = [
               <tr><td>OpenRouter</td><td>Fixed address. Use a model that supports tool calls. Recommended: <code>openai/gpt-4.1-mini</code>.</td></tr>
               <tr><td>OpenAI</td><td>Fixed address. Recommended: <code>gpt-4.1-mini</code>.</td></tr>
               <tr><td>Azure OpenAI</td><td>Personal keys only. The v1 API: <code>https://&lt;resource&gt;.openai.azure.com/openai/v1</code>; the model is your deployment name.</td></tr>
-              <tr><td>OpenAI-compatible</td><td>Personal keys only. Any service with the OpenAI chat completions API, streaming and tool calls. Enter its <code>https://…/v1</code> address.</td></tr>
+              <tr><td>OpenAI-compatible</td><td>Personal or shared. Any service with the OpenAI chat completions API, streaming and tool calls. Enter its <code>https://…/v1</code> address (http only to localhost). The key is optional, and the server must allow <code>https://hardyson.gallerycdn.vsassets.io</code> and <code>https://hardyson.gallery.vsassets.io</code> through CORS (on Server, its own origin). For Ollama, set <code>OLLAMA_ORIGINS=https://hardyson.gallerycdn.vsassets.io,https://hardyson.gallery.vsassets.io</code>. If calls are still refused, the AI server's log or the browser's network panel shows the Origin to allow.</td></tr>
             </tbody>
           </table>
         </div>

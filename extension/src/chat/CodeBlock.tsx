@@ -80,7 +80,8 @@ export function CodeBlock({ code, lang, open }: CodeBlockProps) {
           </button>
         )}
       </div>
-      <pre>
+      {/* Focusable: wide code scrolls sideways, and keyboard users scroll it with the arrow keys. */}
+      <pre tabIndex={0}>
         <code>
           {shown.map((tk, i) =>
             tk.kind === "plain" ? (

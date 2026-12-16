@@ -2,7 +2,6 @@ import type { SseChunk } from "@boardmate/shared";
 import { FEATURES, type Feature } from "@boardmate/shared";
 import type { FieldRoleMapping } from "@boardmate/shared/src/field-roles";
 import type { AdoCaller } from "@boardmate/shared/src/ai/engine/auth/caller";
-import { adoUrlsFor } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
 import { previewPrompt, type PromptPreview } from "@boardmate/shared/src/ai/engine/prompts/prompt-preview";
 import { inlineTemplate } from "@boardmate/shared/src/ai/engine/settings/prompt-template-reader";
 import { FieldKindService } from "@boardmate/shared/src/ai/engine/workitem/field-types";
@@ -15,7 +14,7 @@ import type { FieldRoleRow } from "../api/field-roles-client";
 import { parseProjectFields, STANDARD_EDITOR_FIELDS, type ProjectField } from "../api/project-fields-client";
 import type { StoredPromptTemplate } from "../prompts/template-store";
 import { resolveConnection, type ConnectionStore } from "../ai-connection/connection";
-import type { LocalSession } from "../chat-local/local-tools";
+import { requireAdoUrls, type GetAdoUrls, type HostSession } from "../chat-local/local-tools";
 import { CONNECTION as T } from "../i18n/en-connection";
 import { localCompleteStream, localCompletionReads, type LocalReadsDeps } from "./local-complete";
 
@@ -25,21 +24,23 @@ import { localCompleteStream, localCompletionReads, type LocalReadsDeps } from "
 const defaultFetch: typeof fetch = (url, init) => fetch(url, init);
 
 export interface LocalSettingsDeps {
-  session: Omit<LocalSession, "token">;
+  session: HostSession;
   getToken: () => Promise<string>;
+  getAdoUrls: GetAdoUrls;
   extensionId: string;
   /** The admin's field roles; null = none saved (the suggestions apply). */
   readFieldRoles: (projectId: string) => Promise<FieldRoleMapping | null>;
   fetchFn?: typeof fetch;
 }
 
-async function callerFor(deps: Pick<LocalSettingsDeps, "session" | "getToken" | "extensionId">): Promise<AdoCaller> {
+async function callerFor(deps: Pick<LocalSettingsDeps, "session" | "getToken" | "getAdoUrls" | "extensionId">): Promise<AdoCaller> {
   const { session } = deps;
+  const ado = await requireAdoUrls(deps.getAdoUrls);
   return {
     token: await deps.getToken(),
     userId: session.user.id,
     org: { id: session.orgId, name: session.orgName },
-    ado: adoUrlsFor(session.orgName),
+    ado,
     extensionId: deps.extensionId,
   };
 }
@@ -87,13 +88,14 @@ export async function localEditorFields(projectId: string, deps: LocalSettingsDe
   }
 }
 
-export type LocalPreviewDeps = Omit<LocalReadsDeps, "session"> & Pick<LocalSettingsDeps, "session" | "getToken">;
+export type LocalPreviewDeps = Omit<LocalReadsDeps, "session"> & Pick<LocalSettingsDeps, "session" | "getToken" | "getAdoUrls">;
 
 /** The test run, part 1: what the model would get. Throws with the reason, so the editor shows it. */
 export async function localPromptPreview(projectId: string, workItemId: number, template: StoredPromptTemplate, deps: LocalPreviewDeps): Promise<PromptPreview> {
   const inline = inlineTemplate({ ...template });
   if (!inline) throw new Error("invalid template");
-  const reads = localCompletionReads(projectId, { ...deps, session: { ...deps.session, token: await deps.getToken() } });
+  const [token, adoUrls] = await Promise.all([deps.getToken(), requireAdoUrls(deps.getAdoUrls)]);
+  const reads = localCompletionReads(projectId, { ...deps, session: { ...deps.session, token, adoUrls } });
   const preview = await previewPrompt(inline, workItemId, undefined, reads);
   if (!preview) throw new Error("the work item is not in the project");
   return preview;

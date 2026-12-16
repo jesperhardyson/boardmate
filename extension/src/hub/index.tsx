@@ -11,13 +11,14 @@ import {
   getDataStore,
   getToken,
   adoOrgBaseUrl,
+  adoOrgBaseUrlAtMount,
   getProjectSettingsUrl,
   getHostQueryParam,
   workItemUrl as buildWorkItemUrl,
   pathUrl as buildPathUrl,
   openQuestionsDialog,
 } from "../host";
-import { isEffectivelyEnabled, loadSettings } from "../settings/settings-store";
+import { isEffectivelyEnabled, loadSettings } from "../settings/activation-store";
 import { loadProjectContext, saveProjectContext } from "../context/project-context-store";
 import { Spinner } from "../ui/Spinner";
 import { LoadError, errorText } from "../ui/load-error";
@@ -52,10 +53,10 @@ function Loader() {
           t("chat.writerLoadFailed"),
         );
         const [settings, initialContext, orgUrl, chatStore, initialView] = await Promise.all([
-          // A read error → null: the chat works as before (never locked out).
-          loadSettings(ds, projectId).catch(() => null),
+          // A read error fails the load: the error shows and the chat sends nothing (rule 18), never "on".
+          loadSettings(ds, projectId),
           loadProjectContext(ds, projectId),
-          adoOrgBaseUrl(),
+          adoOrgBaseUrlAtMount(),
           // The chat's storage (lazy module) loads before the chat shows: the restore never flickers.
           // If it can't load, the chat still works, just without saved state.
           import("../chat/chat-persistence").then(
@@ -76,9 +77,9 @@ function Loader() {
           chatStore,
           projectName: currentProjectName(),
           initialContext,
-          configuredModel: settings?.model,
+          configuredModel: settings.model,
           // Boardmate off for the project: the chat shows the notice and its input is disabled.
-          projectOff: !!settings && !isEffectivelyEnabled(settings, projectId),
+          projectOff: !isEffectivelyEnabled(settings, projectId),
           settingsUrl: getProjectSettingsUrl(orgUrl),
           // Without a resolved ADO address (e.g. ADO Server), #id, paths and wiki/repo sources become text.
           ...(orgUrl ? {

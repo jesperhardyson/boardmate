@@ -18,7 +18,7 @@ function fakeMgr(): ExtensionDataManagerLike & {
     getDocuments: vi.fn(async (collection: string) => docs[collection] ?? []),
     getDocument: vi.fn(async (collection: string, id: string) => {
       const doc = (docs[collection] ?? []).find((d) => d.id === id);
-      if (!doc) throw new Error("not found");
+      if (!doc) throw { status: 404, typeKey: "DocumentDoesNotExistException", message: "not found" };
       return doc;
     }),
     setDocument: vi.fn(async (collection: string, doc: Record<string, unknown>) => {
@@ -59,7 +59,7 @@ test("saveOrgTemplate writes with the tmpl: prefix", async () => {
   );
 });
 
-test("saveOrgTemplate keeps __etag when re-saving an existing template", async () => {
+test("saveOrgTemplate without a listed etag reads the document's __etag", async () => {
   // Without this, ADO's Extension Data service rejects re-saves with 400 Bad
   // Request (the same pattern host.ts's getDataStore().setValue already
   // solves for Project Context/the toggle).
@@ -72,7 +72,7 @@ test("saveOrgTemplate keeps __etag when re-saving an existing template", async (
     getDocuments: vi.fn(async (c: string) => docs[c] ?? []),
     getDocument: vi.fn(async (c: string, id: string) => {
       const doc = (docs[c] ?? []).find((d) => d.id === id);
-      if (!doc) throw new Error("not found");
+      if (!doc) throw { status: 404, typeKey: "DocumentDoesNotExistException", message: "not found" };
       return doc;
     }),
     setDocument: vi.fn(async (c: string, doc: Record<string, unknown>) => {
@@ -222,4 +222,71 @@ test("wikiPages are saved and read back; invalid ones aren't saved (step C)", as
   expect((await store.listProjectTemplates("p1")).find((x) => x.id === "w")).toEqual(t);
   await store.saveOrgTemplate({ id: "bad", feature: "description", title: "B", description: "", system: "S", wikiPages: ["repo:x"] });
   expect(mgr.docs["prompt-templates-org"]!.find((d) => d.id === "tmpl:bad")!).not.toHaveProperty("wikiPages");
+});
+
+// --- Concurrency: the etag from the list read travels with the template ---
+
+function etagMgr(initial: Record<string, unknown>[]) {
+  const docs: Record<string, Record<string, unknown>[]> = { "prompt-templates-org": initial };
+  const find = (c: string, id: string) => (docs[c] ?? []).find((d) => d.id === id);
+  const mgr = {
+    docs,
+    getDocuments: vi.fn(async (c: string) => docs[c] ?? []),
+    getDocument: vi.fn(async (c: string, id: string): Promise<unknown> => {
+      const doc = find(c, id);
+      if (!doc) throw { status: 404, typeKey: "DocumentDoesNotExistException", message: "not found" };
+      return { ...doc };
+    }),
+    setDocument: vi.fn(async (c: string, doc: Record<string, unknown>) => {
+      const current = find(c, doc.id as string);
+      if (current ? doc.__etag !== current.__etag : doc.__etag !== undefined) throw { status: 400, message: "InvalidDocumentVersionException" };
+      const saved = { ...doc, __etag: ((current?.__etag as number) ?? 0) + 1 };
+      docs[c] = [...(docs[c] ?? []).filter((d) => d.id !== doc.id), saved];
+      return saved;
+    }),
+    deleteDocument: vi.fn(),
+  };
+  return mgr;
+}
+
+test("the list carries each document's etag and an edit sends it: a change by someone else since is a conflict", async () => {
+  const mgr = etagMgr([{ id: "tmpl:o1", feature: "description", title: "A", description: "", system: "S", __etag: 3 }]);
+  const store = createTemplateStore(mgr);
+  const [listedT] = await store.listOrgTemplates();
+  expect(listedT).toMatchObject({ id: "o1", etag: 3 });
+  // Someone else saves after our list read.
+  mgr.docs["prompt-templates-org"] = [{ id: "tmpl:o1", feature: "description", title: "Theirs", description: "", system: "S", __etag: 4 }];
+  await expect(store.saveOrgTemplate({ ...listedT!, title: "Mine" })).rejects.toThrow(/changed by someone else/);
+  expect(mgr.getDocument).toHaveBeenCalledTimes(1); // only the conflict check, not a fresh etag before the write
+  expect(mgr.docs["prompt-templates-org"]![0]!.title).toBe("Theirs");
+});
+
+test("an edit with an up-to-date etag saves, and the etag is never stored as a field", async () => {
+  const mgr = etagMgr([{ id: "tmpl:o1", feature: "description", title: "A", description: "", system: "S", __etag: 3 }]);
+  const store = createTemplateStore(mgr);
+  const [listedT] = await store.listOrgTemplates();
+  await store.saveOrgTemplate({ ...listedT!, title: "Mine" });
+  const doc = mgr.docs["prompt-templates-org"]![0]!;
+  expect(doc).toMatchObject({ title: "Mine", __etag: 4 });
+  expect(doc).not.toHaveProperty("etag");
+});
+
+test("a template deleted by someone else since the list read is a conflict, not silently recreated", async () => {
+  const mgr = etagMgr([{ id: "tmpl:o1", feature: "description", title: "A", description: "", system: "S", __etag: 3 }]);
+  const store = createTemplateStore(mgr);
+  const [listedT] = await store.listOrgTemplates();
+  mgr.docs["prompt-templates-org"] = [];
+  await expect(store.saveOrgTemplate({ ...listedT!, title: "Mine" })).rejects.toThrow(/changed by someone else/);
+});
+
+test("a read error other than 'doesn't exist' stops a new template's save (never written as new)", async () => {
+  const mgr = etagMgr([]);
+  mgr.getDocument.mockImplementation(async () => {
+    throw { status: 500, message: "Internal error" };
+  });
+  const store = createTemplateStore(mgr);
+  await expect(store.saveOrgTemplate({ id: "n", feature: "summary", title: "N", description: "", system: "S" })).rejects.toThrow(
+    "Couldn't save the template: Internal error",
+  );
+  expect(mgr.setDocument).not.toHaveBeenCalled();
 });

@@ -1008,6 +1008,20 @@ test("applyCustomField: markdown becomes HTML in custom HTML fields (replace and
   expect(rw.setFieldValue).toHaveBeenLastCalledWith(4, field, "- a\n- **b**", 7);
 });
 
+test("applyCustomField replace: tests the card's revision (no new read), so a change since the card read it writes nothing", async () => {
+  const rw = fakeRw("");
+  await applyCustomField({ ...custom({ kind: "number", newValue: "3" }), rev: 5 } as never, rw);
+  expect(rw.readRev).not.toHaveBeenCalled();
+  expect(rw.setFieldValue).toHaveBeenCalledWith(4, "Custom.3f2a9c1e-7b4d-4e2a-9c1d-5e6f7a8b9c0d", 3, 5);
+});
+
+test("applyCustomField replace: an invalid card revision is ignored and a new one is read", async () => {
+  const rw = fakeRw("");
+  await applyCustomField({ ...custom({ kind: "number", newValue: "3" }), rev: -1 } as never, rw);
+  expect(rw.readRev).toHaveBeenCalledTimes(1);
+  expect(rw.setFieldValue).toHaveBeenCalledWith(4, "Custom.3f2a9c1e-7b4d-4e2a-9c1d-5e6f7a8b9c0d", 3, 7);
+});
+
 test("applyFieldProposal replace with image markers: reads the field and inserts the original images, tests the card's revision", async () => {
   const rw = fakeRw('<p>old</p><img src="https://ado/_apis/wit/attachments/1?fileName=a.png" onerror="x"><img src="https://ado/b.png">');
   await applyFieldProposal({ workItemId: 2, field: "System.Description", newValue: "New\n[image 2]\n[image 7]", rev: 5 }, rw);

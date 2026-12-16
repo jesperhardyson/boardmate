@@ -2,6 +2,7 @@
 import { describe, expect, test } from "vitest";
 import { DEFAULT_INSIGHTS_SETTINGS, type InsightsSettings } from "@boardmate/shared/src/insights";
 import type { KeyConnection } from "../ai-connection/connection";
+import { adoUrlsFor } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
 import { localAnalyzeInsights, localInsightsRules, type LocalInsightsDeps } from "./local-insights";
 
 const AI = "https://openrouter.ai/api/v1";
@@ -54,6 +55,7 @@ const settings = (over: Partial<InsightsSettings> = {}): InsightsSettings => ({ 
 const deps = (s: ReturnType<typeof services>, over: Partial<LocalInsightsDeps> = {}): LocalInsightsDeps => ({
   session: { orgName: "my-org", orgId: "org-id", user: { id: "user-id" } },
   getToken: async () => "ado-token",
+  getAdoUrls: async () => adoUrlsFor("my-org"),
   extensionId: "boardmate",
   readSettings: async () => settings(),
   readFieldRoles: async () => null,
@@ -76,6 +78,12 @@ describe("localInsightsRules", () => {
     expect(await localInsightsRules(PROJECT, 7, deps(services({ inProject: false })))).toBeNull();
     expect(await localInsightsRules(PROJECT, 7, deps(services(), { readSettings: async () => settings({ enabled: false }) }))).toBeNull();
     expect(await localInsightsRules(PROJECT, 0, deps(services()))).toBeNull();
+  });
+
+  test("unknown ADO addresses give null and call nothing", async () => {
+    const s = services();
+    expect(await localInsightsRules(PROJECT, 7, deps(s, { getAdoUrls: async () => null }))).toBeNull();
+    expect(s.calls).toHaveLength(0);
   });
 });
 

@@ -13,7 +13,7 @@ vi.mock("./App", () => ({
 vi.mock("./local-chat-entry", () => ({
   LocalChatEntry: ({ children }: { children: (run: unknown) => unknown }) => children(() => undefined),
 }));
-vi.mock("../host", () => ({ currentProjectName: () => "Proj", extensionVersion: () => "1", getDataStore: vi.fn(), getToken: vi.fn() }));
+vi.mock("../host", () => ({ currentProjectName: () => "Proj", extensionVersion: () => "1", getDataStore: vi.fn(), getToken: vi.fn(), pageAdoUrls: vi.fn() }));
 vi.mock("../host-panel", () => ({ openTestStepsDialog: vi.fn() }));
 vi.mock("../host-session", () => ({ currentOrg: () => ({ id: "o", name: "n" }), currentUser: () => ({ id: "u" }) }));
 

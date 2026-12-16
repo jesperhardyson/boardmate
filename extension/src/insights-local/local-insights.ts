@@ -2,7 +2,6 @@ import type { InsightsReport, InsightsRulesResponse, InsightsSettings } from "@b
 import type { FieldRoleMapping } from "@boardmate/shared/src/field-roles";
 import { collectAnswer } from "@boardmate/shared/src/ai/collect-answer";
 import { OpenRouterProvider } from "@boardmate/shared/src/ai/openai-compatible";
-import { adoUrlsFor } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
 import type { AdoCaller } from "@boardmate/shared/src/ai/engine/auth/caller";
 import { readInsightsContext } from "@boardmate/shared/src/ai/engine/insights/context-reader";
 import { analysisMessages, checkInsightsTarget, planAnalysis, prepareInsights, rulesAnswer, type InsightsReads } from "@boardmate/shared/src/ai/engine/insights/insights-run";
@@ -10,15 +9,16 @@ import { readInsightsItem } from "@boardmate/shared/src/ai/engine/insights/item-
 import type { KeyConnection } from "../ai-connection/connection";
 import { classifyForKey } from "../ai-connection/rejected-message";
 import { defaultFetch, localServices } from "../ai-local/services";
-import type { LocalSession } from "../chat-local/local-tools";
+import { requireAdoUrls, type GetAdoUrls, type HostSession } from "../chat-local/local-tools";
 
 // Insights in the browser (the rule checks, then the AI checks): the shared engine with the user's own token. Read only.
 
 const AI_TIMEOUT_MS = 120_000;
 
 export interface LocalInsightsDeps {
-  session: Omit<LocalSession, "token">;
+  session: HostSession;
   getToken: () => Promise<string>;
+  getAdoUrls: GetAdoUrls;
   extensionId: string;
   readSettings: (projectId: string) => Promise<InsightsSettings>;
   readFieldRoles: (projectId: string) => Promise<FieldRoleMapping | null>;
@@ -32,11 +32,12 @@ const fail = (message: string, code?: string) => Object.assign(new Error(message
 async function bind(projectId: string, deps: LocalInsightsDeps): Promise<{ caller: AdoCaller; fetchFn: typeof fetch; reads: InsightsReads }> {
   const fetchFn = deps.fetchFn ?? defaultFetch;
   const { session } = deps;
+  const ado = await requireAdoUrls(deps.getAdoUrls);
   const caller: AdoCaller = {
     token: await deps.getToken(),
     userId: session.user.id,
     org: { id: session.orgId, name: session.orgName },
-    ado: adoUrlsFor(session.orgName),
+    ado,
     extensionId: deps.extensionId,
   };
   const { discovery, typeFields, appearance, fieldRoles } = localServices(fetchFn);
@@ -103,7 +104,7 @@ export async function localAnalyzeInsights(
   const provider = new OpenRouterProvider({ apiKey: connection.apiKey, baseUrl: connection.baseUrl, auth: connection.auth, name: connection.provider, fetchFn });
   const answer = await collectAnswer(provider, messages, { model: connection.model, timeoutMs: AI_TIMEOUT_MS, signal: deps.signal ?? new AbortController().signal });
   if (answer.error !== undefined) {
-    const failure = classifyForKey(answer.error, connection.source);
+    const failure = classifyForKey(answer.error, connection.source, connection.apiKey !== "");
     throw fail(failure.message, failure.code);
   }
   const parsed = check(answer.raw);

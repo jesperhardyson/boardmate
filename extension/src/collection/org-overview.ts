@@ -105,9 +105,13 @@ function factsOf(get: (key: string) => unknown, ownTemplates: number): ProjectFa
  * The overview from the collection's documents: `settings` (all projects' settings) and `prompt-templates-project`
  * (the projects' templates, `tmpl:<project>:<id>`). Only the projects in ADO's list, at most MAX_OVERVIEW_PROJECTS.
  */
+const INSIGHTS_REPORT_ID = /^insights:[^:]+:/;
+
 export function buildOverview(projects: readonly AdoProject[], settingsDocs: readonly unknown[], templateDocs: readonly unknown[]): Overview {
   const byId = new Map<string, unknown>();
-  for (const d of settingsDocs) if (isRecord(d) && typeof d.id === "string") byId.set(d.id, d);
+  // The collection also holds one shared Insights report per analyzed work item (`insights:<project>:<id>`): not
+  // settings, so they're skipped before anything else (the project's own `insights:<project>` stays).
+  for (const d of settingsDocs) if (isRecord(d) && typeof d.id === "string" && !INSIGHTS_REPORT_ID.test(d.id)) byId.set(d.id, d);
   const templateCount = new Map<string, number>();
   for (const d of templateDocs) {
     const m = isRecord(d) && typeof d.id === "string" ? /^tmpl:([^:]+):/.exec(d.id) : null;

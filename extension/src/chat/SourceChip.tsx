@@ -1,8 +1,9 @@
+import { SOURCE_MARKER, withoutFencedCode } from "./source-marker";
 import type { ReactNode } from "react";
 import { useMemo } from "preact/hooks";
 import type { SourceKind, SourceRef } from "@boardmate/shared";
 import { t } from "../i18n/en-chat-lazy";
-import { hostedOrgName, sourceHref } from "./source-href";
+import { hostedOrgName, isHostedPage, sourceHref } from "./source-href";
 
 /*
  * Sources in the assistant's answer: "[source:<key>]" becomes a numbered chip (1, 2 … in the order
@@ -12,7 +13,7 @@ import { hostedOrgName, sourceHref } from "./source-href";
  *
  * Title, section and URL come from the sources chunk (engine) but are treated as untrusted: the text is
  * always text, and the URL becomes a link only if it starts with https://learn.microsoft.com/ (msdocs) or
- * with the organization's address or the engine's dev.azure.com base (wiki/repo) — a second safeguard on top of the engine's. Otherwise the text shows without a link.
+ * with the organization's/collection's address or, on Services, the engine's dev.azure.com base (wiki/repo) — a second safeguard on top of the engine's. Otherwise the text shows without a link.
  */
 
 const LICENSE = t("chat.sourcesLicense");
@@ -37,7 +38,7 @@ export function SourceChip({ k, text, sources, orgUrl }: SourceChipProps): React
   const n = used.findIndex((s) => s.key === k) + 1;
   if (!n) return null;
   const source = used[n - 1]!;
-  const href = sourceHref(source, orgUrl, hostedOrgName());
+  const href = sourceHref(source, orgUrl, hostedOrgName(), isHostedPage());
   const label = `${t("chat.sourceN")} ${n}: ${source.title}`;
   return href ? (
     <a className={`src-num src-chip-${source.kind}`} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}>
@@ -50,8 +51,8 @@ export function SourceChip({ k, text, sources, orgUrl }: SourceChipProps): React
   );
 }
 
-/** The same marker as the markdown renderer: case-insensitive, optional whitespace after the colon. */
-const KEY_RE = /\[source: ?([\w-]{1,64})\]/gi;
+/** The same marker as the markdown renderer (source-marker.ts). */
+const KEY_RE = new RegExp(SOURCE_MARKER, "gi");
 
 /** The origin row's parts in a fixed order: the project's own sources before Microsoft's. */
 const ORIGIN: [SourceKind, Parameters<typeof t>[0]][] = [
@@ -70,7 +71,7 @@ export interface SourcesRowProps extends Omit<SourceChipProps, "k"> {
 /** The answer's unique known sources in the order they were first used (the same numbering as the number chips). */
 function usedSources(text: string, sources: ReadonlyMap<string, SourceRef>): SourceRef[] {
   const out = new Map<string, SourceRef>();
-  for (const m of text.matchAll(KEY_RE)) {
+  for (const m of withoutFencedCode(text).matchAll(KEY_RE)) {
     const s = sources.get(m[1]!.toLowerCase());
     if (s) out.set(s.key, s);
   }
@@ -94,7 +95,7 @@ export function SourcesRow({ text, sources, orgUrl, origin }: SourcesRowProps): 
     <div className="src-row">
       <span className="src-row-label">{t("chat.sources")}</span>
       {used.map((s, i) => {
-        const href = sourceHref(s, orgUrl, hostedOrgName());
+        const href = sourceHref(s, orgUrl, hostedOrgName(), isHostedPage());
         const body = (
           <>
             <span className="src-n" aria-hidden="true">

@@ -18,10 +18,9 @@ import { OpenRouterProvider } from "@boardmate/shared/src/ai/openai-compatible";
 import type { KeyConnection } from "../ai-connection/connection";
 import { classifyForKey } from "../ai-connection/rejected-message";
 import { CONNECTION as T } from "../i18n/en-connection";
-import { adoUrlsFor } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
 import { defaultFetch, localServices } from "../ai-local/services";
 import { localDocServices } from "../ai-local/doc-services";
-import { localToolContext } from "./local-tools";
+import { localToolContext, requireAdoUrls, type GetAdoUrls } from "./local-tools";
 import { pushToPull } from "./push-to-pull";
 
 // One chat turn in the browser: the shared engine with the user's own token. Everything here is limited by the user's
@@ -94,6 +93,8 @@ const SOURCES_OFF: DocCapabilities = { wiki: false, adoDocs: false, repoDocs: fa
 export interface LocalChatDeps {
   connection: KeyConnection;
   getToken: () => Promise<string>;
+  /** The page's ADO addresses (host.ts pageAdoUrls); null stops the turn before any call. */
+  getAdoUrls: GetAdoUrls;
   orgName: string;
   orgId: string;
   user: { id: string; displayName?: string; uniqueName?: string };
@@ -123,7 +124,7 @@ export async function* localChatStream(req: ChatRequest, deps: LocalChatDeps): A
   let caps: DocCapabilities;
   let codeSettings: CodeSettings | null;
   try {
-    const urls = adoUrlsFor(deps.orgName); // an invalid organization name stops the turn before any call
+    const urls = await requireAdoUrls(deps.getAdoUrls); // unknown addresses stop the turn before any call
     let token: string;
     // The sources and code settings only for clients that render them; a read error turns them off (fail closed).
     [token, context, caps, codeSettings] = await Promise.all([
@@ -158,7 +159,7 @@ export async function* localChatStream(req: ChatRequest, deps: LocalChatDeps): A
 
   try {
     toolCtx = {
-      ...localToolContext({ token: caller.token, orgName: deps.orgName, orgId: deps.orgId, user: deps.user }, projectId, {
+      ...localToolContext({ token: caller.token, orgName: deps.orgName, orgId: deps.orgId, user: deps.user, adoUrls: caller.ado }, projectId, {
         ...(projectName ? { projectName } : {}),
         signal,
         // The given fetch as it is, so that without one the tools use the page's stable default and its caches.
@@ -255,7 +256,7 @@ export async function* localChatStream(req: ChatRequest, deps: LocalChatDeps): A
       features,
       toolCtx,
       write,
-      classifyError: (error) => classifyForKey(error, connection.source),
+      classifyError: (error) => classifyForKey(error, connection.source, connection.apiKey !== ""),
       typeAppearance: loadAppearance,
       // The note's wait already settled the appearance: timeout or error → null, so the loop doesn't wait again.
       initialAppearance: Array.isArray(types) ? types : null,

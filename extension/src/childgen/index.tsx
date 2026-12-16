@@ -4,7 +4,7 @@ import { StrictMode, useEffect, useState } from "react";
 import type { TypePair } from "@boardmate/shared";
 import { initSdk } from "../sdk-init";
 import { adoOrgBaseUrl, currentProjectId, getDataStore, getFormService, getProjectSettingsUrl, workItemUrl } from "../host";
-import { loadActivation } from "../settings/settings-store";
+import { loadActivation } from "../settings/activation-store";
 import { isProjectOffError } from "../api/project-off";
 import { loadChildTypePairs } from "../api/child-type-pairs";
 import { lazyPanel } from "../settings/lazy-panel";
@@ -13,6 +13,7 @@ import { ChildGenerator, type ChildGeneratorProps } from "./ChildGenerator";
 import { offChildgenCalls } from "./connect";
 import { formEvents } from "../workitem/form-events";
 import { Spinner } from "../ui/Spinner";
+import { RetryError } from "../ui/retry-error";
 import { t } from "../i18n/en-childgen";
 
 /** The generator waits for this user's AI connection (a lazy chunk). */
@@ -69,8 +70,9 @@ function childgenStatic(projectId: string): Promise<Static> {
     staticData = (async () => {
       // Links to created work items are a convenience: if the address can't be determined, #id becomes text.
       const orgUrlPromise = Promise.resolve().then(adoOrgBaseUrl).catch(() => undefined);
-      // On/off for the project; a read error → on (never locked out). Off: the type pairs aren't fetched.
-      const on = await getDataStore().then((ds) => loadActivation(ds, projectId), () => true);
+      // On/off for the project. A read error fails the load (an error with Try again, nothing sent — rule 18), never
+      // "on". Off: the type pairs aren't fetched.
+      const on = await getDataStore().then((ds) => loadActivation(ds, projectId));
       if (!on) return { orgUrl: await orgUrlPromise, typePairs: [], projectOff: true };
       try {
         const { enabled, typeCategories } = await loadChildTypePairs(projectId);
@@ -104,8 +106,12 @@ function Loader() {
   const [state, setState] = useState<AppState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [unsaved, setUnsaved] = useState(false);
+  const [retry, setRetry] = useState(0);
+  // The revision the shown work item was read for (see form-events.ts): a late read for an earlier work item
+  // (A → B → A) is never taken as current.
+  const [loadedRevision, setLoadedRevision] = useState(-1);
   // Follows ADO's work item switch in the reused iframe (see form-events.ts).
-  const { revision, stale } = formEvents.useFormSession(state?.parentId ?? (unsaved ? 0 : null));
+  const { revision, stale } = formEvents.useFormSession(state?.parentId ?? (unsaved ? 0 : null), loadedRevision);
   useEffect(() => {
     let current = true;
     void (async () => {
@@ -124,7 +130,9 @@ function Loader() {
         // An unsaved, newly created work item has id 0 — there's nothing
         // to generate child items FOR until it's saved.
         if (!parentId) {
+          setError(null);
           setUnsaved(true);
+          setLoadedRevision(revision);
           return;
         }
         const stat = await staticPromise;
@@ -140,6 +148,7 @@ function Loader() {
           typeCategories: stat.typeCategories,
           projectOff: stat.projectOff,
         });
+        setLoadedRevision(revision);
       } catch (e) {
         if (current) setError(e instanceof Error ? e.message : t("error.generic"));
       }
@@ -147,9 +156,19 @@ function Loader() {
     return () => {
       current = false;
     };
-  }, [revision]);
+  }, [revision, retry]);
+  if (error) {
+    return (
+      <RetryError
+        message={error}
+        onRetry={() => {
+          setError(null);
+          setRetry((r) => r + 1);
+        }}
+      />
+    );
+  }
   if (unsaved) return <p className="dt-note">{t("childgen.unsavedItem")}</p>;
-  if (error) return <p className="chat-error">{error}</p>;
   if (!state || stale) return <Spinner />;
   // key: a new work item must not inherit the previous work item's suggestions.
   return <App key={state.parentId} {...state} />;

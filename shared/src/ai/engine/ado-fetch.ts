@@ -1,3 +1,6 @@
+/** The user-facing text when ADO can't be reached or answers with a temporary error. */
+export const ADO_NOT_RESPONDING = "Azure DevOps is not responding right now — try again in a moment";
+
 /** Default timeout for a call to ADO (ADO_TIMEOUT_MS overrides it, see config.ts). */
 export const DEFAULT_ADO_TIMEOUT_MS = 15_000;
 

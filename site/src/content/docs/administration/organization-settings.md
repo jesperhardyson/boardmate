@@ -5,7 +5,7 @@ description: The setup checklist, the AI connection, which projects use Boardmat
 order: 1
 ---
 
-Organization administrators find Boardmate under **Organization settings › Boardmate**. The page is a set of panels
+Organization administrators find Boardmate under **Organization settings › Boardmate** (**Collection settings** on Server). The page is a set of panels
 that expand with a click.
 
 ## Setup checklist
@@ -16,8 +16,8 @@ projects use Boardmate.
 ## AI connection
 
 How people reach your AI service: **Personal keys** (each person adds their own; nothing to set up here) or a
-**Shared key** (one key for everyone, saved here once, with OpenAI or OpenRouter). The panel says plainly who can read
-the key: everyone who uses Boardmate can read a shared key. Each person confirms a shared setting before anything is
+**Shared key** (one key for everyone, saved here once, with OpenAI, OpenRouter or your own OpenAI-compatible server). The panel says plainly who can read
+the key: everyone who uses Boardmate can read a shared key. Each person confirms a shared setting, including the server address, before anything is
 sent, and again when it changes. Setup is described in
 [Connect your AI provider](/docs/getting-started/ai-provider/).
 

@@ -13,3 +13,12 @@ export function hostedOrgName(): string | undefined {
     return undefined;
   }
 }
+
+/** True on Azure DevOps Services, false on Server. False where the host can't be read (fail closed: no dev.azure.com links). */
+export function isHostedPage(): boolean {
+  try {
+    return SDK.getHost()?.isHosted === true;
+  } catch {
+    return false;
+  }
+}

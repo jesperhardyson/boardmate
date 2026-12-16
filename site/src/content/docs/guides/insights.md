@@ -32,6 +32,10 @@ The analysis is saved for everyone in the organization until the work item chang
 result, with when it was made ("Analyzed …"). **Analyze again** runs it again. If an approved change updates the work
 item, the tab says the analysis needs to run again.
 
+The saved report is stored in the organization's extension data and is **readable by everyone who uses the extension in
+the organization**, including people without access to this project. It contains the check results and short texts
+written from the work item and its comments, such as decisions and open questions.
+
 <div class="callout callout-note">
 
 A project admin can turn Insights off, choose the checks and choose work item types under **Insights** in the project

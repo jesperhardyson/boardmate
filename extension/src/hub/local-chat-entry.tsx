@@ -15,7 +15,7 @@ import { CONNECTION as T } from "../i18n/en-connection";
 export interface LocalChatEntryProps {
   projectId: string;
   projectName?: string;
-  session: { getToken: () => Promise<string>; org: { id: string; name: string }; user: { id: string; displayName?: string; uniqueName?: string } };
+  session: { getToken: () => Promise<string>; getAdoUrls: LocalChatDeps["getAdoUrls"]; org: { id: string; name: string }; user: { id: string; displayName?: string; uniqueName?: string } };
   /** The project settings the chat reads (chat-local/settings-readers.ts in the app). */
   readers: Pick<LocalChatDeps, "readProjectContext" | "readFieldRoles" | "readCapabilities" | "readCodeSettings">;
   /** The sidebar's run also sends "Help me" and the selected work items (PanelRunExtras); the hub's never does. */
@@ -50,6 +50,7 @@ export function LocalChatEntry({ projectId, projectName, session, readers, child
             {
               connection,
               getToken: session.getToken,
+              getAdoUrls: session.getAdoUrls,
               orgName: session.org.name,
               orgId: session.org.id,
               user: session.user,

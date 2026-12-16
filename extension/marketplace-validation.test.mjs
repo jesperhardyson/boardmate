@@ -47,6 +47,10 @@ test("a 5xx or a network error from the gallery is transient (null: poll again),
   expect(await fetchExtension("P", "e", "t", answer(503))).toBeNull();
   expect(await fetchExtension("P", "e", "t", async () => { throw new TypeError("fetch failed"); })).toBeNull();
   expect(await fetchExtension("P", "e", "t", answer(200, { versions: [] }))).toEqual({ versions: [] });
+  // 404 (not listed yet) and 429 (throttled) are polled again too.
+  expect(await fetchExtension("P", "e", "t", answer(404))).toBeNull();
+  expect(await fetchExtension("P", "e", "t", answer(429))).toBeNull();
+  await expect(fetchExtension("P", "e", "t", answer(403))).rejects.toThrow("Marketplace answered 403");
   await expect(fetchExtension("P", "e", "t", answer(401))).rejects.toThrow("Marketplace answered 401");
 });
 

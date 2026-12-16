@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { LEGAL_UPDATED } from "./src/config.ts";
 import { announcement, parseChangelog } from "../extension/changelog.mjs";
 
 const dist = join(import.meta.dirname, "dist");
@@ -95,7 +96,7 @@ test("the legal pages name the seller, the license and the update date", () => {
   assert.match(terms, /laws of Sweden/);
   for (const page of ["terms", "privacy", "dpa"]) {
     const html = read(`legal/${page}/index.html`);
-    assert.match(html, /Last updated 2026-12-14/, `${page} lacks the update date`);
+    assert.match(html, new RegExp(`Last updated ${LEGAL_UPDATED}`), `${page} lacks the update date`);
     const body = html.split('<article class="prose"')[1]?.split("</article>")[0] ?? "";
     assert.ok(body, `${page}: no article`);
     assert.doesNotMatch(body, /Paddle|Resend|Neon/, `${page} still names a former supplier`);
@@ -424,6 +425,7 @@ function pngSize(file) {
 
 test("every indexed page except the homepage has its own 1200×630 social image, also used for the X card", () => {
   const images = new Set();
+  const fallback = readFileSync(join(dist, "og-image.png"));
   for (const [rel, html] of sitePages()) {
     const og = /<meta property="og:image" content="([^"]+)"/.exec(html)?.[1];
     assert.ok(og, `${rel}: no og:image`);
@@ -439,6 +441,9 @@ test("every indexed page except the homepage has its own 1200×630 social image,
     const file = join(dist, path);
     assert.ok(existsSync(file), `${rel}: ${path} isn't built`);
     assert.deepEqual(pngSize(file), [1200, 630], `${path} is not 1200×630`);
+    // The integration copies og-image.png when it fails to render a page's image: that must not pass as unique.
+    if (path !== "/og-image.png")
+      assert.ok(!readFileSync(file).equals(fallback), `${path} is byte-identical to og-image.png (render fell back)`);
   }
   assert.ok(images.size >= 20, `only ${images.size} generated social images`);
 });
@@ -465,7 +470,7 @@ test("structured data: the product is free, with one offer at price 0", () => {
   const app = jsonLd(read("index.html"), "index.html").find((d) => d["@type"] === "SoftwareApplication");
   assert.equal(app.name, "Boardmate for Azure DevOps");
   assert.equal(app.applicationCategory, "BusinessApplication");
-  assert.equal(app.operatingSystem, "Web, Azure DevOps Services");
+  assert.equal(app.operatingSystem, "Web, Azure DevOps Services, Azure DevOps Server 2022+");
   assert.equal(app.url, "https://boardmate.hardyson.se/");
   assert.equal(app.publisher.name, "Hardyson");
   assert.equal(app.publisher.url, "https://hardyson.se");

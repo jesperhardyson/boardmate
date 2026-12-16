@@ -851,3 +851,8 @@ test("markdown: while streaming, a list at the end stays bullets (the last #id m
   expect(mdList("- #54\n- #55\n", false).renderRefList).not.toHaveBeenCalled();
   expect(mdList("- #54\n- #55\n\nMore", false).renderRefList).toHaveBeenCalledTimes(1);
 });
+
+test("a code block's scrollable pre can take keyboard focus (wide code scrolls with the arrow keys)", () => {
+  const { container } = render(<Markdown text={"```\nconst x = 1;\n```"} renderRef={() => null} complete />);
+  expect(container.querySelector("pre")!.getAttribute("tabindex")).toBe("0");
+});

@@ -4,7 +4,7 @@ What data Boardmate keeps, where, and what leaves the user's browser. The privac
 drafted from this file ([`privacy-policy-requirements.md`](privacy-policy-requirements.md)); update it in the same PR as
 any change to what is stored or sent. The threats and controls are in [`threat-model.md`](threat-model.md).
 
-Last reviewed: 2026-12-14.
+Last reviewed: 2026-12-15.
 
 **Hardyson stores and processes no customer data.** The extension runs in the user's browser inside Azure DevOps. There
 is no Boardmate server, database, log or telemetry, so nothing from the extension reaches Hardyson.
@@ -18,10 +18,12 @@ extension can read and write it. The **User scope** belongs to one user.
 Collection `boardmate-ai` (the AI connection, `extension/src/ai-connection/connection-store.ts`):
 
 - `personal`, User scope: the user's own provider, model, address and API key.
-- `confirmed`, User scope: the fingerprint of the shared setting the user last confirmed (provider, model and a SHA-256
-  of the key; not the key itself).
-- `shared`, default scope: the shared provider, model and API key an administrator saved under Organization settings →
-  Boardmate → AI connection. Any address in this document is ignored.
+- `confirmed`, User scope: the shared setting the user last confirmed: provider, model, address (`baseUrl`) and a
+  SHA-256 hash of the key (not the key itself).
+- `shared`, default scope: the shared provider, model and API key an administrator saved under Organization settings (Collection settings on Server) →
+  Boardmate → AI connection. An address is kept for the `openai-compatible` provider only (https, or http to
+  `localhost`, `127.0.0.1` or `[::1]`; no credentials, query or fragment) and is shown in full on each user's
+  confirmation card.
 
 Collection `settings` (default scope, `extension/src/host.ts`):
 
@@ -32,10 +34,13 @@ Collection `settings` (default scope, `extension/src/host.ts`):
 - `fieldroles:<projectId>`: the field mapping.
 - `context:<projectId>`: the project context text written in the project settings and added to prompts.
 - `insights:<projectId>:<workItemId>`: the latest Insights report for a work item (check results and short AI-written
-  texts about the work item), shared so the same revision shows the same result. Read back as untrusted.
+  texts about the work item, which can include decisions and open questions taken from comments), shared so the same
+  revision shows the same result. Read back as untrusted. Stored for the whole organization and readable by every user of
+  the extension, including people without access to that project (accepted limit, see the threat model).
 
-Collections `prompt-templates-org` and `prompt-templates-project` (default scope, `extension/src/prompts/template-store.ts`):
-the organization's and the projects' prompt templates, as `tmpl:<id>` and `tmpl:<projectId>:<id>`.
+Collections `prompt-templates-org` and `prompt-templates-project` (default scope,
+`extension/src/prompts/template-store.ts`): the organization's and the projects' prompt templates, as `tmpl:<id>` and
+`tmpl:<projectId>:<id>`.
 
 Removing a document, or uninstalling the extension, is done in Azure DevOps by the customer. Hardyson has no access to
 it.
@@ -61,15 +66,18 @@ API keys are never kept in `localStorage` or `sessionStorage` (rule 1).
 
 ## What leaves the browser
 
-- **To Azure DevOps** (`dev.azure.com` and its `almsearch`, `vssps`, `extmgmt` and `analytics` hosts): the calls a
-  feature makes, with the user's own token. Microsoft is the customer's own platform.
-- **To the AI provider** (the personal or shared setting; OpenAI or OpenRouter for a shared key, also Azure OpenAI or any
-  OpenAI-compatible https address for a personal key): the API key, the prompt and the content the feature needs, for
-  example work item fields and comments, linked items, wiki pages, code and pull request content, and the chat. The
-  provider processes it under the customer's own agreement with it; the region is the provider's.
+- **To Azure DevOps** (on Services `dev.azure.com` and its `almsearch`, `vssps`, `extmgmt` and `analytics` hosts; on
+  Server the page's own collection URL): the calls a
+  feature makes, with the user's own token. Azure DevOps (Microsoft on Azure DevOps Services; your own server on
+  Azure DevOps Server) is the customer's own platform.
+- **To the AI provider** (the personal or shared setting; OpenAI, OpenRouter or an OpenAI-compatible server at the
+  address the administrator entered for a shared key, also Azure OpenAI or any OpenAI-compatible https address for a
+  personal key; http only to localhost): the API key, the prompt and the content the feature needs, for example work
+  item fields and comments, linked items, wiki pages, code and pull request content, and the chat. The provider
+  processes it under the customer's own agreement with it; the region is the provider's.
 - **To GitHub, only when the user submits an issue:** Send feedback opens a new tab with a prefilled public issue
-  (`extension/src/feedback-open.ts`): where it was opened from, the extension version and the last error message shown
-  (≤ 500 characters). The user sees and can edit all of it, and nothing is sent unless the user submits it.
+  (`extension/src/feedback-open.ts`): where it was opened from, the extension version and whether an error was showing
+  (a fixed yes, never the message or any other on-screen text). The user sees and can edit all of it, and nothing is sent unless the user submits it.
 - **Links the user opens** (documentation, the product site) carry no content.
 
 Nothing else: no analytics, telemetry or error reporting in the extension.

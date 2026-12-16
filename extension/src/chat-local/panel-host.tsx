@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useMemo } from "preact/hooks";
 import type { CreateProposal, CreateWorkItemResponse, PersonRef, ProjectPathsResponse, WorkItemRef } from "@boardmate/shared";
-import { currentProjectName, getToken } from "../host";
+import { currentProjectName, getToken, pageAdoUrls } from "../host";
 import { currentOrg, currentUser } from "../host-session";
 import { LocalChatEntry } from "../hub/local-chat-entry";
 import type { PanelChatSetup } from "../insights/PanelChat";
@@ -26,12 +26,12 @@ export function LocalPanelChatGate({ projectId, children }: { projectId: string;
   const fixed = useMemo(() => {
     const org = currentOrg();
     const user = currentUser();
-    const writes: LocalWritesDeps = { getToken, orgName: org.name, orgId: org.id, userId: user.id, readFieldRoles: chatSettingsReaders.readFieldRoles };
+    const writes: LocalWritesDeps = { getToken, getAdoUrls: pageAdoUrls, orgName: org.name, orgId: org.id, userId: user.id, readFieldRoles: chatSettingsReaders.readFieldRoles };
     return {
-      session: { getToken, org, user },
+      session: { getToken, getAdoUrls: pageAdoUrls, org, user },
       onCreateWorkItem: (p: CreateProposal) => localCreateWorkItem({ ...p, projectId }, writes),
       loadPaths: (kind: "iteration" | "area") => localProjectPaths(projectId, kind, writes),
-      ...localSuggestions({ getToken, org, user, projectId, projectName: currentProjectName() }),
+      ...localSuggestions({ getToken, getAdoUrls: pageAdoUrls, org, user, projectId, projectName: currentProjectName() }),
     };
   }, []);
   return (

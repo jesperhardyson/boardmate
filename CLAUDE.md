@@ -11,6 +11,6 @@ Key points:
 
 - **English only.** UI text, prompts, rules, eval, docs, code comments and commit messages are in
   English. The assistant answers in the language the user writes in (English by default).
-- **Azure DevOps Services only.** ADO Server/on-prem is not supported.
+- **Azure DevOps Services and Azure DevOps Server 2022 and newer.** Older Server versions are not supported.
 - **Source marker:** chat answers cite documentation with `[source:key]`; the prompt, the stream
   parser and the renderer must use the same form.

@@ -97,6 +97,18 @@ test("Services: failed resolution or non-https → the org URL on dev.azure.com"
   }
 });
 
+test("Services: a location outside the Microsoft hosts falls back to dev.azure.com/{org}", async () => {
+  for (const url of ["https://evil.example/Contoso/", "https://dev.azure.com.evil.example/Contoso", "https://ado.contoso.local/tfs/C"]) {
+    expect(await resolveAdoBaseUrl({ getLocation: loc(url), isHosted: true, hostName: "Contoso" }), url).toBe("https://dev.azure.com/Contoso");
+  }
+});
+
+test("Services: a legacy {org}.visualstudio.com location is kept", async () => {
+  expect(await resolveAdoBaseUrl({ getLocation: loc("https://contoso.visualstudio.com/"), isHosted: true, hostName: "contoso" })).toBe(
+    "https://contoso.visualstudio.com",
+  );
+});
+
 test("the address has no query, fragment or credentials", async () => {
   expect(
     await resolveAdoBaseUrl({ getLocation: loc("https://u:p@ado.contoso.local/tfs/Coll/?x=1#y"), isHosted: false, hostName: "Coll" }),
@@ -133,4 +145,59 @@ test("fieldWriter: the form accepts the value → no error", async () => {
 
 test("fieldWriter: the form refuses (read-only/invalid) → error with the field's name", async () => {
   await expect(fieldWriter(formWith(false)).setFieldValue("System.Description", "x")).rejects.toThrow(/Couldn't update the Description field/);
+});
+
+// --- The page's AdoUrls: Services from the org name, Server from the collection URL ---
+
+import { resolveAdoUrls } from "./host";
+import { adoUrlsFor } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
+
+const base = (url: string | undefined) => async () => url;
+const allFive = (url: string) => ({ ado: url, search: url, identity: url, extmgmt: url, analytics: url });
+
+test("resolveAdoUrls: hosted → the Services hosts for the org name", async () => {
+  expect(await resolveAdoUrls({ isHosted: true, hostName: "contoso", getBaseUrl: base("https://dev.azure.com/contoso") })).toEqual(adoUrlsFor("contoso"));
+});
+
+test("resolveAdoUrls: not hosted → every field is the collection URL, path kept", async () => {
+  const url = "https://ado.local/tfs/DefaultCollection";
+  expect(await resolveAdoUrls({ isHosted: false, hostName: "DefaultCollection", getBaseUrl: base(url) })).toEqual(allFive(url));
+});
+
+test("resolveAdoUrls: not hosted without a base URL → null (never dev.azure.com)", async () => {
+  expect(await resolveAdoUrls({ isHosted: false, hostName: "DefaultCollection", getBaseUrl: base(undefined) })).toBeNull();
+});
+
+test("resolveAdoUrls: not hosted over http keeps http", async () => {
+  const url = "http://ado.local/DefaultCollection";
+  expect(await resolveAdoUrls({ isHosted: false, hostName: "DefaultCollection", getBaseUrl: base(url) })).toEqual(allFive(url));
+});
+
+test("resolveAdoUrls: on Server the collection name is not checked as an org name", async () => {
+  const url = "https://ado.local/tfs/Default_Collection";
+  expect(await resolveAdoUrls({ isHosted: false, hostName: "Default_Collection.x", getBaseUrl: base(url) })).toEqual(allFive(url));
+  expect(await resolveAdoUrls({ isHosted: false, hostName: "DefaultCollection", getBaseUrl: base("https://ado.local/DefaultCollection") })).toEqual(
+    allFive("https://ado.local/DefaultCollection"),
+  );
+});
+
+test("resolveAdoUrls: a Services host or a failing lookup on a non-hosted page → null", async () => {
+  expect(await resolveAdoUrls({ isHosted: false, hostName: "contoso", getBaseUrl: base("https://dev.azure.com/contoso") })).toBeNull();
+  const failing = async () => {
+    throw new Error("no service");
+  };
+  expect(await resolveAdoUrls({ isHosted: false, hostName: "DefaultCollection", getBaseUrl: failing })).toBeNull();
+});
+
+test("resolveAdoUrls: hosted with a name that is not an org name → null", async () => {
+  expect(await resolveAdoUrls({ isHosted: true, hostName: "not an org", getBaseUrl: base(undefined) })).toBeNull();
+});
+
+test("Server: a Services host or another invalid collection URL from the location service → no address", async () => {
+  for (const url of ["https://dev.azure.com/Contoso/", "https://contoso.visualstudio.com/", "https://ado.local./tfs/C", "https://almsearch.dev.azure.com/c"]) {
+    expect(await resolveAdoBaseUrl({ getLocation: loc(url), isHosted: false, hostName: "C" }), url).toBeUndefined();
+  }
+  expect(await resolveAdoBaseUrl({ getLocation: loc("http://ado.local:8080/tfs/C/"), isHosted: false, hostName: "C" })).toBe(
+    "http://ado.local:8080/tfs/C",
+  );
 });

@@ -9,7 +9,6 @@ import { Spinner } from "../ui/Spinner";
 import { ProjectOffNotice } from "../ui/ProjectOffNotice";
 import type { OpenResultDialog } from "./result-dialog-config";
 import { PlayIcon } from "../ui/icons";
-import { openFeedback } from "../feedback-open";
 
 export interface FieldActionTemplate extends PromptLibraryTemplate {
   /** Which form field this prompt writes its result to (the template's target). */
@@ -207,7 +206,7 @@ export function FieldActions({
           insightsDisabled={off}
           onSelect={start}
           pinned={testSteps && <StepsRow {...testSteps} disabled={off} />}
-          onFeedback={() => void openFeedback("field-panel").catch(() => {})}
+          onFeedback={() => void import("../feedback-open").then((m) => m.openFeedback("field-panel")).catch(() => {})}
         />
       </div>
       {active &&

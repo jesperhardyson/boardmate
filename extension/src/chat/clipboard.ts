@@ -6,6 +6,8 @@ function copyViaTextarea(text: string): boolean {
   ta.setAttribute("data-copy-buffer", "");
   ta.style.position = "fixed";
   ta.style.opacity = "0";
+  // Focus goes to the text area for the copy; it goes back afterwards (keyboard users stay on the Copy button).
+  const previous = document.activeElement;
   document.body.appendChild(ta);
   try {
     ta.focus();
@@ -15,6 +17,7 @@ function copyViaTextarea(text: string): boolean {
     return false;
   } finally {
     ta.remove();
+    if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
   }
 }
 

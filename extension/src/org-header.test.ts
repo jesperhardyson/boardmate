@@ -3,7 +3,7 @@ import { test, expect, vi, beforeEach } from "vitest";
 const getHost = vi.fn();
 vi.mock("azure-devops-extension-sdk", () => ({ getHost: () => getHost() }));
 
-import { hostedOrgName } from "./org-header";
+import { hostedOrgName, isHostedPage } from "./org-header";
 
 // (A braced body: mockReset() returns the spy, and vitest would run a returned function as a teardown.)
 beforeEach(() => {
@@ -29,4 +29,24 @@ test("hostedOrgName is undefined when getHost throws", () => {
     throw new Error("SDK not initialized");
   });
   expect(hostedOrgName()).toBeUndefined();
+});
+
+test("isHostedPage is true on ADO Services and false on Server", () => {
+  getHost.mockReturnValue({ name: "contoso", isHosted: true });
+  expect(isHostedPage()).toBe(true);
+  getHost.mockReturnValue({ name: "DefaultCollection", isHosted: false });
+  expect(isHostedPage()).toBe(false);
+});
+
+test("isHostedPage is false (fail closed) when the host is missing, has no isHosted, or getHost throws", () => {
+  getHost.mockReturnValue(undefined);
+  expect(isHostedPage()).toBe(false);
+  getHost.mockReturnValue({ name: "contoso" });
+  expect(isHostedPage()).toBe(false);
+  getHost.mockReturnValue({ name: "contoso", isHosted: "yes" });
+  expect(isHostedPage()).toBe(false);
+  getHost.mockImplementation(() => {
+    throw new Error("SDK not initialized");
+  });
+  expect(isHostedPage()).toBe(false);
 });

@@ -48,7 +48,7 @@ test("each checkbox, choice and field choice counts as one change", () => {
 });
 
 test("a section that couldn't be read (null) never counts as changed", () => {
-  const a = { ...base(), insights: null, code: null, roles: null };
+  const a = { ...base(), insights: null, generator: null, code: null, roles: null };
   expect(totalChanges(a, { ...a })).toBe(0);
 });
 
@@ -78,4 +78,19 @@ test("saveChanged saves only changed sections; a section that fails stays unsave
   expect(out.saved.hidden).toEqual(["x"]);
   expect(out.saved.caps).toEqual(a.caps);
   expect(changedSections(out.saved, b)).toEqual(["caps"]);
+});
+
+test("the code section's diff only counts and is saved with pull requests on; the saved state matches what was written", async () => {
+  const a = { ...base(), code: { ...DEFAULT_CODE_SETTINGS, enabled: true, pullRequests: false, diff: false } };
+  // The diff checkbox under pull requests off isn't a change.
+  expect(sectionChanges("code", a.code, { ...a.code, diff: true })).toBe(0);
+  const b = { ...a, code: { ...a.code, pullRequests: true, diff: true } };
+  const c = { ...b, code: { ...b.code, pullRequests: false } }; // diff stays checked in the draft, pull requests off
+  const persist = { enabled: vi.fn(), insights: vi.fn(), generator: vi.fn(), caps: vi.fn(), code: vi.fn(async () => {}), roles: vi.fn(), hidden: vi.fn() } as unknown as Persisters;
+  const first = await saveChanged(a, b, persist);
+  expect(first.saved.code).toMatchObject({ pullRequests: true, diff: true });
+  const out = await saveChanged(first.saved, c, persist);
+  expect(persist.code).toHaveBeenLastCalledWith(expect.objectContaining({ pullRequests: false, diff: false }));
+  expect(out.saved.code).toMatchObject({ pullRequests: false, diff: false });
+  expect(totalChanges(out.saved, c)).toBe(0);
 });

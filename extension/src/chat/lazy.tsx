@@ -31,7 +31,11 @@ export function lazyCard<P>(
     const [state, setState] = useState<Loaded<P>>({ C: loaded });
 
     useEffect(() => {
-      if (loaded) return;
+      // Another instance (or preload) may have finished between this render and the effect.
+      if (loaded) {
+        if (!state.C) setState({ C: loaded });
+        return;
+      }
       let live = true;
       load().then(
         (m) => {

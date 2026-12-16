@@ -44,4 +44,30 @@ describe("the AI code that runs in the browser", () => {
     expect(answer.error).toBeDefined();
     expect(String((answer.error as Error).message)).not.toContain("secret-");
   });
+
+  test("an empty key sends no key header at all", async () => {
+    const seen: RequestInit[] = [];
+    const fetchFn = vi.fn(async (_u: string, init: RequestInit) => {
+      seen.push(init);
+      return new Response(JSON.stringify({ data: [] }));
+    });
+    for (const auth of ["bearer", "api-key"] as const) {
+      const provider = new OpenRouterProvider({ apiKey: "", baseUrl: "http://localhost:11434/v1", auth, name: "openai-compatible", fetchFn: fetchFn as unknown as typeof fetch });
+      await provider.listModels(new AbortController().signal);
+      await collectAnswer(provider, [{ role: "user", content: "hi" }], { model: "m", signal: new AbortController().signal, timeoutMs: 1000 });
+    }
+    expect(seen).toHaveLength(4);
+    for (const init of seen) {
+      const headers = new Headers(init.headers);
+      expect(headers.has("Authorization")).toBe(false);
+      expect(headers.has("api-key")).toBe(false);
+    }
+  });
+
+  test("a server that doesn't answer the browser (no CORS headers) counts as unreachable", async () => {
+    const fetchFn = (async () => { throw new TypeError("Failed to fetch"); }) as unknown as typeof fetch;
+    const provider = new OpenRouterProvider({ apiKey: "", baseUrl: "http://localhost:11434/v1", name: "openai-compatible", fetchFn });
+    const answer = await collectAnswer(provider, [{ role: "user", content: "hi" }], { model: "m", signal: new AbortController().signal, timeoutMs: 1000 });
+    expect((answer.error as { kind?: string }).kind).toBe("network");
+  });
 });

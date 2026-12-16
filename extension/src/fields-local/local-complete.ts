@@ -1,6 +1,5 @@
 import type { CompleteRequest, DocCapabilities, SseChunk } from "@boardmate/shared";
 import type { AdoCaller } from "@boardmate/shared/src/ai/engine/auth/caller";
-import { adoUrlsFor } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
 import { WikiSource } from "@boardmate/shared/src/ai/engine/docs/wiki-source";
 import {
   checkCompleteRequest,
@@ -17,7 +16,7 @@ import { fetchRelatedContext } from "@boardmate/shared/src/ai/engine/workitem/re
 import { OpenRouterProvider } from "@boardmate/shared/src/ai/openai-compatible";
 import type { KeyConnection } from "../ai-connection/connection";
 import { classifyForKey } from "../ai-connection/rejected-message";
-import { localToolContext, type LocalSession } from "../chat-local/local-tools";
+import { localToolContext, requireAdoUrls, type GetAdoUrls, type HostSession, type LocalSession } from "../chat-local/local-tools";
 import { CONNECTION as T } from "../i18n/en-connection";
 import { pushToPull } from "../chat-local/push-to-pull";
 
@@ -55,7 +54,7 @@ function once<T>(map: WeakMap<typeof fetch, T>, fetchFn: typeof fetch, make: () 
   return v;
 }
 
-/** The reads of a field suggestion, with the user's own token. Throws on an invalid organization name. */
+/** The reads of a field suggestion, with the user's own token and the page's ADO addresses. */
 export function localCompletionReads(projectId: string, deps: LocalReadsDeps): CompletionReads {
   const fetchFn = deps.fetchFn ?? defaultFetch;
   const ctx = localToolContext(deps.session, projectId, { fetchFn });
@@ -63,7 +62,7 @@ export function localCompletionReads(projectId: string, deps: LocalReadsDeps): C
     token: deps.session.token,
     userId: deps.session.user.id,
     org: { id: deps.session.orgId, name: deps.session.orgName },
-    ado: adoUrlsFor(deps.session.orgName),
+    ado: deps.session.adoUrls,
     extensionId: deps.extension.extensionId,
   };
   const related = { token: caller.token, projectId, adoBaseUrl: ctx.adoBaseUrl, fetchFn };
@@ -87,7 +86,8 @@ export function localCompletionReads(projectId: string, deps: LocalReadsDeps): C
 export interface LocalCompleteDeps extends Omit<LocalReadsDeps, "session"> {
   connection: KeyConnection;
   getToken: () => Promise<string>;
-  session: Omit<LocalSession, "token">;
+  getAdoUrls: GetAdoUrls;
+  session: HostSession;
   signal: AbortSignal;
 }
 
@@ -101,8 +101,8 @@ export async function* localCompleteStream(req: CompleteRequest, deps: LocalComp
   }
   let prepared: Awaited<ReturnType<typeof prepareCompletion>>;
   try {
-    const token = await deps.getToken();
-    prepared = await prepareCompletion(checked, localCompletionReads(req.projectId, { ...deps, session: { ...deps.session, token } }));
+    const [token, adoUrls] = await Promise.all([deps.getToken(), requireAdoUrls(deps.getAdoUrls)]);
+    prepared = await prepareCompletion(checked, localCompletionReads(req.projectId, { ...deps, session: { ...deps.session, token, adoUrls } }));
   } catch {
     if (!signal.aborted) yield { type: "error", message: T.contextFailed };
     return;
@@ -124,7 +124,7 @@ export async function* localCompleteStream(req: CompleteRequest, deps: LocalComp
       signal,
       timeoutMs: AI_TIMEOUT_MS,
       write,
-      classifyError: (error) => classifyForKey(error, connection.source),
+      classifyError: (error) => classifyForKey(error, connection.source, connection.apiKey !== ""),
     });
   }, signal);
 }

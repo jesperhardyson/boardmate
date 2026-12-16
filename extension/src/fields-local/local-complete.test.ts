@@ -2,6 +2,7 @@
 import { describe, expect, test } from "vitest";
 import { DEFAULT_DOC_CAPABILITIES, type CompleteRequest, type SseChunk } from "@boardmate/shared";
 import type { KeyConnection } from "../ai-connection/connection";
+import { adoUrlsFor } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
 import { CONNECTION } from "../i18n/en-connection";
 import { localCompleteStream, type LocalCompleteDeps } from "./local-complete";
 
@@ -43,6 +44,7 @@ const req: CompleteRequest = { projectId: PROJECT, workItemId: 7, feature: "desc
 const deps = (s: ReturnType<typeof services>, over: Partial<LocalCompleteDeps> = {}): LocalCompleteDeps => ({
   connection,
   getToken: async () => "ado-token",
+  getAdoUrls: async () => adoUrlsFor("my-org"),
   session: { orgName: "my-org", orgId: "org-id", user: { id: "user-id" } },
   extension: { publisherId: "Hardyson", extensionId: "boardmate" },
   readProjectContext: async () => "We say colour.",
@@ -115,6 +117,13 @@ describe("localCompleteStream", () => {
     const chunks = await run(s, req, { readProjectContext: () => Promise.reject(new Error("boom")) });
     expect(chunks).toEqual([{ type: "error", message: CONNECTION.contextFailed }]);
     expect(s.aiCalls()).toEqual([]);
+  });
+
+  test("unknown ADO addresses end with the context error and call nothing", async () => {
+    const s = services();
+    const chunks = await run(s, req, { getAdoUrls: async () => null });
+    expect(chunks).toEqual([{ type: "error", message: CONNECTION.contextFailed }]);
+    expect(s.calls).toEqual([]);
   });
 
   test("a rejected key gives the error for that key", async () => {

@@ -22,10 +22,20 @@ choose.
 
 ### Added
 
+- **Azure DevOps Server 2022 and newer**: Boardmate installs on Server as well as Services. On Server it talks only to
+  your collection's own address. Wiki and work item search fall back to simpler searches when the Search extension
+  is missing; code search needs it, and sprint and flow questions need Analytics. When one is missing the chat says
+  the tool isn't available.
+- **Your own AI server**: an organization administrator can share the address of an OpenAI-compatible server with
+  everyone. The address must be https (http only to localhost), the key is optional, and the server must allow
+  Boardmate's origin through CORS (the docs say which; for Ollama, set `OLLAMA_ORIGINS`). Everyone sees the full
+  address and confirms it.
 - **Your own AI key**: an organization administrator can share one OpenAI or OpenRouter key with everyone, or each
   person adds their own key for OpenAI, OpenRouter, Azure OpenAI or any OpenAI-compatible service such as LiteLLM.
   A personal key is stored under your own Azure DevOps account and only you can read it.
 - Before a shared AI setting is used, and whenever it changes, each person confirms it; nothing is sent until they do.
+- When the project's Boardmate settings can't be read, Boardmate shows an error with **Try again** and sends nothing.
+- An answer the AI service breaks off shows as an error, never as a finished answer.
 - A **Help** page in the Boards hub shows what Boardmate can do, where to find it and how to get unstuck, with search.
 - **Send feedback** from the Boards hub, the sidebar and the field panel opens a prefilled GitHub issue that you can
   edit before you submit it.
@@ -52,7 +62,8 @@ choose.
 - Comments suggested in the chat, with **@mentions** that notify the person, posted only after you approve them.
 - Links from a work item to a **pull request, commit, branch or build** in the project, suggested in the chat.
 - **Sprint capacity** in the chat: capacity per person and activity, days off and remaining work ("are we overbooked?").
-- **Test plans** in the chat: list plans, suites and test cases, and approve adding test cases to a suite or a new suite.
+- **Test plans** in the chat: list plans, suites and test cases, and approve adding test cases to a suite or a new
+  suite.
 - **Builds** in the chat, read-only: the latest builds, why a build failed, its failed tests and an excerpt of the
   failing step's log, when code is turned on for the project.
 - Suggestion cards **stay in the conversation** with their status, also after a page reload in the same tab; a

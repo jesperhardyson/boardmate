@@ -55,7 +55,7 @@ export class IdentitySearch {
     this.now = deps.now ?? Date.now;
   }
 
-  /** The URL is the caller's identity host (vssps.dev.azure.com/{org}). */
+  /** The URL is the caller's identity address. */
   async search(query: string, caller: AdoCaller): Promise<PersonCandidate[] | "unavailable"> {
     const now = this.now();
     const key = scopeKey(caller);

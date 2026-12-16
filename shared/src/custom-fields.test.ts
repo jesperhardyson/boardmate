@@ -66,6 +66,12 @@ test("checkCustomFieldProposal: accepts GUID fields, rejects wrong kind, wrong m
   expect(checkCustomFieldProposal({ ...base, workItemId: 0 })).toBeNull();
 });
 
+test("checkCustomFieldProposal: keeps the card's revision when it is a positive integer, and drops any other", () => {
+  const base = { workItemId: 4, field: GUID_REF, fieldName: "Level", kind: "number", newValue: "3", mode: "replace" };
+  expect(checkCustomFieldProposal({ ...base, rev: 5 })).toEqual({ ...base, rev: 5 });
+  for (const rev of [0, -1, 1.5, "5", null]) expect(checkCustomFieldProposal({ ...base, rev })).toEqual(base);
+});
+
 test("checkCustomFieldProposal: path is not accepted from the stream (the engine never sends path fields)", () => {
   expect(checkCustomFieldProposal({ workItemId: 4, field: "Custom.Path", fieldName: "S", kind: "path", newValue: "P\\A", mode: "replace" })).toBeNull();
 });

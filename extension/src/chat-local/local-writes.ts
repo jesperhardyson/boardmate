@@ -1,11 +1,11 @@
 import type { CreateWorkItemRequest, CreateWorkItemResponse, ProjectPathsResponse } from "@boardmate/shared";
 import type { AdoCaller } from "@boardmate/shared/src/ai/engine/auth/caller";
-import { adoUrlsFor } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
 import { resolveIterationKeyword } from "@boardmate/shared/src/ai/engine/chat/iteration-resolve";
 import { checkCreateWorkItemRequest, createProposedWorkItem } from "@boardmate/shared/src/ai/engine/workitem/create-proposed";
 import type { FieldRole, FieldRoleMapping } from "@boardmate/shared/src/field-roles";
 import { defaultFetch, localServices } from "../ai-local/services";
 import { t } from "../i18n/en-chat-lazy";
+import { requireAdoUrls, type GetAdoUrls } from "./local-tools";
 
 // The hub chat's cards in the browser: creating an approved work item and the path pickers, with the shared checks
 // (shared/src/ai/engine/workitem/create-proposed.ts) and the user's own token.
@@ -18,6 +18,7 @@ export class MaybeCreatedError extends Error {
 
 export interface LocalWritesDeps {
   getToken: () => Promise<string>;
+  getAdoUrls: GetAdoUrls;
   orgName: string;
   orgId: string;
   userId: string;
@@ -27,13 +28,14 @@ export interface LocalWritesDeps {
 }
 
 async function callerFor(deps: LocalWritesDeps): Promise<AdoCaller> {
-  const ado = adoUrlsFor(deps.orgName);
+  const ado = await requireAdoUrls(deps.getAdoUrls);
   return { token: await deps.getToken(), userId: deps.userId, org: { id: deps.orgId, name: deps.orgName }, ado };
 }
 
 /**
  * Creates the work item the user approved in the chat's card. Throws an Error with the reason, or a MaybeCreatedError
- * when the work item may have been created (a 502 or 504), so the user never retries blindly.
+ * when the work item may have been created (the create was sent and its outcome is unknown), so the user never retries
+ * blindly. A failed check before the create (for example the parent check) created nothing and is a plain Error.
  */
 export async function localCreateWorkItem(req: CreateWorkItemRequest, deps: LocalWritesDeps): Promise<CreateWorkItemResponse> {
   const check = checkCreateWorkItemRequest(req);
@@ -53,7 +55,7 @@ export async function localCreateWorkItem(req: CreateWorkItemRequest, deps: Loca
     { token: caller.token, projectId, adoBaseUrl: caller.ado.ado, fetchFn },
   );
   if (result.ok) return result.item;
-  if (result.status === 502) throw new MaybeCreatedError(t("chat.createMaybeCreated"));
+  if (result.maybeCreated) throw new MaybeCreatedError(t("chat.createMaybeCreated"));
   throw new Error(result.error);
 }
 

@@ -9,6 +9,8 @@ Product site: <https://boardmate.hardyson.se>. Ideas and bugs: [GitHub issues](h
 
 - **All AI in the browser:** field suggestions, Break down, Insights, the chat and its tools, and test steps run in the
   extension (`shared/src/ai/engine/`), with a personal or shared key and each user's confirmation of a shared setting.
+- **Azure DevOps Server 2022 and newer:** the extension installs on Server as well as Services, and an organization can
+  share its own OpenAI-compatible AI server with everyone.
 - **No server:** no database, billing, licenses, usage statistics or telemetry. Feedback opens a GitHub issue.
 - **Open source:** Apache License 2.0; the product site is published from this repository to GitHub Pages.
 

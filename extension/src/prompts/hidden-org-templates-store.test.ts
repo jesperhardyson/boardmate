@@ -33,3 +33,11 @@ test("two saves close together are written in turn; the later one wins", async (
   expect(ds.writes).toEqual([{ hiddenIds: ["a"] }, { hiddenIds: ["b"] }]);
   expect(await loadHiddenOrgTemplateIds(ds, "p1")).toEqual(["b"]);
 });
+
+test("a malformed document gives only the string IDs (or none)", async () => {
+  const ds = fakeDataStore();
+  await ds.setValue("hidden-org-templates:p", { hiddenIds: "default-title" });
+  expect(await loadHiddenOrgTemplateIds(ds, "p")).toEqual([]);
+  await ds.setValue("hidden-org-templates:p", { hiddenIds: ["a", 1, null, "b"] });
+  expect(await loadHiddenOrgTemplateIds(ds, "p")).toEqual(["a", "b"]);
+});

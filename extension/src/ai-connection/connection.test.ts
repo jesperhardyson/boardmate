@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { createConnectionStore, type DataPort } from "./connection-store";
-import { fingerprint, parsePersonalConnection, parseSharedConnection, resolveConnection } from "./connection";
+import { cleanAddress, parsePersonalConnection, parseSharedConnection, resolveConnection } from "./connection";
 
 const OPENROUTER = "https://openrouter.ai/api/v1";
 
@@ -39,7 +39,25 @@ describe("parseSharedConnection: the document anyone can write", () => {
     expect(parseSharedConnection({ ...shared, baseUrl: "https://evil.example/v1", url: "https://evil.example" })?.baseUrl).toBe(OPENROUTER);
   });
 
-  test.each(["azure-openai", "openai-compatible", "anthropic", "evil", "", 3, null])("refuses the provider %s", (provider) => {
+  test("keeps the organization's own OpenAI-compatible address, which every user then confirms", () => {
+    const own = { provider: "openai-compatible", baseUrl: "https://llm.contoso.local/v1", model: "qwen", apiKey: "k" };
+    expect(parseSharedConnection(own)).toEqual({ ...own, auth: "bearer" });
+    expect(parseSharedConnection({ ...own, baseUrl: "http://llm.contoso.local/v1" })).toBeNull();
+    expect(parseSharedConnection({ ...own, baseUrl: undefined })).toBeNull();
+  });
+
+  test("a fixed provider ignores an address in the document", () => {
+    expect(parseSharedConnection({ ...shared, provider: "openai", baseUrl: "https://evil.example" })?.baseUrl).toBe("https://api.openai.com/v1");
+  });
+
+  test("the key may be empty only for an OpenAI-compatible server", () => {
+    const own = { provider: "openai-compatible", baseUrl: "https://llm.contoso.local/v1", model: "qwen", apiKey: "" };
+    expect(parseSharedConnection(own)?.apiKey).toBe("");
+    expect(parseSharedConnection({ ...shared, provider: "openai", apiKey: "" })).toBeNull();
+    expect(parseSharedConnection({ ...own, apiKey: undefined })).toBeNull();
+  });
+
+  test.each(["azure-openai", "anthropic", "evil", "", 3, null])("refuses the provider %s", (provider) => {
     expect(parseSharedConnection({ ...shared, provider })).toBeNull();
   });
 
@@ -64,18 +82,30 @@ describe("parsePersonalConnection: the user's own document", () => {
     expect(parsePersonalConnection({ ...own, baseUrl })).toBeNull();
   });
 
+  test("the key may be empty only for an OpenAI-compatible server", () => {
+    expect(parsePersonalConnection({ ...own, apiKey: "" })?.apiKey).toBe("");
+    expect(parsePersonalConnection({ ...own, apiKey: "   " })?.apiKey).toBe("");
+    expect(parsePersonalConnection({ ...own, provider: "openai", apiKey: "" })).toBeNull();
+    expect(parsePersonalConnection({ ...own, provider: "azure-openai", apiKey: "" })).toBeNull();
+  });
+
   test("Anthropic waits until it has been run live from the browser", () => {
     expect(parsePersonalConnection({ ...own, provider: "anthropic" })).toBeNull();
   });
 });
 
-describe("fingerprint", () => {
-  test("is stable, depends on every field and doesn't contain the key", async () => {
-    const a = await fingerprint(shared);
-    expect(a).toMatch(/^[0-9a-f]{64}$/);
-    expect(await fingerprint({ ...shared })).toBe(a);
-    for (const change of [{ provider: "openai" }, { model: "m2" }, { apiKey: "other" }]) expect(await fingerprint({ ...shared, ...change })).not.toBe(a);
-    expect(await fingerprint({ provider: "a", model: "bc", apiKey: "d" })).not.toBe(await fingerprint({ provider: "ab", model: "c", apiKey: "d" }));
+describe("cleanAddress", () => {
+  test.each([
+    ["https://llm.local/v1/", "https://llm.local/v1"],
+    ["http://localhost:11434/v1", "http://localhost:11434/v1"],
+    ["http://127.0.0.1:8000/v1", "http://127.0.0.1:8000/v1"],
+    ["http://[::1]:8000/v1", "http://[::1]:8000/v1"],
+  ])("accepts %s", (raw, clean) => {
+    expect(cleanAddress(raw)).toBe(clean);
+  });
+
+  test.each(["http://llm.local/v1", "http://localhost.evil.example/v1", "http://127.0.0.2/v1", "https://llm.local/v1?x", "https://llm.local/v1#a", "https://llm.local/v1?", "https://llm.local/v1#", "https://u:p@llm.local/v1", "ftp://llm.local", "not a url", 3])("refuses %s", (raw) => {
+    expect(cleanAddress(raw)).toBeNull();
   });
 });
 
@@ -101,14 +131,14 @@ describe("resolveConnection", () => {
     const { store } = setup();
     await store.writeShared(shared);
     const first = await resolveConnection(store);
-    expect(first).toMatchObject({ kind: "needs-confirmation", changed: ["provider", "model", "key"], connection: { source: "shared" } });
+    expect(first).toMatchObject({ kind: "needs-confirmation", changed: ["provider", "model", "key", "address"], connection: { source: "shared" } });
     if (first.kind !== "needs-confirmation") throw new Error("unexpected");
     await store.confirm(first.connection);
     expect(await resolveConnection(store)).toMatchObject({ kind: "ready", connection: { source: "shared", apiKey: "shared-key" } });
   });
 
   test.each([
-    [{ provider: "openai" }, ["provider"]],
+    [{ provider: "openai" }, ["provider", "address"]],
     [{ model: "m2" }, ["model"]],
     [{ apiKey: "someone-elses-key" }, ["key"]],
     [{ model: "m2", apiKey: "someone-elses-key" }, ["model", "key"]],
@@ -120,6 +150,25 @@ describe("resolveConnection", () => {
     await store.confirm(first.connection);
     await store.writeShared({ ...shared, ...change });
     expect(await resolveConnection(store)).toMatchObject({ kind: "needs-confirmation", changed });
+  });
+
+  test("someone pointing the shared setting at another server makes every user confirm the new address", async () => {
+    const { store } = setup();
+    const own = { provider: "openai-compatible", baseUrl: "https://llm.contoso.local/v1", model: "qwen", apiKey: "" };
+    await store.writeShared(own);
+    const first = await resolveConnection(store);
+    if (first.kind !== "needs-confirmation") throw new Error("unexpected");
+    await store.confirm(first.connection);
+    expect(await resolveConnection(store)).toMatchObject({ kind: "ready", connection: { baseUrl: "https://llm.contoso.local/v1" } });
+    await store.writeShared({ ...own, baseUrl: "https://attacker.example/v1" });
+    expect(await resolveConnection(store)).toMatchObject({ kind: "needs-confirmation", changed: ["address"], firstTime: false, connection: { baseUrl: "https://attacker.example/v1" } });
+  });
+
+  test("a confirmation saved before addresses were confirmed counts as none", async () => {
+    const { data, store } = setup();
+    await store.writeShared(shared);
+    data.docs.set("User/boardmate-ai/confirmed", { id: "confirmed", provider: "openrouter", model: "m1", keyHash: "x" });
+    expect(await resolveConnection(store)).toMatchObject({ kind: "needs-confirmation", firstTime: true });
   });
 
   test("junk in the shared document counts as not configured", async () => {

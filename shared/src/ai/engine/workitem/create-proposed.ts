@@ -1,6 +1,7 @@
 import { checkCreateProposal, type CreateProposal, type CreateWorkItemResponse } from "@boardmate/shared";
 import { markdownToHtml } from "@boardmate/shared/src/markdown-html";
 import { logError } from "../../log-sink";
+import { ADO_NOT_RESPONDING } from "../ado-fetch";
 import { acceptanceFieldFor, descriptionFieldFor, type ResolveRole } from "../../role-fields";
 import { settleWithin } from "../settle-within";
 import { PARENT_CHILD_REF_NAME, postNewWorkItem, relationOp, workItemApiUrl, type CreateCtx, type PatchOp } from "./create-work-item";
@@ -11,11 +12,16 @@ import { AdoUnavailableError, parentInProject } from "./parent-context";
 // checked again here, because neither the caller nor the model behind the suggestion is trusted. The user's own token,
 // never a service identity.
 
-/** A refusal with an HTTP-style status: 502 means the work item MAY have been created. */
+/** A refusal with an HTTP-style status. */
 export interface CreateRefusal {
   ok: false;
   status: number;
   error: string;
+  /**
+   * The create request was sent and its outcome is unknown (a network error, a 5xx or an unreadable 2xx): the work
+   * item MAY have been created. Not the status: a failed check before the create is a 502 too, and created nothing.
+   */
+  maybeCreated?: true;
 }
 
 export type CreateProposedResult = { ok: true; item: CreateWorkItemResponse } | CreateRefusal;
@@ -33,7 +39,6 @@ export interface CreateProposedReads {
 
 const TYPE_CHECK_TIMEOUT_MS = 1500;
 
-const ADO_DOWN = "Azure DevOps is not responding right now — try again in a moment";
 const ADO_THROTTLED = "Azure DevOps is limiting requests right now — nothing was created. Try again in a moment.";
 const MAYBE_CREATED = "The work item may have been created — check in Azure DevOps before you try again.";
 
@@ -54,7 +59,7 @@ function adoError(status: number): CreateRefusal {
   if (status === 404) return { ok: false, status: 400, error: "the type, the parent or the project was not found in Azure DevOps" };
   // Rejected before anything was created: 503 with our own text, so that the client does NOT say "may have been created".
   if (status === 429) return { ok: false, status: 503, error: ADO_THROTTLED };
-  return { ok: false, status: 502, error: ADO_DOWN };
+  return { ok: false, status: 502, error: ADO_NOT_RESPONDING };
 }
 
 const PATH_LABEL = { iteration: "The iteration", area: "The area" } as const;
@@ -133,7 +138,7 @@ export async function createProposedWorkItem(input: CreateProposal, reads: Creat
     } catch (e) {
       if (e instanceof AdoUnavailableError) return adoError(e.status);
       logError("create-proposed.ts: parent check", e);
-      return { ok: false, status: 502, error: ADO_DOWN };
+      return { ok: false, status: 502, error: ADO_NOT_RESPONDING };
     }
     if (!found) {
       return {
@@ -174,9 +179,13 @@ export async function createProposedWorkItem(input: CreateProposal, reads: Creat
   } catch (e) {
     // Network error: the call may have reached ADO before the connection broke. Warn about duplicates.
     logError("create-proposed.ts: create POST", e);
-    return { ok: false, status: 502, error: MAYBE_CREATED };
+    return { ok: false, status: 502, error: MAYBE_CREATED, maybeCreated: true };
   }
-  if (!res.ok) return adoError(res.status);
+  if (!res.ok) {
+    const refusal = adoError(res.status);
+    // A 5xx from the create itself: the request may have reached ADO.
+    return refusal.status === 502 ? { ...refusal, maybeCreated: true } : refusal;
+  }
 
   let item: { id?: unknown; fields?: Record<string, unknown> } | null;
   try {
@@ -192,6 +201,7 @@ export async function createProposedWorkItem(input: CreateProposal, reads: Creat
       ok: false,
       status: 502,
       error: "the work item may have been created but the response could not be parsed — check in Azure DevOps before you try again",
+      maybeCreated: true,
     };
   }
   const fields = item?.fields ?? {};

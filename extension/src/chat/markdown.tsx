@@ -1,3 +1,4 @@
+import { FENCE_CLOSE, FENCE_OPEN, SOURCE_MARKER } from "./source-marker";
 import type { ReactNode } from "react";
 import type { PathRef } from "@boardmate/shared";
 import { codeLang } from "./code-lang";
@@ -130,7 +131,7 @@ function matchRef(text: string, i: number): number {
 /** "[source:<key>]" at the exact index (sticky), case-insensitive and with an optional space after
  * the colon ("[Source: s1…]"): the key is short, so each attempt reads at most about eighty characters and
  * the scan stays linear. */
-const SOURCE = /\[source: ?([\w-]{1,64})\]/iy;
+const SOURCE = new RegExp(SOURCE_MARKER, "iy");
 /** "[item:<id>]" at the exact index (sticky), the ID as for #id (at most MAX_ID_DIGITS digits). */
 const ITEM = new RegExp(`\\[item:(\\d{1,${MAX_ID_DIGITS}})\\]`, "y");
 /** A line that is only the marker: the work item card as its own block. */
@@ -358,10 +359,6 @@ function renderInline(text: string, ctx: Ctx, opts: InlineOpts): ReactNode[] {
   return out;
 }
 
-// An opening fence may have an info string (```ts) but no more backticks;
-// a closing fence is only ``` (possibly surrounded by whitespace).
-const FENCE_OPEN = /^[ \t]*```[^`]*$/;
-const FENCE_CLOSE = /^[ \t]*```[ \t]*$/;
 // The s flag: "." also matches U+2028/U+2029, so "(.*)$" always succeeds and
 // the regexes can't backtrack quadratically on a line with such characters.
 const HEADING = /^(#{1,3})[ \t]+(.*)$/s;

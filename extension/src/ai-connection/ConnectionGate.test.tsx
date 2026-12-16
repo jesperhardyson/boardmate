@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { useEffect } from "preact/hooks";
 import { afterEach, expect, test, vi } from "vitest";
-import { ConnectionGate } from "./ConnectionGate";
+import { ConnectionGate, hostOf } from "./ConnectionGate";
 import { createConnectionStore } from "./connection-store";
 import { fakeData } from "./connection.test";
 
@@ -136,4 +136,68 @@ test("a ready connection always says where the content goes, and which kind of k
   render(<ConnectionGate store={shared_} onCancel={vi.fn()}>{child}</ConnectionGate>);
   fireEvent.click(await screen.findByRole("button", { name: "Use this setting and send" }));
   expect(await screen.findByText("Content is sent to OpenAI with the organization's shared key.")).toBeTruthy();
+});
+
+test("the ready line names the host of your own server, and says so when there is no key", async () => {
+  const own = { provider: "openai-compatible", model: "m", baseUrl: "https://ai.contoso.local/v1" };
+  const withKey = createConnectionStore(fakeData());
+  await withKey.writePersonal({ ...own, apiKey: "k" });
+  const first = render(<ConnectionGate store={withKey} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  expect(await first.findByText("Content is sent to ai.contoso.local with your personal key.")).toBeTruthy();
+  first.unmount();
+
+  const noKey = createConnectionStore(fakeData());
+  await noKey.writePersonal({ ...own, apiKey: "" });
+  render(<ConnectionGate store={noKey} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  expect(await screen.findByText("Content is sent to ai.contoso.local without a key (your personal setting).")).toBeTruthy();
+});
+
+test("a shared setting without a key says it is the organization's", async () => {
+  const store = createConnectionStore(fakeData());
+  await store.writeShared({ provider: "openai-compatible", model: "m", apiKey: "", baseUrl: "https://ai.contoso.local/v1" });
+  render(<ConnectionGate store={store} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  fireEvent.click(await screen.findByRole("button", { name: "Use this setting and send" }));
+  expect(await screen.findByText("Content is sent to ai.contoso.local without a key (the organization's shared setting).")).toBeTruthy();
+});
+
+test("a $ in the host is shown as it is", async () => {
+  const store = createConnectionStore(fakeData());
+  await store.writePersonal({ provider: "openai-compatible", model: "m", apiKey: "k", baseUrl: "https://a$'b.local/v1" });
+  render(<ConnectionGate store={store} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  expect(await screen.findByText("Content is sent to a$'b.local with your personal key.")).toBeTruthy();
+});
+
+test("a double click confirms once", async () => {
+  const store = createConnectionStore(fakeData());
+  await store.writeShared(shared);
+  const confirm = vi.spyOn(store, "confirm");
+  render(<ConnectionGate store={store} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  const accept = await screen.findByRole("button", { name: "Use this setting and send" });
+  fireEvent.click(accept);
+  fireEvent.click(accept);
+  expect(await screen.findByText("feature with shared")).toBeTruthy();
+  expect(confirm).toHaveBeenCalledOnce();
+});
+
+test("the ready line keeps naming the provider for the hosted providers", async () => {
+  render(<ConnectionGate store={await personalStore()} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  expect(await screen.findByText("Content is sent to OpenRouter with your personal key.")).toBeTruthy();
+});
+
+test("a re-render of the gate doesn't make the key form read the store again", async () => {
+  const store = createConnectionStore(fakeData());
+  const readPersonal = vi.spyOn(store, "readPersonal");
+  const { rerender } = render(<ConnectionGate store={store} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  await screen.findByLabelText(/API key/);
+  await waitFor(() => expect(readPersonal.mock.calls.length).toBeGreaterThan(0));
+  const reads = readPersonal.mock.calls.length;
+  rerender(<ConnectionGate store={store} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  rerender(<ConnectionGate store={store} onCancel={vi.fn()}>{child}</ConnectionGate>);
+  await new Promise((r) => setTimeout(r, 0));
+  expect(readPersonal).toHaveBeenCalledTimes(reads);
+});
+
+test("hostOf names a URL's host, and keeps an address it can't parse as it is", () => {
+  expect(hostOf("https://ai.contoso.local:8443/v1")).toBe("ai.contoso.local:8443");
+  expect(hostOf("not a url")).toBe("not a url");
 });

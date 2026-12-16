@@ -3,8 +3,8 @@ import { checkGeneratorOptions } from "@boardmate/shared/src/childgen-settings";
 import type { FieldRoleMapping } from "@boardmate/shared/src/field-roles";
 import { collectAnswer } from "@boardmate/shared/src/ai/collect-answer";
 import { OpenRouterProvider } from "@boardmate/shared/src/ai/openai-compatible";
-import { adoUrlsFor } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
 import type { AdoCaller } from "@boardmate/shared/src/ai/engine/auth/caller";
+import { ADO_NOT_RESPONDING } from "@boardmate/shared/src/ai/engine/ado-fetch";
 import {
   checkCreateRequest,
   checkGenerateRequest,
@@ -20,7 +20,7 @@ import { fetchChildren } from "@boardmate/shared/src/ai/engine/workitem/related-
 import { TypeDiscoveryService } from "@boardmate/shared/src/ai/engine/workitem/type-discovery";
 import type { KeyConnection } from "../ai-connection/connection";
 import { classifyForKey } from "../ai-connection/rejected-message";
-import type { LocalSession } from "../chat-local/local-tools";
+import { requireAdoUrls, type GetAdoUrls, type HostSession } from "../chat-local/local-tools";
 import { defaultFetch, localServices } from "../ai-local/services";
 
 // Break down in the browser (generate children, create children, the child type pairs): the shared engine with the
@@ -30,8 +30,9 @@ import { defaultFetch, localServices } from "../ai-local/services";
 const AI_TIMEOUT_MS = 120_000;
 
 export interface LocalBreakdownDeps {
-  session: Omit<LocalSession, "token">;
+  session: HostSession;
   getToken: () => Promise<string>;
+  getAdoUrls: GetAdoUrls;
   extensionId: string;
   /** The project's `childgen:<project>` document as stored (enabled pairs and Break down options); undefined = none. */
   readGeneratorDoc: (projectId: string) => Promise<unknown>;
@@ -53,15 +54,16 @@ function enabledOf(doc: unknown) {
   return Array.isArray(pairs) ? (pairs as NonNullable<Awaited<ReturnType<BreakdownReads["enabledPairs"]>>>) : null;
 }
 
-/** Everything bound to the user and the project. Throws on an invalid organization name or a failed token. */
+/** Everything bound to the user and the project. Throws on unknown ADO addresses or a failed token. */
 async function bind(projectId: string, deps: LocalBreakdownDeps): Promise<Bound> {
   const fetchFn = deps.fetchFn ?? defaultFetch;
   const { session } = deps;
+  const urls = await requireAdoUrls(deps.getAdoUrls);
   const caller: AdoCaller = {
     token: await deps.getToken(),
     userId: session.user.id,
     org: { id: session.orgId, name: session.orgName },
-    ado: adoUrlsFor(session.orgName),
+    ado: urls,
     extensionId: deps.extensionId,
   };
   const { discovery, fieldRoles: rolesWith } = localServices(fetchFn);
@@ -118,7 +120,7 @@ export async function* localGenerateStream(
     fetchFn = b.fetchFn;
     prepared = await prepareBreakdown(body, b.reads);
   } catch {
-    if (!signal.aborted) yield failed("Azure DevOps is not responding right now — try again in a moment");
+    if (!signal.aborted) yield failed(ADO_NOT_RESPONDING);
     return;
   }
   if (!prepared.ok) {
@@ -134,7 +136,7 @@ export async function* localGenerateStream(
   const answer = await collectAnswer(provider, messages, { model: connection.model, signal, timeoutMs: AI_TIMEOUT_MS });
   if (signal.aborted) return;
   if (answer.error !== undefined) {
-    yield { type: "error", ...classifyForKey(answer.error, connection.source) };
+    yield { type: "error", ...classifyForKey(answer.error, connection.source, connection.apiKey !== "") };
     return;
   }
   const suggestions = parseSuggestions(answer.raw, maxSuggestions);

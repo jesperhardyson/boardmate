@@ -277,7 +277,7 @@ export function ChatPanel(props: ChatPanelProps) {
   projectOff,
   settingsUrl,
 } = props;
-  // The avatar in the ADO theme's variant (light or dark), read once per render for every message.
+  // The avatar in the ADO theme's variant (light or dark); brand.ts builds each variant once.
   const avatar = brandAvatar();
   // The saved chat (if any) is read once on mount. A response that was in progress when
   // the iframe was left isn't resumed — only the saved history is shown.
@@ -363,6 +363,15 @@ export function ChatPanel(props: ChatPanelProps) {
   // The reply suggestions under the latest response: unchecked here (the lazy part cleans them), dropped on every send.
   const [suggestions, setSuggestions] = useState<string[] | undefined>(() => restored?.replySuggestions);
   const [stopped, setStopped] = useState(false);
+  // The one live region for answers (outside the log, which isn't live): "Answer ready" when a response has finished.
+  // Cleared when the next question is sent. Errors are alerts of their own; a stopped response says so on screen.
+  const [announce, setAnnounce] = useState("");
+  const wasSending = useRef(false);
+  useEffect(() => {
+    if (sending) setAnnounce("");
+    else if (wasSending.current && !error && !stopped && !offSeen) setAnnounce(t("chat.answerReady"));
+    wasSending.current = sending;
+  }, [sending]);
   // The latest response was based on the team's Project context (the meta chunk). null = no
   // response yet → the hub's value applies. Not saved.
   const [metaContext, setMetaContext] = useState<boolean | null>(null);
@@ -429,6 +438,19 @@ export function ChatPanel(props: ChatPanelProps) {
   const fieldValues = cards
     .filter((c) => c.at === lastAsked && /^(proposal|field-)/.test(c.chunks[0].type))
     .map((c) => ({ newValue: String((c.chunks[0].proposal as { newValue?: unknown; addition?: unknown })?.newValue ?? (c.chunks[0].proposal as { addition?: unknown })?.addition ?? "") }));
+  const fieldValuesKey = fieldValues.map((v) => v.newValue).join("\u0000");
+  // The shown text per turn, kept until its inputs change: a streamed delta re-renders every turn, and the earlier
+  // answers' text (and the cards) are the same as before.
+  const shownRef = useRef(new WeakMap<TimedTurn, { fn: unknown; items: unknown; cards: unknown; complete: boolean; values: string; out: string }>());
+  const shownText = (turn: TimedTurn, complete: boolean, latest: boolean): string => {
+    if (!hideRepeats) return turn.content;
+    const values = latest ? fieldValuesKey : "";
+    const hit = shownRef.current.get(turn);
+    if (hit && hit.fn === hideRepeats && hit.items === items && hit.cards === codeCards && hit.complete === complete && hit.values === values) return hit.out;
+    const out = hideRepeats(turn.content, items, codeCards, complete, latest ? fieldValues : []);
+    shownRef.current.set(turn, { fn: hideRepeats, items, cards: codeCards, complete, values, out });
+    return out;
+  };
   /** "[card:<key>]" on a line of its own: the code card if there is one, otherwise nothing. */
   const renderCard = (cardKey: string, key: string): ReactNode => {
     const c = codeCards.get(cardKey);
@@ -644,6 +666,20 @@ export function ChatPanel(props: ChatPanelProps) {
     let assistantText = "";
     // The response's timestamp is set when the response is created (first delta) and then stays.
     let assistantAt: number | null = null;
+    /** The response failed (an error chunk, or the run threw): the error shows, a started response is marked interrupted. */
+    const fail = (err: SseChunk): void => {
+      setError(err);
+      setSuggestions(undefined);
+      // A started response the error aborted is marked interrupted (and sent that way to the engine).
+      const partial = streamTurns.assistant;
+      if (partial && !partial.interrupted) {
+        const marked: TimedTurn = { ...partial, interrupted: true };
+        streamTurns.assistant = marked;
+        setHistory((prev) => prev.map((x) => (x === partial ? marked : x)));
+      }
+      // Try again removes just this question and its response, nothing else (trace turns remain).
+      failedRef.current = { user: streamTurns.user, assistant: streamTurns.assistant };
+    };
     try {
       const mentioned = referencedPeople(text, latestRef.current.people).slice(0, 5);
       const extras: ChatRunExtras = {
@@ -717,17 +753,7 @@ export function ChatPanel(props: ChatPanelProps) {
           setHistory((prev) => prev.filter((x) => x !== streamTurns.user));
           if (override === undefined) setInput(text);
         } else if (chunk.type === "error") {
-          setError(chunk.message ? chunk : { ...chunk, message: t("error.generic") });
-          setSuggestions(undefined);
-          // A started response the error aborted is marked interrupted (and sent that way to the engine).
-          const partial = streamTurns.assistant;
-          if (partial && !partial.interrupted) {
-            const marked: TimedTurn = { ...partial, interrupted: true };
-            streamTurns.assistant = marked;
-            setHistory((prev) => prev.map((x) => (x === partial ? marked : x)));
-          }
-          // Try again removes just this question and its response, nothing else (trace turns remain).
-          failedRef.current = { user: streamTurns.user, assistant: streamTurns.assistant };
+          fail(chunk.message ? chunk : { ...chunk, message: t("error.generic") });
         } else if (chunk.type === "turn-tools" && (chunk.firstTool === null || typeof chunk.firstTool === "string")) {
           // The response's first tool on the question turn: only then can the question be saved as a test question.
           const asked = streamTurns.user;
@@ -736,6 +762,12 @@ export function ChatPanel(props: ChatPanelProps) {
         } else if (chunk.type === "done") {
           setStatus(null);
         }
+      }
+    } catch (e: unknown) {
+      // A thrown run (network, a bug in a chunk handler): unless Stop or a newer question took over, it's an error.
+      if (myGen === genRef.current && !controller.signal.aborted) {
+        console.error("Boardmate: the chat's response failed", e);
+        fail({ type: "error", message: t("error.generic") });
       }
     } finally {
       if (myGen === genRef.current) setSending(false);
@@ -975,8 +1007,9 @@ export function ChatPanel(props: ChatPanelProps) {
           </button>
         </header>
 
-        {/* Live region: screen readers announce new messages without moving focus. */}
-        <div className="chat-log" ref={logRef} onScroll={onLogScroll} role="log" aria-live="polite">
+        {/* Not live itself: a streamed answer would be read delta by delta (and the cards' statuses twice). The
+            visually hidden status after it says when an answer is ready. */}
+        <div className="chat-log" ref={logRef} onScroll={onLogScroll} role="log" aria-live="off">
           {/* The thread: one centred, readable column. */}
           <div className="chat-thread">
           {/* The Insights panel's greeting is a permanent part of its chat, not a placeholder — it stays
@@ -1047,7 +1080,7 @@ export function ChatPanel(props: ChatPanelProps) {
                       <SourcesRow text={turn.content} sources={sources} origin />
                     )}
                     <Markdown
-                      text={hideRepeats ? hideRepeats(turn.content, items, codeCards, turn !== streamingTurn, i > lastQuestion ? fieldValues : []) : turn.content}
+                      text={shownText(turn, turn !== streamingTurn, i > lastQuestion)}
                       renderRef={renderRef}
                       renderSource={(k, key) => <SourceChip key={key} k={k} text={turn.content} sources={sources} orgUrl={orgUrl} />}
                       renderItem={renderItemFor()}
@@ -1136,9 +1169,10 @@ export function ChatPanel(props: ChatPanelProps) {
               <img className="msg-avatar" src={avatar} alt="" />
               <div className="bubble">
                 <span className="typing-dots" role="status" aria-label={t("chat.typing")}>
-                  <span />
-                  <span />
-                  <span />
+                  <span aria-hidden="true" />
+                  <span aria-hidden="true" />
+                  <span aria-hidden="true" />
+                  <span className="sr-only">{t("chat.typing")}</span>
                 </span>
               </div>
             </div>
@@ -1199,6 +1233,10 @@ export function ChatPanel(props: ChatPanelProps) {
           />
         )}
 
+        <p className="sr-only" role="status" data-testid="chat-announce">
+          {announce}
+        </p>
+
         {off && <ProjectOffNotice href={settingsUrl} />}
         <div className="chat-composer">
           <div className="chat-input-row">
@@ -1230,6 +1268,8 @@ export function ChatPanel(props: ChatPanelProps) {
                 }
               }}
               onKeyDown={(e) => {
+                // IME composition: Enter/Tab/arrows belong to the input method (confirming a candidate), never to us.
+                if ((e as unknown as KeyboardEvent).isComposing || e.keyCode === 229) return;
                 if (mentionKey(e)) {
                   e.preventDefault();
                   return;
@@ -1239,7 +1279,7 @@ export function ChatPanel(props: ChatPanelProps) {
                 const el = e.currentTarget;
                 const r = recallRef.current;
                 const up = e.key === "ArrowUp";
-                if (projectId && !mentionOpen && (up || (e.key === "ArrowDown" && r.at >= 0)) && el.selectionStart === 0 && el.selectionEnd === 0 && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && !(e as unknown as KeyboardEvent).isComposing && e.keyCode !== 229) {
+                if (projectId && !mentionOpen && (up || (e.key === "ArrowDown" && r.at >= 0)) && el.selectionStart === 0 && el.selectionEnd === 0 && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) {
                   const list = readRecall(projectId);
                   if (list.length === 0) return;
                   if (r.at < 0) r.draft = input;

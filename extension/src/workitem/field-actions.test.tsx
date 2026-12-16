@@ -1,4 +1,4 @@
-import { test, expect, vi } from "vitest";
+import { test, expect, vi, afterEach } from "vitest";
 import { act, render, screen, fireEvent, waitFor } from "@testing-library/preact";
 import { useState } from "preact/hooks";
 import { FieldActions, type FieldActionTemplate } from "./field-actions";
@@ -657,6 +657,19 @@ test("several fields: a refused Use all doesn't leave the view", async () => {
 
 // --- Standard templates that only show text ---
 
+// The copy tests replace navigator.clipboard and document.execCommand: put the originals back after each test
+// (own properties, which restoreMocks doesn't cover), so no later test sees the fakes.
+const ownDescriptors = [
+  [navigator, "clipboard", Object.getOwnPropertyDescriptor(navigator, "clipboard")],
+  [document, "execCommand", Object.getOwnPropertyDescriptor(document, "execCommand")],
+] as const;
+afterEach(() => {
+  for (const [target, key, descriptor] of ownDescriptors) {
+    if (descriptor) Object.defineProperty(target, key, descriptor);
+    else delete (target as unknown as Record<string, unknown>)[key];
+  }
+});
+
 const textOnly = () =>
   tmpl({ id: "default-bug-impact", refName: "", title: "Impact", feature: "summary", textOnly: true, targetKind: "text", format: "text" });
 
@@ -808,6 +821,42 @@ test("Undo writes the field's value from before Use in field back, and the sugge
   await screen.findByRole("button", { name: "Use in field" });
   expect(writer.setFieldValue).toHaveBeenLastCalledWith("System.Description", "<p>Old</p>");
   expect(screen.queryByText(/save the work item/)).toBeNull();
+});
+
+test("a double click on Use in field writes once, and Undo still restores the value from before", async () => {
+  // The form's field: what Use in field writes is what the next read returns.
+  let value = "<p>Old</p>";
+  let release: () => void = () => {};
+  const setFieldValue = vi.fn(async (_ref: string, v: unknown) => {
+    await new Promise<void>((r) => (release = r));
+    value = String(v);
+  });
+  render(
+    <FieldActions
+      templates={[tmpl({ refName: "System.Description", title: "Write description" })]}
+      run={streamText("Hello")}
+      readCurrent={async () => value}
+      writer={{ setFieldValue }}
+    />,
+  );
+  fireEvent.click(screen.getByLabelText("Run Write description"));
+  const use = await screen.findByRole("button", { name: "Use in field" });
+  fireEvent.click(use);
+  await waitFor(() => expect(setFieldValue).toHaveBeenCalledTimes(1));
+  // While the write is in flight: Use and Run again are disabled, and a second click writes nothing.
+  expect((use as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: /Run again/ }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(use);
+  release();
+  const undo = await screen.findByRole("button", { name: "Undo" });
+  expect(setFieldValue).toHaveBeenCalledTimes(1);
+  fireEvent.click(undo);
+  fireEvent.click(undo); // a double click on Undo writes once too
+  await waitFor(() => expect(setFieldValue).toHaveBeenCalledTimes(2));
+  release();
+  await screen.findByRole("button", { name: "Use in field" });
+  expect(setFieldValue).toHaveBeenCalledTimes(2);
+  expect(setFieldValue).toHaveBeenLastCalledWith("System.Description", "<p>Old</p>");
 });
 
 test("a refused Undo says so and keeps Undo and Done", async () => {

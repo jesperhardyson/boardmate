@@ -22,7 +22,7 @@ const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 const SVG_DATA_URI_RE = /^data:image\/svg\+xml;base64,[A-Za-z0-9+/]+={0,2}$/;
 
 /** ADO color from the engine, validated again before it ends up in `style`. */
-function safeColor(x: string | null | undefined): string | null {
+export function safeColor(x: string | null | undefined): string | null {
   return typeof x === "string" && HEX_COLOR_RE.test(x) ? x : null;
 }
 

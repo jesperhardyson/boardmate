@@ -1,15 +1,18 @@
 // A wiki link the user pasted in the chat → the page get_doc reads (Microsoft's MCP server parses the same two forms):
 //   https://dev.azure.com/{org}/{project}/_wiki/wikis/{wiki}?pagePath=/A/B
 //   https://dev.azure.com/{org}/{project}/_wiki/wikis/{wiki}/{pageId}/Title
-// ({org}.visualstudio.com/[DefaultCollection/]{project}/… too). Only the caller's organization and the current
+// ({org}.visualstudio.com/[DefaultCollection/]{project}/… too). On Azure DevOps Server the base is the collection URL
+// (https://host[/tfs]/{collection}) and a link counts when it is under that exact address. Only the caller's organization and the current
 // project are accepted; the URL is never fetched — WikiSource.resolveUrl reads the page with the project-scoped API.
+
+import { isServicesHost } from "../auth/ado-urls";
 
 export type WikiUrlTarget = { wiki: string; pagePath: string } | { wiki: string; pageId: number };
 
 export type WikiUrlResult = { ok: true; target: WikiUrlTarget } | { ok: false; error: string };
 
 export interface WikiUrlScope {
-  /** The caller's organization URL (caller.ado.ado, https://dev.azure.com/{org}). */
+  /** The caller's organization URL (caller.ado.ado): https://dev.azure.com/{org} on Services, the collection URL on Server. */
   adoBaseUrl: string;
   projectId: string;
   projectName?: string;
@@ -41,6 +44,15 @@ function orgAndRest(url: URL): { org: string; rest: string[] } | null {
   return { org: vs[1]!, rest };
 }
 
+/** The path segments after the base path when `url` is under `base` (same origin, path starts with the base path + "/",
+ * case-insensitive), otherwise null. Origin means scheme, host and port, so an http link never matches an https base. */
+function restUnder(url: URL, base: URL): string[] | null {
+  if (url.origin.toLowerCase() !== base.origin.toLowerCase()) return null;
+  const basePath = base.pathname.replace(/\/+$/, "").toLowerCase();
+  if (!url.pathname.toLowerCase().startsWith(`${basePath}/`)) return null;
+  return url.pathname.slice(basePath.length).split("/").filter(Boolean);
+}
+
 export function parseWikiUrl(raw: string, here: WikiUrlScope): WikiUrlResult {
   let url: URL;
   let base: URL;
@@ -50,13 +62,27 @@ export function parseWikiUrl(raw: string, here: WikiUrlScope): WikiUrlResult {
   } catch {
     return NOT_WIKI;
   }
-  if (url.protocol !== "https:" || url.username || url.password) return NOT_WIKI;
-  const link = orgAndRest(url);
+  if (url.username || url.password) return NOT_WIKI;
   const mine = orgAndRest(base);
-  if (!link || !mine) return NOT_WIKI;
-  if (link.org.toLowerCase() !== mine.org.toLowerCase()) return OTHER_ORG;
+  let rest: string[];
+  if (mine) {
+    // Services: the fixed Microsoft host forms, https only.
+    if (url.protocol !== "https:") return NOT_WIKI;
+    const link = orgAndRest(url);
+    if (!link) return NOT_WIKI;
+    if (link.org.toLowerCase() !== mine.org.toLowerCase()) return OTHER_ORG;
+    rest = link.rest;
+  } else {
+    // Server: the base is the collection URL; the link must be under it (http only if the base itself is http).
+    // A Services host that orgAndRest couldn't parse (no org segment, another subdomain) is never a collection.
+    if (isServicesHost(base.hostname)) return NOT_WIKI;
+    if (url.protocol !== "https:" && url.protocol !== "http:") return NOT_WIKI;
+    const under = restUnder(url, base);
+    if (!under) return /\/_wiki\/wikis\//i.test(url.pathname) ? OTHER_ORG : NOT_WIKI;
+    rest = under;
+  }
 
-  const [project, wikiPart, wikisPart, wikiSeg, idSeg] = link.rest;
+  const [project, wikiPart, wikisPart, wikiSeg, idSeg] = rest;
   if (!project || wikiPart?.toLowerCase() !== "_wiki" || wikisPart?.toLowerCase() !== "wikis" || !wikiSeg) return NOT_WIKI;
   const projectName = decode(project)?.toLowerCase();
   const isHere =

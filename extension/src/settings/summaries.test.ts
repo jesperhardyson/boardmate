@@ -36,6 +36,7 @@ test("the badges use the shared vocabulary and tones", () => {
   expect(off.fields).toMatchObject({ pill: "Unknown", tone: "neutral" });
   expect(off.templates).toMatchObject({ pill: "On", tone: "ok" });
   expect(off.generator).toMatchObject({ pill: "Off", tone: "neutral" });
+  expect(panelSummaries({ ...state([]), generator: null }, ctx).generator).toMatchObject({ pill: "Unknown", tone: "neutral" });
   const on = panelSummaries(
     { ...state([]), caps: { wiki: true, adoDocs: false, repoDocs: false } as unknown as SettingsState["caps"], roles: {} },
     ctx,

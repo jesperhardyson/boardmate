@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, test } from "vitest";
+import { adoUrlsFor } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
 import { localCodeRepos, localDocSourcesFound, localDocSourcesStatus, localWikiPages, type LocalSourcesDeps } from "./local-sources";
 
 const PROJECT = "11111111-2222-3333-4444-555555555555";
@@ -23,7 +24,7 @@ function fake(answer: (url: string) => Response | undefined = () => undefined) {
     if (url.startsWith(`${ADO}/git/repositories`)) return Response.json({ value: [{ id: "r1", name: "app", defaultBranch: "refs/heads/main", project: { id: PROJECT } }] });
     return new Response("", { status: 404 });
   }) as unknown as typeof fetch;
-  const deps: LocalSourcesDeps = { getToken: async () => "ado-token", org: { id: "org-id", name: "my-org" }, user: { id: "user-id" }, fetchFn };
+  const deps: LocalSourcesDeps = { getToken: async () => "ado-token", getAdoUrls: async () => adoUrlsFor("my-org"), org: { id: "org-id", name: "my-org" }, user: { id: "user-id" }, fetchFn };
   return { calls, deps };
 }
 
@@ -78,9 +79,9 @@ describe("the settings' sources in the browser", () => {
     expect(await localWikiPages(PROJECT, deps)).toBeNull();
   });
 
-  test("an invalid organization name sends nothing", async () => {
+  test("unknown ADO addresses send nothing", async () => {
     const { calls, deps } = fake();
-    const bad = { ...deps, org: { id: "org-id", name: "evil.example.com/x" } };
+    const bad = { ...deps, getAdoUrls: async () => null };
     expect(await localDocSourcesFound(PROJECT, bad)).toBeNull();
     expect(await localCodeRepos(PROJECT, bad)).toBeNull();
     await expect(localDocSourcesStatus(PROJECT, bad)).rejects.toThrow();

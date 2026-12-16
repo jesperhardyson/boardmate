@@ -80,3 +80,20 @@ test("lazyCard logs the original error when the part can't be loaded", async () 
   expect(spy.mock.calls.some((c) => c.includes(boom))).toBe(true);
   spy.mockRestore();
 });
+
+test("an instance rendered before another load finished, whose effect runs after it, still shows the card", async () => {
+  const { render: preactRender } = await import("preact");
+  let resolve!: (m: { default: (p: { text: string }) => import("react").ReactElement }) => void;
+  const pending = new Promise<{ default: (p: { text: string }) => import("react").ReactElement }>((r) => (resolve = r));
+  const load = vi.fn(() => pending);
+  const Lazy = lazyCard<{ text: string }>(load, undefined, () => "fallback");
+  const preloading = Lazy.preload();
+  const root = document.createElement("div");
+  // Plain render: the effect is scheduled after paint, not flushed now.
+  preactRender(<Lazy text="the card" />, root);
+  expect(root.textContent).toBe("fallback");
+  resolve({ default: ({ text }) => <b>{text}</b> });
+  await preloading;
+  await waitFor(() => expect(root.querySelector("b")?.textContent).toBe("the card"));
+  preactRender(null, root);
+});

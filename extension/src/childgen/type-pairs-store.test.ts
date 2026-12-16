@@ -1,7 +1,7 @@
 import { test, expect } from "vitest";
 import type { TypePair } from "@boardmate/shared";
 import type { DataStore } from "../settings/settings-store";
-import { loadGeneratorSettings, saveGeneratorSettings } from "./type-pairs-store";
+import { loadGeneratorSettings, PairsUnknown, saveGeneratorSettings } from "./type-pairs-store";
 
 function memory(): { ds: DataStore; store: Map<string, unknown> } {
   const store = new Map<string, unknown>();
@@ -30,4 +30,18 @@ test("a saved empty list stays empty even with discovered pairs (an admin turned
   const { ds, store } = memory();
   store.set("childgen:proj", { pairs: [] });
   expect((await loadGeneratorSettings(ds, "proj", Promise.resolve(pairs))).pairs).toEqual([]);
+});
+
+test("malformed stored pairs are dropped (anyone can write the document)", async () => {
+  const { ds, store } = memory();
+  store.set("childgen:proj", { pairs: [pairs[0], "x", null, { parentType: 1, childType: "Task", relation: "parent-child" }, { parentType: "A", childType: "B", relation: "other" }] });
+  expect((await loadGeneratorSettings(ds, "proj")).pairs).toEqual(pairs);
+});
+
+test("no saved pairs and a failed discovery: unreadable (never an empty list that a save would write)", async () => {
+  const { ds, store } = memory();
+  await expect(loadGeneratorSettings(ds, "proj", Promise.resolve(null))).rejects.toBeInstanceOf(PairsUnknown);
+  // Saved pairs don't need the discovery.
+  store.set("childgen:proj", { pairs });
+  expect((await loadGeneratorSettings(ds, "proj", Promise.resolve(null))).pairs).toEqual(pairs);
 });

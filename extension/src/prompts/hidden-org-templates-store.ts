@@ -1,7 +1,7 @@
 import type { DataStore } from "../settings/settings-store";
 
 interface HiddenDoc {
-  hiddenIds?: string[];
+  hiddenIds?: unknown;
 }
 
 // What the project has hidden: organization templates and (since 2026-10-21) standard templates, in the same
@@ -11,7 +11,8 @@ const key = (projectId: string) => `hidden-org-templates:${projectId}`;
 
 export async function loadHiddenOrgTemplateIds(ds: DataStore, projectId: string): Promise<string[]> {
   const doc = await ds.getValue<HiddenDoc>(key(projectId));
-  return doc?.hiddenIds ?? [];
+  // Anyone with the extension can write the document: only string IDs count.
+  return Array.isArray(doc?.hiddenIds) ? doc.hiddenIds.filter((x): x is string => typeof x === "string") : [];
 }
 
 // Two saves close together are written in turn, so the later one always wins

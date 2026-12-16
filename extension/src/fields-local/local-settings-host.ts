@@ -3,7 +3,7 @@ import type { WorkItemRef } from "@boardmate/shared";
 import { hostConnectionStore } from "../ai-connection/connection-store";
 import { localSuggestions } from "../chat-local/local-suggest";
 import { loadProjectContext } from "../context/project-context-store";
-import { getDataStore, getToken } from "../host";
+import { getDataStore, getToken, pageAdoUrls } from "../host";
 import { currentOrg, currentUser } from "../host-session";
 import type { StoredPromptTemplate } from "../prompts/template-store";
 import { loadDocCapabilities, loadFieldRoles } from "../settings/settings-store";
@@ -17,17 +17,19 @@ function settingsDeps(): LocalSettingsDeps {
   return {
     session: { orgName: org.name, orgId: org.id, user: currentUser() },
     getToken,
+    getAdoUrls: pageAdoUrls,
     extensionId: SDK.getExtensionContext().extensionId,
     readFieldRoles: async (projectId) => loadFieldRoles(await getDataStore(), projectId),
   };
 }
 
 function previewDeps(): LocalPreviewDeps {
-  const { session, getToken: token } = settingsDeps();
+  const { session, getToken: token, getAdoUrls } = settingsDeps();
   const { publisherId, extensionId } = SDK.getExtensionContext();
   return {
     session,
     getToken: token,
+    getAdoUrls,
     extension: { publisherId, extensionId },
     readProjectContext: async (projectId) => loadProjectContext(await getDataStore(), projectId),
     readCapabilities: async (projectId) => loadDocCapabilities(await getDataStore(), projectId),
@@ -40,7 +42,7 @@ export const loadEditorFields = (projectId: string) => localEditorFields(project
 
 /** The template editor's test run against a work item in `projectId`, and its work item picker. */
 export function trialRun(projectId: string) {
-  const suggest = localSuggestions({ getToken, org: currentOrg(), user: currentUser(), projectId });
+  const suggest = localSuggestions({ getToken, getAdoUrls: pageAdoUrls, org: currentOrg(), user: currentUser(), projectId });
   return {
     onPreview: (t: StoredPromptTemplate, id: number) => localPromptPreview(projectId, id, t, previewDeps()),
     onPreviewRun: (t: StoredPromptTemplate, id: number, signal: AbortSignal) =>

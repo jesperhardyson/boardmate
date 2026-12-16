@@ -75,7 +75,9 @@ export async function postComment(p: CommentProposal, deps: ReachDeps): Promise<
 /**
  * Adds or removes an approved artifact link. The relations and the revision are read NOW; add is refused if the
  * link exists and sends `test /rev` before `add /relations/-`; remove looks the index up here (never from the
- * model) and tests `/rev` and `/relations/<i>/url` before `remove`. A Git URI must name this project.
+ * model) and tests `/rev` and `/relations/<i>/url` before `remove`. A Git URI must name this project (a build URI
+ * carries no project; the engine built it from a build it found in this project). A network error after sending →
+ * "may have been saved" (never retried).
  */
 export async function applyArtifactLink(p: ArtifactLinkProposal, deps: ReachDeps): Promise<void> {
   const link = checkArtifactLinkProposal(p);
@@ -107,7 +109,14 @@ export async function applyArtifactLink(p: ArtifactLinkProposal, deps: ReachDeps
       { op: "remove", path: `/relations/${i}` },
     ];
   }
-  const res = await send(deps, itemUrl(""), "PATCH", ops, "application/json-patch+json");
+  let res: Response;
+  try {
+    res = await send(deps, itemUrl(""), "PATCH", ops, "application/json-patch+json");
+  } catch (e) {
+    // The change may have reached ADO before the connection broke: the card locks instead of a blind retry.
+    if ((e as { sent?: unknown }).sent === true) throw uncertain(t("chat.maybeSaved"));
+    throw e;
+  }
   if (res.ok) return;
   throw (await conflictOrMessage(res, t("chat.linkLabel"), "chat.linkChanged")) ?? (await writeError(res, t("chat.linkLabel")));
 }

@@ -113,3 +113,19 @@ test("a saved report for other checks than the rule response isn't shown in the 
   render(<Harness deps={deps()} />);
   await screen.findByText("1 thing to fix · analyze for more|1");
 });
+
+test("the rule checks failing on a refresh: the old count is dropped (no stale number, no unhandled rejection)", async () => {
+  let close: (result: unknown) => void = () => {};
+  const fetchRules = vi.fn<InsightsMenuDeps["fetchRules"]>(async () => RULES);
+  const d = deps({
+    fetchRules,
+    openDialog: vi.fn((_config, onClose) => {
+      close = onClose;
+    }),
+  });
+  render(<Harness deps={d} />);
+  fireEvent.click(await screen.findByText("1 thing to fix · analyze for more|1"));
+  fetchRules.mockRejectedValueOnce(new Error("down"));
+  close(undefined);
+  await vi.waitFor(() => expect(screen.getByRole("button").textContent).toMatch(/\|-$/));
+});

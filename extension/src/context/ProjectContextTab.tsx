@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { brandMark } from "../ui/brand";
 import { SaveBar } from "../ui/SaveBar";
 import { useSaveAction } from "../ui/use-save-action";
+import { fill, t, type ContextStringKey } from "../i18n/en-context";
 import "./project-context.css";
 
 export interface ProjectContextTabProps {
@@ -15,14 +16,17 @@ export const INSIGHTS_CONTEXT_CHARS = 6000;
 const WARN_AT = INSIGHTS_CONTEXT_CHARS * 0.9;
 
 /** Example categories in the help. "Add" inserts the heading and an empty bullet (`template`). */
-const EXAMPLES: [title: string, example: string][] = [
-  ["Teams and ownership", "Team Payments owns the checkout flow and invoices."],
-  ["Systems and abbreviations", "CP = the customer portal."],
-  ["Acceptance criteria and Definition of Done", "Write the criteria as Given/When/Then."],
-  ["Way of working", "Two-week sprints; we use Story, Task and Bug."],
-  ["Keep in mind and avoid", "Keep answers short. Never suggest new Epics."],
+const EXAMPLES: [title: ContextStringKey, example: ContextStringKey][] = [
+  ["context.exTeams", "context.exTeamsExample"],
+  ["context.exSystems", "context.exSystemsExample"],
+  ["context.exDone", "context.exDoneExample"],
+  ["context.exWay", "context.exWayExample"],
+  ["context.exAvoid", "context.exAvoidExample"],
 ];
-export const CONTEXT_EXAMPLES = EXAMPLES.map(([title, example]) => ({ title, example, template: `${title}:\n- …` }));
+export const CONTEXT_EXAMPLES = EXAMPLES.map(([titleKey, exampleKey]) => {
+  const title = t(titleKey);
+  return { title, example: t(exampleKey), template: `${title}:\n- …` };
+});
 
 /** Inserts `block` at `pos` with a blank line against existing text on both sides. */
 function insertBlock(text: string, pos: number, block: string): { text: string; caret: number } {
@@ -70,46 +74,43 @@ export function ProjectContextTab({ initialText, onSave }: ProjectContextTabProp
       <div className="context-head">
         <img className="dt-avatar" src={brandMark()} alt="" width={40} height={40} />
         <div>
-          <h2>Project context</h2>
-          <p className="dt-subtitle">
-            Text the assistant always reads in this project's chat and field suggestions. It applies to everyone in
-            the project and is sent to the AI model: don't write passwords, keys or personal data.
-          </p>
+          <h2>{t("context.title")}</h2>
+          <p className="dt-subtitle">{t("context.subtitle")}</p>
         </div>
       </div>
 
       <div className="context-grid">
         <div className="context-editor">
           <div className="context-labelrow">
-            <label htmlFor="context-text">Instructions for the assistant</label>
+            <label htmlFor="context-text">{t("context.label")}</label>
             <span className={`context-saved${saved.trim() ? " is-on" : ""}`}>
-              {saved.trim() ? "Context saved" : "No project context saved yet"}
+              {saved.trim() ? t("context.saved") : t("context.noneSaved")}
             </span>
           </div>
           <textarea
             id="context-text"
             ref={ref}
             rows={14}
-            placeholder="Empty so far. Write freely or add an example."
+            placeholder={t("context.placeholder")}
             value={text}
             aria-describedby="context-meta"
             onInput={(e) => setText(e.currentTarget.value)}
           />
           <div id="context-meta" className="context-meta">
-            <span>{count.toLocaleString()} characters</span>
-            {dirty && <span className="context-dirty">Unsaved changes</span>}
+            <span>{fill(t("context.characters"), { n: count.toLocaleString() })}</span>
+            {dirty && <span className="context-dirty">{t("context.unsaved")}</span>}
           </div>
           {count >= WARN_AT && (
             <p className="dt-note dt-warning">
-              The project rules quality check only reads the first 6,000 characters.
+              {fill(t("context.limitWarning"), { n: INSIGHTS_CONTEXT_CHARS.toLocaleString("en-US") })}
             </p>
           )}
           <SaveBar state={dirty && state.status === "saved" ? { status: "idle" } : state} onSave={save} />
         </div>
 
         <aside className="context-help" aria-labelledby="context-help-title">
-          <h3 id="context-help-title">What can you write?</h3>
-          <p className="dt-hint">Short, specific rules work best; the text is sent with every question.</p>
+          <h3 id="context-help-title">{t("context.helpTitle")}</h3>
+          <p className="dt-hint">{t("context.helpHint")}</p>
           <ul>
             {CONTEXT_EXAMPLES.map((ex) => (
               <li key={ex.title}>
@@ -117,8 +118,8 @@ export function ProjectContextTab({ initialText, onSave }: ProjectContextTabProp
                   <strong>{ex.title}</strong>
                   <span>{ex.example}</span>
                 </div>
-                <button type="button" className="btn-ghost" aria-label={`Add ${ex.title}`} onClick={() => add(ex.template)}>
-                  Add
+                <button type="button" className="btn-ghost" aria-label={fill(t("context.addLabel"), { title: ex.title })} onClick={() => add(ex.template)}>
+                  {t("context.add")}
                 </button>
               </li>
             ))}

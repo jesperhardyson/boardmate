@@ -10,6 +10,7 @@ import { LocalChatEntry, type LocalChatEntryProps } from "./local-chat-entry";
 afterEach(cleanup);
 
 const shared = { provider: "openrouter", model: "m1", apiKey: "shared-key" };
+const getAdoUrls: LocalChatDeps["getAdoUrls"] = async () => null;
 
 function setup(over: Partial<LocalChatEntryProps> = {}) {
   const store = createConnectionStore(fakeData());
@@ -26,7 +27,7 @@ function setup(over: Partial<LocalChatEntryProps> = {}) {
     stream,
     projectId: "p1",
     projectName: "Proj",
-    session: { getToken: async () => "t", org: { id: "o1", name: "my-org" }, user: { id: "u1", displayName: "A User" } },
+    session: { getToken: async () => "t", getAdoUrls, org: { id: "o1", name: "my-org" }, user: { id: "u1", displayName: "A User" } },
     readers: {
       readProjectContext: async () => "",
       readFieldRoles: async () => null,
@@ -95,6 +96,7 @@ test("run sends the turn with the connection and the session", async () => {
   expect(req).toMatchObject({ projectId: "p1", projectName: "Proj", messages: [{ role: "user", content: "Hi" }], recentRefs: [] });
   expect(deps.connection).toMatchObject({ source: "personal", model: "own-model" });
   expect(deps).toMatchObject({ orgName: "my-org", orgId: "o1", user: { id: "u1" }, signal });
+  expect(deps.getAdoUrls).toBe(getAdoUrls);
 });
 
 test("the line says where content goes", async () => {

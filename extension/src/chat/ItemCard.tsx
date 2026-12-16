@@ -2,7 +2,7 @@ import { useState } from "preact/hooks";
 import type { ReactNode } from "react";
 import { checkWorkItemCard, type WorkItemCard, type WorkItemTypeAppearance } from "@boardmate/shared";
 import { fill, t } from "../i18n/en-item";
-import { safeIcon } from "./WorkItemChip";
+import { safeColor, safeIcon } from "./WorkItemChip";
 import "./item-card.css";
 
 /** menu/menu-logic.ts's TEST_CASE_TYPE, repeated: importing it made a chunk of its own in the sidebar (its budget). */
@@ -70,7 +70,9 @@ export function ItemCard(props: ItemCardProps) {
   const [open, setOpen] = useState(!props.collapsed);
   const href = workItemUrl?.(card.id);
   const icon = safeIcon(appearance?.iconDataUri);
-  const stateColor = appearance?.states?.[card.state];
+  // Validated like the chip's (it ends up in `style`); only the state's own entry, never a prototype property.
+  const states = appearance?.states;
+  const stateColor = states && Object.hasOwn(states, card.state) ? safeColor(states[card.state]) : null;
   const nowMs = (props.now ?? Date.now)();
 
   const changed = card.changedDate ? relativeDay(card.changedDate, nowMs) : "";

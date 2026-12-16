@@ -42,7 +42,7 @@ export const nodePath = (p: Pick<NodeProposal, "parentPath" | "name">): string =
 /**
  * Validates and normalizes a node suggestion. The name is trimmed, is 1–255 characters,
  * without `\ / : * ? " < > | # $ & % +` and control characters, and not `.` or
- * `..`. Dates (YYYY-MM-DD) and addToTeam apply only to iterations; either both dates
+ * `..`. The parent path has no empty, `.` or `..` parts. Dates (YYYY-MM-DD) and addToTeam apply only to iterations; either both dates
  * are given or neither, and end date ≥ start date. Only known fields are included.
  */
 export function checkNodeProposal(x: unknown): NodeProposalCheck {
@@ -52,6 +52,10 @@ export function checkNodeProposal(x: unknown): NodeProposalCheck {
   const kind = o.kind;
   if (typeof o.parentPath !== "string" || o.parentPath.trim() === "") return { ok: false, message: "parent (parentPath) is required" };
   const parentPath = o.parentPath.trim();
+  // "" / "." / ".." segments: the writer turns the path into URL segments, where they would address another node.
+  if (parentPath.split("\\").some((seg) => ["", ".", ".."].includes(seg.trim()))) {
+    return { ok: false, message: "the parent (parentPath) cannot have empty, . or .. parts" };
+  }
   if (typeof o.name !== "string" || o.name.trim() === "") return { ok: false, message: "name is required" };
   const name = o.name.trim();
   if (name.length > MAX_NODE_NAME_LENGTH) return { ok: false, message: `the name can be at most ${MAX_NODE_NAME_LENGTH} characters` };

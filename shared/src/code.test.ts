@@ -36,6 +36,14 @@ const PR = {
   url: "https://ado/coll/p/_git/finance-web/pullrequest/812",
 };
 
+test("checkCodeCard: a URL with credentials makes the card invalid; a kept URL is the parsed, normalized one", () => {
+  const card = { kind: "pr-list", key: "k1a2b3c", heading: "Waiting for your review", prs: [PR], total: 1 };
+  expect(checkCodeCard({ ...card, prs: [{ ...PR, url: "https://user:secret@ado/x" }] })).toBeNull();
+  expect(checkCodeCard({ ...card, prs: [{ ...PR, url: "https://user@ado/x" }] })).toBeNull();
+  const kept = checkCodeCard({ ...card, prs: [{ ...PR, url: "HTTPS://ADO/coll/p" }] }) as Extract<CodeCard, { kind: "pr-list" }>;
+  expect(kept.prs[0].url).toBe("https://ado/coll/p");
+});
+
 test("checkCodeCard: a valid pr-list card is kept; javascript: URL → null; invalid key → null; overly long lists are truncated", () => {
   const card = { kind: "pr-list", key: "k1a2b3c", heading: "Waiting for your review", prs: [PR], total: 1 };
   expect(checkCodeCard(card)).toEqual(card);

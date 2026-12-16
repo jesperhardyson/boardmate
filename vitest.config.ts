@@ -14,6 +14,8 @@ export default defineConfig({
     // The product site (site/) has its own package and node:test suite (`npm test` in site/); local git worktrees
     // under .claude/ test themselves.
     exclude: [...configDefaults.exclude, "site/**", ".claude/**"],
+    restoreMocks: true,
+    unstubGlobals: true,
     environmentMatchGlobs: [["extension/**", "jsdom"]],
   },
 });

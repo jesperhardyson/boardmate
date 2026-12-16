@@ -188,6 +188,13 @@ settings show up in the panel within a few minutes. This is also where you choos
 sprint from the parent** (off: the project's root area and root iteration).
 
 ## Project settings
+**Who can change settings:** the settings pages are for project and organization administrators, but Boardmate does not
+enforce that. Project settings, the organization's scope, project context, hidden templates and the organization and
+project prompt templates are stored in shared extension data that any user of the extension can write. Anyone with the
+extension could change them through Azure DevOps' REST API, and the change takes effect for everyone without a
+confirmation. Only changes to the AI connection are confirmed by each user. None of these settings can set an
+address, a key or a permission. See the threat model in `docs/security/threat-model.md`.
+
 The project's settings are one page: **Activation** at the top and five panels that expand
 with a click – **Insights**, **Break down work item**, **Sources**,
 **Prompt templates** and **Fields and roles**. Each panel shows a summary even when
@@ -201,7 +208,7 @@ acceptance criteria, repro steps, priority and size for each type. Click a cell 
 choose a different field or **None**; **Reset** brings back the suggestions for the type.
 
 ## Organization settings
-The organization's administrators find Boardmate under Organization settings.
+The organization's administrators find Boardmate under Organization settings (Collection settings on Server).
 The page looks like the project's:
 - A **setup checklist** at the top shows the two steps until they're done: choose how people reach AI, and choose which
   projects use Boardmate.
@@ -230,19 +237,21 @@ An administrator chooses between two ways in Organization settings → Boardmate
   stored in Azure DevOps under that person's account and only they can read it. Nothing to set up for the
   organization. Providers: OpenRouter, OpenAI, Azure OpenAI or an OpenAI-compatible service.
 - **Shared key:** one key for everyone, saved once by the administrator. Providers: OpenRouter or OpenAI, at their fixed
-  addresses. **Everyone who can use Boardmate here can read this key** with the browser's developer tools, and can
+  addresses, or an OpenAI-compatible server of your own (https address, or http to localhost; the key is optional, and
+  the server must allow Boardmate's origin through CORS). **Everyone who can use Boardmate here can read this key** with the browser's developer tools, and can
   replace it. Use a key made only for Boardmate, and set a spending limit at the provider.
 
 For either, choose the **provider**, enter the **model** (the recommended model is filled in, for example
 `openai/gpt-4.1-mini` for OpenRouter and `gpt-4.1-mini` for OpenAI) and the **API key**, and select **Save**. For Azure
 OpenAI and OpenAI-compatible services you also enter the **address** (https, for example
 `https://<resource>.openai.azure.com/openai/v1` for Azure OpenAI, where the model is your deployment name). The key
-field is cleared after saving, and a saved key is never shown again. **Remove key** deletes it; also revoke it at the
-provider.
+field is cleared after saving, and a saved key is never shown again; leave it blank to keep the saved key, but only
+for the same address: for a new address, enter the key again. **Remove key** (**Remove setting** when no key is saved)
+removes the whole saved setting; also revoke the key at the provider.
 
 - A personal key wins over the shared key. Under each AI feature a line says where content goes, for example "Content
   is sent to OpenRouter with the organization's shared key." With a personal key, **Change key** replaces it.
-- **Confirming the shared key:** the first time you use the shared key, and whenever the provider, model or key
+- **Confirming the shared key:** the first time you use the shared key, and whenever the provider, model, address or key
   changes, Boardmate shows **Confirm the AI setting** (or **The AI setting has changed**) with what changed. Nothing is
   sent until you choose **Use this setting and send**. **Don't send** sends nothing. Boardmate can't show who changed
   the setting, so ask your administrator if you didn't expect it.
@@ -517,15 +526,17 @@ project access.
 ## Send feedback
 Found a bug or have an idea? Choose **Send feedback** in the Boards hub's menu, in the Boardmate sidebar's header or
 in the field panel's **More actions** (…) menu. It opens a new issue on GitHub in a new tab, with technical details
-filled in: where you opened it (hub, sidebar or field panel), the extension version and the last error message shown
-on that page, if any. Nothing is sent until you submit the issue on GitHub, and you can edit or remove anything first.
+filled in: where you opened it (hub, sidebar or field panel), the extension version and whether an error was showing on
+that page (never the message itself). Nothing is sent until you submit the issue on GitHub, and you can edit or remove anything first.
 The issue is public, so don't paste confidential work item content. You need a GitHub account to submit it.
 
 ## Where your data lives
 - Boardmate has no server. It runs in your browser, inside Azure DevOps, and Hardyson receives no content, usage data
   or telemetry.
 - Your work items, wiki pages and code are read with your own Azure DevOps sign-in and used to answer you. They are
-  never stored by Boardmate.
+  not stored by Boardmate, except the Insights report: the latest report per analyzed work item (check results and short
+  texts from the work item and its comments, such as decisions and open questions) is stored in the organization's
+  extension data and is readable by everyone who uses the extension, including people without access to that project.
 - AI requests go from your browser straight to the AI provider of your personal key or of the organization's shared key,
   so where they are processed depends on that provider and its region, under your agreement with it.
 - Settings (the AI connection, project settings, field mapping and prompt templates) are stored in Azure DevOps'

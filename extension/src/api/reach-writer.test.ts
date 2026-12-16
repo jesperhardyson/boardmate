@@ -78,6 +78,16 @@ test("applyArtifactLink remove: index from the read, tests rev and url", async (
   ]);
 });
 
+test("applyArtifactLink: a network error after sending the change is uncertain (the link may have been written)", async () => {
+  await expect(applyArtifactLink(LINK, deps([res(200, { rev: 1 }), new TypeError("fetch failed")]))).rejects.toMatchObject({
+    uncertain: true,
+    message: t("chat.maybeSaved"),
+  });
+  // A failed read sent nothing: not uncertain.
+  const readFail = (await applyArtifactLink(LINK, deps([new TypeError("fetch failed")])).catch((e: unknown) => e)) as { uncertain?: boolean };
+  expect(readFail.uncertain).toBeUndefined();
+});
+
 test("applyArtifactLink: duplicates, missing links, conflicts, foreign projects and read errors", async () => {
   await expect(applyArtifactLink(LINK, deps([res(200, { rev: 1, relations: [{ rel: "ArtifactLink", url: LINK.url }] })]))).rejects.toThrow(t("reach.alreadyLinked"));
   await expect(applyArtifactLink({ ...LINK, action: "remove" }, deps([res(200, { rev: 1, relations: [] })]))).rejects.toThrow(t("chat.linkMissing"));

@@ -8,7 +8,7 @@ import type { FieldRoleMapping } from "@boardmate/shared/src/field-roles";
 import * as SDK from "azure-devops-extension-sdk";
 import type { IHostNavigationService } from "azure-devops-extension-api/Common/CommonServices";
 import { initSdk } from "../sdk-init";
-import { adoOrgBaseUrl, currentProjectId, currentProjectName, getDataStore, getHostQueryParam, getProjectContextUrl } from "../host";
+import { adoOrgBaseUrlAtMount, currentProjectId, currentProjectName, getDataStore, getHostQueryParam, getProjectContextUrl } from "../host";
 import { getTemplateStore } from "../host-template-store";
 import { ProjectSettings } from "./project-settings";
 import { Spinner } from "../ui/Spinner";
@@ -28,7 +28,7 @@ import type { StoredPromptTemplate } from "../prompts/template-store";
 import type { TemplateOps } from "../prompts/TemplatesPanel";
 import { loadChildTypePairs } from "../api/child-type-pairs";
 import { loadGeneratorSettings, saveGeneratorSettings } from "../childgen/type-pairs-store";
-import type { Persisters, SettingsState } from "./drafts";
+import type { GeneratorSettings, Persisters, SettingsState } from "./drafts";
 import type { ProjectSettingsProps } from "./project-settings";
 import "../ui/styles.css";
 import { localTrialRun } from "../fields-local/lazy-trial-run";
@@ -44,6 +44,8 @@ interface Loaded {
   orgTemplates: StoredPromptTemplate[];
   typeCategories?: Record<string, string>;
   discoveredTypePairs: TypePair[];
+  /** The discovery failed (discoveredTypePairs is then empty, not "no pairs"). */
+  discoveryFailed: boolean;
   backlog?: unknown;
   docSourcesStatus: DocSourcesStatus | null;
   projectContextUrl?: string;
@@ -64,15 +66,19 @@ const orNull = <T,>(p: Promise<T>): Promise<T | null> => p.catch(() => null);
 
 
 /** The project's type pairs and the doc sources' status, read in the browser: at load and again on activation. */
-async function loadBackendState(projectId: string): Promise<Pick<Loaded, "typeCategories" | "discoveredTypePairs" | "backlog" | "docSourcesStatus">> {
+async function loadBackendState(
+  projectId: string,
+): Promise<Pick<Loaded, "typeCategories" | "discoveredTypePairs" | "discoveryFailed" | "backlog" | "docSourcesStatus">> {
   const [typePairs, docSourcesStatus] = await Promise.all([
-    loadChildTypePairs(projectId).catch(() => ({ discovered: [] as TypePair[], enabled: [] as TypePair[] })),
+    loadChildTypePairs(projectId).catch(() => null),
     import("../docs-local/host").then((m) => m.docSourcesStatus(projectId)).catch(() => null),
   ]);
+  if (!typePairs) return { discoveredTypePairs: [], discoveryFailed: true, docSourcesStatus };
   return {
     // The standard templates' types: the same response as the generator's type pairs.
-    ...("typeCategories" in typePairs && typePairs.typeCategories ? { typeCategories: typePairs.typeCategories } : {}),
+    ...(typePairs.typeCategories ? { typeCategories: typePairs.typeCategories } : {}),
     discoveredTypePairs: typePairs.discovered,
+    discoveryFailed: false,
     ...("backlog" in typePairs ? { backlog: typePairs.backlog } : {}),
     docSourcesStatus,
   };
@@ -99,13 +105,14 @@ function App() {
           loadTemplates(projectId),
           loadHiddenOrgTemplateIds(ds, projectId),
           backendState,
-          loadGeneratorSettings(ds, projectId, backendState.then((b) => b.discoveredTypePairs)),
+          // No saved pairs and a failed discovery: unreadable (a Save would write an empty list = Break down off).
+          orNull<GeneratorSettings>(loadGeneratorSettings(ds, projectId, backendState.then((b) => (b.discoveryFailed ? null : b.discoveredTypePairs)))),
           loadDocCapabilities(ds, projectId),
           orNull<InsightsSettings>(loadInsightsSettings(ds, projectId)),
           orNull<CodeSettings>(loadCodeSettings(ds, projectId)),
           orNull<FieldRoleMapping>(loadFieldRoles(ds, projectId)),
           getHostQueryParam("tab"),
-          adoOrgBaseUrl().catch(() => undefined),
+          adoOrgBaseUrlAtMount(),
         ]);
         const contextUrl = getProjectContextUrl(orgUrl);
         setState({
@@ -130,8 +137,8 @@ function App() {
       insights: async (v) => saveInsightsSettings(await getDataStore(), projectId, v),
       generator: async (v) => saveGeneratorSettings(await getDataStore(), projectId, v),
       caps: async (v: DocCapabilities) => saveDocCapabilities(await getDataStore(), projectId, v),
-      code: async (v) =>
-        saveCodeSettings(await getDataStore(), projectId, { ...v, diff: v.pullRequests && v.diff }),
+      // saveChanged passes the code section already normalized (codeToSave: diff only with pull requests).
+      code: async (v) => saveCodeSettings(await getDataStore(), projectId, v),
       roles: async (v) => saveFieldRoles(await getDataStore(), projectId, v),
       hidden: async (v) => saveHiddenTemplateIds(await getDataStore(), projectId, v),
     }),

@@ -27,3 +27,11 @@ test("isolated per projectId", async () => {
   await saveProjectContext(ds, "proj1", "a");
   expect(await loadProjectContext(ds, "proj2")).toBe("");
 });
+
+test("a malformed document gives no context", async () => {
+  const ds = memStore();
+  await ds.setValue("context:p", { text: { evil: true } });
+  expect(await loadProjectContext(ds, "p")).toBe("");
+  await ds.setValue("context:p", "text");
+  expect(await loadProjectContext(ds, "p")).toBe("");
+});

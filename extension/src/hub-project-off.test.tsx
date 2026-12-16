@@ -29,8 +29,10 @@ function mockHost(getValue: (key: string) => Promise<unknown>) {
     currentUserName: () => "Ann",
     extensionVersion: () => "1.0.0",
     getToken: async () => "tok",
+    pageAdoUrls: async () => null,
     getDataStore: async () => ({ getValue, setValue: async () => {} }),
     adoOrgBaseUrl: async () => "https://dev.azure.com/o",
+    adoOrgBaseUrlAtMount: async () => "https://dev.azure.com/o",
     getProjectSettingsUrl: (o: string | undefined) => (o ? `${o}/p1/_settings/x.settings-hub` : ""),
     getHostQueryParam: async () => undefined,
     workItemUrl: () => "",
@@ -76,13 +78,13 @@ test("hub, loading: neither the notice nor the input before the settings are rea
   expect(box()).toBeNull();
 });
 
-test("hub, the settings can't be read: the chat works as before (the calls decide)", async () => {
+test("hub, the settings can't be read: an error and no chat (fail closed, rule 18)", async () => {
   mockHost(async (key) => {
-    if (key === "org") throw new Error("no access");
+    if (key === "org") throw new Error("Couldn't read the settings: no access");
     return undefined;
   });
   await import("./hub/index");
-  await waitFor(() => expect(box()).not.toBeNull());
-  expect(box()?.disabled).toBe(false);
+  expect((await screen.findByRole("alert")).textContent).toContain("Couldn't read the settings: no access");
+  expect(box()).toBeNull();
   expect(screen.queryByText(OFF_TITLE)).toBeNull();
 });
