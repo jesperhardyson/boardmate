@@ -149,10 +149,22 @@ test("an error shows the message with Run again, which asks again", async () => 
   await waitFor(() => expect(deps.suggest).toHaveBeenCalledTimes(2));
 });
 
-test("not a test case: a plain message", async () => {
-  setup(Object.assign(new Error("x"), { code: "not-a-test-case" }));
-  expect((await screen.findByRole("alert")).textContent).toBe("Test steps are for test cases. Open a test case and try again.");
+test("not a test case: says Break down makes test cases with steps, and opens it", async () => {
+  const deps = { suggest: vi.fn(async () => Promise.reject(Object.assign(new Error("x"), { code: "not-a-test-case" }))), read: vi.fn(), write: vi.fn() } as unknown as TestStepsDeps;
+  const onBreakDown = vi.fn();
+  render(<TestStepsDialog workItemId={53} deps={deps} close={vi.fn()} onBreakDown={onBreakDown} />);
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "Test steps are written on test cases. Break down can make test cases with steps for this work item.",
+  );
   expect(screen.queryByRole("button", { name: "Run again" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Open Break down" }));
+  expect(onBreakDown).toHaveBeenCalledTimes(1);
+});
+
+test("not a test case without a way to open Break down: the message only", async () => {
+  setup(Object.assign(new Error("x"), { code: "not-a-test-case" }));
+  await screen.findByRole("alert");
+  expect(screen.queryByRole("button", { name: "Open Break down" })).toBeNull();
 });
 
 test("Escape and Cancel close without a result when nothing was written", async () => {
@@ -165,8 +177,9 @@ test("Escape and Cancel close without a result when nothing was written", async 
 test("opened from a form with unsaved changes: asks to save first and suggests nothing", () => {
   const deps: TestStepsDeps = { suggest: vi.fn(async () => WRITE), read: vi.fn(), write: vi.fn() } as unknown as TestStepsDeps;
   const close = vi.fn();
-  render(<TestStepsDialog workItemId={62} unsaved deps={deps} close={close} />);
+  render(<TestStepsDialog workItemId={62} unsaved deps={deps} close={close} onBreakDown={vi.fn()} />);
   expect(screen.getByText("Save the work item first, then open Boardmate: Test steps again.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Open Break down" })).toBeNull();
   expect(deps.suggest).not.toHaveBeenCalled();
 });
 

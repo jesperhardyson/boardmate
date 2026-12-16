@@ -141,7 +141,7 @@ export async function* localGenerateStream(
   }
   const suggestions = parseSuggestions(answer.raw, maxSuggestions);
   if (!suggestions) {
-    yield failed("could not parse the AI response, try again");
+    yield failed("The AI's answer couldn't be read, so nothing was suggested. Try again.");
     return;
   }
   yield { type: "suggestions", suggestions };
