@@ -174,10 +174,11 @@ export interface OverviewCells {
   templates: string;
 }
 
-/** The project overview's columns. A project that's off has — in all columns except On. */
-export function overviewCells(row: OverviewRow, active: Active): OverviewCells {
+/** The project overview's columns. A project that's off has — in all columns except On. `scope` is "organization" or
+ * "collection" (the page's wording). */
+export function overviewCells(row: OverviewRow, active: Active, scope: string): OverviewCells {
   const none = t("none");
-  const activeText = t(`active.${active}`);
+  const activeText = fill(t(`active.${active}`), { scope });
   // Unreadable documents: whether the project turned it on itself can't be known, so On shows only the organization's choice.
   if (!row.facts) return { active: active === "org" ? activeText : none, insights: t("unreadable"), generator: none, sources: none, templates: none };
   if (active === "off") return { active: activeText, insights: none, generator: none, sources: none, templates: none };

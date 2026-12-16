@@ -10,13 +10,15 @@ export interface ProjectOverviewProps {
   overview: Overview | null | undefined;
   error?: string;
   scope: OrgScope;
+  /** "organization" or "collection": the page's wording. */
+  scopeWord: string;
   /** The project's Boardmate settings; undefined = the ADO address couldn't be resolved (no link). */
   projectLink: (projectName: string) => string | undefined;
 }
 
 const COLUMNS = ["active", "insights", "generator", "sources", "templates"] as const;
 
-export function ProjectOverview({ overview, error, scope, projectLink }: ProjectOverviewProps) {
+export function ProjectOverview({ overview, error, scope, scopeWord, projectLink }: ProjectOverviewProps) {
   if (overview === undefined) {
     return <SectionSkeleton label={t("overview.loading")} />;
   }
@@ -27,10 +29,10 @@ export function ProjectOverview({ overview, error, scope, projectLink }: Project
       </p>
     );
   }
-  if (overview.rows.length === 0) return <p className="ps-muted">{t("overview.empty")}</p>;
+  if (overview.rows.length === 0) return <p className="ps-muted">{fill(t("overview.empty"), { scope: scopeWord })}</p>;
   return (
     <div className="ps-stack">
-      <p className="ps-muted">{t("overview.intro")}</p>
+      <p className="ps-muted">{fill(t("overview.intro"), { scope: scopeWord })}</p>
       <div className="org-table-wrap">
         <table className="org-table">
           <caption className="sr-only">{t("overview.caption")}</caption>
@@ -46,7 +48,7 @@ export function ProjectOverview({ overview, error, scope, projectLink }: Project
           </thead>
           <tbody>
             {overview.rows.map((row) => {
-              const cells = overviewCells(row, activeFor(scope, row));
+              const cells = overviewCells(row, activeFor(scope, row), scopeWord);
               const href = projectLink(row.name);
               return (
                 <tr key={row.id}>

@@ -72,17 +72,17 @@ test("shortSummary and overviewCells", () => {
   expect(shortSummary(o.rows[2]!, "off")).toBe("Off");
   expect(shortSummary({ ...o.rows[2]!, facts: null }, "off")).toBe("Couldn't read");
 
-  expect(overviewCells(o.rows[0]!, "org")).toEqual({ active: "By the organization", insights: "On", generator: "2 breakdowns", sources: "Wiki", templates: "2 from project · 2 hidden" });
-  expect(overviewCells(o.rows[1]!, "project")).toEqual({ active: "By the project", insights: "—", generator: "—", sources: "Repo, Code", templates: "1 from project · 1 hidden" });
-  expect(overviewCells(o.rows[2]!, "off")).toEqual({ active: "Off", insights: "—", generator: "—", sources: "—", templates: "—" });
+  expect(overviewCells(o.rows[0]!, "org", "organization")).toEqual({ active: "By the organization", insights: "On", generator: "2 breakdowns", sources: "Wiki", templates: "2 from project · 2 hidden" });
+  expect(overviewCells(o.rows[1]!, "project", "organization")).toEqual({ active: "By the project", insights: "—", generator: "—", sources: "Repo, Code", templates: "1 from project · 1 hidden" });
+  expect(overviewCells(o.rows[2]!, "off", "organization")).toEqual({ active: "Off", insights: "—", generator: "—", sources: "—", templates: "—" });
 });
 
 test("unreadable documents: On shows only the organization's choice; code without repos doesn't count", () => {
   const o = buildOverview(P, [{ id: "insights:p1", enabled: 1 }, { id: "code:p2", enabled: true, repos: [], pullRequests: true, files: true, diff: false }], []);
-  expect(overviewCells(o.rows[0]!, "off").active).toBe("—");
-  expect(overviewCells(o.rows[0]!, "org").active).toBe("By the organization");
+  expect(overviewCells(o.rows[0]!, "off", "organization").active).toBe("—");
+  expect(overviewCells(o.rows[0]!, "org", "organization").active).toBe("By the organization");
   expect(o.rows[1]!.facts?.sources).toEqual(["wiki"]);
-  expect(overviewCells(o.rows[2]!, "project").generator).toBe("—");
+  expect(overviewCells(o.rows[2]!, "project", "organization").generator).toBe("—");
 });
 
 test("hiddenCounts: in how many projects each template is hidden", () => {
@@ -118,4 +118,9 @@ test("buildOverview: shared Insights reports (insights:<project>:<id>) are skipp
   const reports = Array.from({ length: 50 }, (_, i) => ({ id: `insights:p1:${i}`, v: 1, report: { results: "big" } }));
   expect(buildOverview(P, [...settings, ...reports], templates)).toEqual(buildOverview(P, settings, templates));
   expect(buildOverview(P, [...settings, ...reports], templates).rows[0]!.facts!.insights).toBe(true);
+});
+
+test("overviewCells: On by the organization's choice uses the page's scope word", () => {
+  const o = buildOverview(P, [], []);
+  expect(overviewCells(o.rows[0]!, "org", "collection").active).toBe("By the collection");
 });

@@ -33,7 +33,7 @@ export const enOrg = {
   "scope.searchLabel": "Search projects",
   "scope.selectAll": "Select all",
   "scope.selectNone": "Clear selection",
-  "scope.none": "No projects found in the organization.",
+  "scope.none": "No projects found in the {scope}.",
   "scope.noMatch": "No projects match the search.",
   "scope.list": "Projects",
 
@@ -65,7 +65,7 @@ export const enOrg = {
   "sum.templatesOne": "1 template · shown in all projects",
   "sum.templatesNone": "No custom templates · the standard templates are shown",
 
-  "active.org": "By the organization",
+  "active.org": "By the {scope}",
   "active.project": "By the project",
   "active.off": "Off",
   "feature.insights": "Insights",
@@ -77,7 +77,7 @@ export const enOrg = {
   yes: "On",
   none: "—",
 
-  "overview.intro": "Turned on: by the organization (Which projects) or by the project itself. Change the rest in the project's own settings.",
+  "overview.intro": "Turned on: by the {scope} (Which projects) or by the project itself. Change the rest in the project's own settings.",
   "overview.caption": "Project overview",
   "overview.project": "Project",
   "overview.active": "Turned on",
@@ -94,7 +94,7 @@ export const enOrg = {
   "overview.capped": "Showing the first {n} of {total} projects.",
   "overview.failed": "Couldn't read the project settings: {error}",
   "overview.loading": "Loading project settings …",
-  "overview.empty": "No projects found in the organization.",
+  "overview.empty": "No projects found in the {scope}.",
 
   // The Environment card: where the page runs and whether what Boardmate needs is there. Never stored.
   "env.title": "Environment",

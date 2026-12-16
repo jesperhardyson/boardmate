@@ -378,6 +378,7 @@ export function CollectionSettings(props: CollectionSettingsProps) {
             </fieldset>
             {draft.mode === "selected" && (
               <ProjectPicker
+                scopeWord={scopeWords.scope}
                 projects={availableProjects}
                 selectedIds={draft.projects}
                 onChange={(projects) => update({ ...draft, projects })}
@@ -392,6 +393,7 @@ export function CollectionSettings(props: CollectionSettingsProps) {
       case "overview":
         return (
           <ProjectOverview
+            scopeWord={scopeWords.scope}
             overview={overview.state === "ok" ? overview.value : overview.state === "failed" ? null : undefined}
             error={overview.state === "failed" ? overview.error : undefined}
             scope={draft}
