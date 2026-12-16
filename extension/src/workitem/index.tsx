@@ -15,7 +15,7 @@ import {
   openFieldResultDialog,
 } from "../host";
 import { getTemplateStore } from "../host-templates";
-import { loadActivation, loadFieldRoles } from "../settings/settings-store";
+import { isEffectivelyEnabled, loadFieldRoles, loadSettings } from "../settings/settings-store";
 import { loadChildTypePairs } from "../api/child-type-pairs";
 import { FieldActions, loadFocusView, type FieldActionTemplate, type FieldRun, type RunGate } from "./field-actions";
 import { lazyPanel } from "../settings/lazy-panel";
@@ -39,7 +39,7 @@ import { loadHiddenOrgTemplateIds } from "../prompts/hidden-org-templates-store"
 import { loadProjectContext } from "../context/project-context-store";
 import { Spinner } from "../ui/Spinner";
 import { useAutoResize } from "../ui/use-auto-resize";
-import { t } from "../i18n/en";
+import { t } from "../i18n/en-panel";
 import type { InsightsSettings } from "@boardmate/shared/src/insights";
 import { loadInsightsSettings } from "../settings/settings-store";
 import { openInsightsPanel } from "../host";
@@ -75,6 +75,9 @@ interface PanelState {
   /** A Test Case (the type has Steps): the Steps row's mode; null = no row. */
   stepsMode: "write" | "improve" | null;
 }
+
+/** What the loader read: the panel, or a work item from another project (nothing runs for it). */
+type Loaded = (PanelState & { otherProject?: false }) | { otherProject: true; workItemId: number };
 
 function App({ hasProjectContext, manageUrl, orgUrl, templates, reviews, type, writer, workItemId, form, fieldTypes, insights, revision, projectOff, stepsMode }: PanelState & { revision: number }) {
   const projectId = currentProjectId();
@@ -196,8 +199,10 @@ function panelStatic(): Promise<Static> {
     const projectId = currentProjectId();
     staticData = (async () => {
       const [ds, templateStore] = await Promise.all([getDataStore(), getTemplateStore()]);
-      // On/off for the project, in parallel with the templates; a read error → on (never locked out).
-      const activation = loadActivation(ds, projectId);
+      // On/off for the project, in parallel with the templates. A read error fails the panel's load (an error with
+      // a retry, nothing sent — rule 18), never "on".
+      const activation = loadSettings(ds, projectId).then((s) => isEffectivelyEnabled(s, projectId));
+      activation.catch(() => {}); // awaited below; handled here so an earlier error doesn't leave it unobserved
       const loaded = await loadPanelStatic({
         listOrgTemplates: () => templateStore.listOrgTemplates(),
         listProjectTemplates: () => templateStore.listProjectTemplates(projectId),
@@ -258,10 +263,13 @@ function formService(): ReturnType<typeof getFormService> {
 }
 
 function Loader() {
-  const [state, setState] = useState<PanelState | null>(null);
+  const [state, setState] = useState<Loaded | null>(null);
+  // The revision the shown work item was read for (see form-events.ts).
+  const [loadedRevision, setLoadedRevision] = useState(-1);
   const [error, setError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
   // Follows ADO's work item switch in the reused iframe (see form-events.ts).
-  const { revision, stale } = formEvents.useFormSession(state?.workItemId ?? null);
+  const { revision, stale } = formEvents.useFormSession(state?.workItemId ?? null, loadedRevision);
   useEffect(() => {
     let current = true;
     void (async () => {
@@ -271,13 +279,23 @@ function Loader() {
         // The work item-specific data (id, fields) is re-read on every onLoaded; the
         // static data is shared. Everything starts in parallel.
         const [stat, form, info] = await Promise.all([panelStatic(), formService(), typeInfo()]);
-        const [id, fields, type] = await Promise.all([
+        const [id, fields, type, teamProject] = await Promise.all([
           form.getId(),
           form.getFields(),
           // The type controls the standard templates' targets via the field mapping; error → no roles (as before).
           (form.getFieldValue("System.WorkItemType") as Promise<unknown>).catch(() => undefined),
+          // The work item's project: the settings, templates and calls are the page's project's.
+          form.getFieldValue("System.TeamProject") as Promise<unknown>,
         ]);
         if (!current) return;
+        // A work item from another project (for example in a cross-project query): the page's project's on/off,
+        // templates and context don't apply to it, so nothing runs.
+        if (typeof teamProject !== "string" || teamProject.toLowerCase() !== currentProjectName().toLowerCase()) {
+          setError(null);
+          setState({ otherProject: true, workItemId: id });
+          setLoadedRevision(revision);
+          return;
+        }
         const typeName = typeof type === "string" && type ? type : undefined;
         const refs = fields.map((f) => f.referenceName);
         // A Test Case: whether it has steps decides the row's label; a read error → Write.
@@ -308,19 +326,36 @@ function Loader() {
           form,
           fieldTypes: new Map(fields.map((f) => [f.referenceName.toLowerCase(), f.type as number | undefined])),
         });
+        setLoadedRevision(revision);
       } catch (e) {
         // Without this catch the panel gets stuck on the spinner forever if
-        // any of the calls above throws (for example the feature turned off for
-        // the project, a network error, or an ADO SDK error).
+        // any of the calls above throws (for example the project's settings can't be read,
+        // a network error, or an ADO SDK error). Nothing runs; Try again reads everything again.
         if (current) setError(e instanceof Error ? e.message : t("error.generic"));
       }
     })();
     return () => {
       current = false;
     };
-  }, [revision]);
-  if (error) return <p className="chat-error">{error}</p>;
+  }, [revision, retry]);
+  if (error)
+    return (
+      <div className="chat-error" role="alert">
+        <p>{error}</p>
+        <button
+          type="button"
+          className="btn-link"
+          onClick={() => {
+            setError(null);
+            setRetry((r) => r + 1);
+          }}
+        >
+          {t("panel.retry")}
+        </button>
+      </div>
+    );
   if (!state || stale) return <Spinner />;
+  if (state.otherProject) return <p className="field-hint">{t("panel.otherProject")}</p>;
   // key: a new work item in the same iframe must not inherit the previous work item's preview.
   return <App key={state.workItemId} {...state} revision={revision} />;
 }

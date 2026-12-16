@@ -4,7 +4,6 @@ import { LEGAL } from "../../config";
 ---
 
 <Legal
-  updated="2026-12-15"
   title="Data Processing Agreement"
   description="Why Boardmate for Azure DevOps needs no Data Processing Agreement with Hardyson: the extension runs in your browser and sends no personal data to us."
   intro="A Data Processing Agreement (GDPR Article 28) is needed when a supplier processes personal data on a customer's behalf. Hardyson does not do that for Boardmate, so no DPA with us is needed."
@@ -21,7 +20,9 @@ import { LEGAL } from "../../config";
     <li>
       <strong>Azure DevOps (Microsoft on Azure DevOps Services; your own server on Azure DevOps Server).</strong> Boardmate reads and writes Azure DevOps with the signed-in user's own
       token, and stores its settings, templates and AI keys in Azure DevOps Extension Data in the Customer's own
-      organization. This is covered by the Customer's own agreement with Microsoft, or by the Customer's own operation of the server.
+      organization. It also stores the latest Insights report per analyzed work item there (check results and short texts
+      written from the work item and its comments); these are readable by everyone who uses the extension in the
+      organization, including people without access to the project. This is covered by the Customer's own agreement with Microsoft, or by the Customer's own operation of the server.
     </li>
     <li>
       <strong>The AI provider.</strong> The content a feature needs goes from the user's browser directly to the AI

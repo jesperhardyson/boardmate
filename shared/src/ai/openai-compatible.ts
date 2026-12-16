@@ -36,7 +36,8 @@ function toWireMessage(m: ChatMessage): Record<string, unknown> {
       tool_calls: m.toolCalls.map((tc) => ({
         id: tc.id,
         type: "function",
-        function: { name: tc.name, arguments: tc.argumentsJson },
+        // A call without arguments goes back as "{}": some servers reject an empty arguments string.
+        function: { name: tc.name, arguments: tc.argumentsJson.trim() ? tc.argumentsJson : "{}" },
       })),
     };
   }
@@ -44,6 +45,64 @@ function toWireMessage(m: ChatMessage): Record<string, unknown> {
     return { role: "tool", tool_call_id: m.toolCallId, content: m.content };
   }
   return { role: m.role, content: m.content };
+}
+
+/**
+ * The most a whole streamed answer may take. `StreamOptions.timeoutMs` limits each pause (the wait for the response
+ * and every silence between chunks), so a long answer that keeps arriving isn't cut off; this caps the total.
+ */
+export const STREAM_TOTAL_LIMIT_MS = 10 * 60_000;
+
+type WireToolCallDelta = { index?: number; id?: string; function?: { name?: string; arguments?: string } };
+
+type StreamEvent = {
+  error?: unknown;
+  choices?: {
+    delta?: { content?: string; tool_calls?: WireToolCallDelta[] };
+    finish_reason?: string | null;
+  }[];
+  usage?: {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    prompt_tokens_details?: { cached_tokens?: number } | null;
+    cache_read_input_tokens?: number;
+  };
+};
+
+/**
+ * Builds the tool calls from their deltas. Calls are grouped by `index`, but a delta with a new id starts a new call
+ * even under the same index (servers that send every call as index 0), and a delta without an index continues the
+ * last call unless it brings a new id (servers that leave out the index).
+ */
+class ToolCallAccumulator {
+  private readonly calls: { id?: string; name?: string; args: string }[] = [];
+  private readonly byIndex = new Map<number, number>();
+
+  get size(): number {
+    return this.calls.length;
+  }
+
+  add(tc: WireToolCallDelta): void {
+    const hasIndex = typeof tc.index === "number";
+    let pos = hasIndex ? this.byIndex.get(tc.index as number) : this.calls.length > 0 ? this.calls.length - 1 : undefined;
+    const current = pos === undefined ? undefined : this.calls[pos];
+    if (!current || (tc.id && current.id && tc.id !== current.id)) {
+      pos = this.calls.push({ args: "" }) - 1;
+      if (hasIndex) this.byIndex.set(tc.index as number, pos);
+    }
+    const entry = this.calls[pos as number] as { id?: string; name?: string; args: string };
+    if (tc.id) entry.id = tc.id;
+    if (tc.function?.name) entry.name = tc.function.name;
+    if (tc.function?.arguments) entry.args += tc.function.arguments;
+  }
+
+  /** Calls with a name; a missing id is replaced, so the result can be linked to the call. */
+  result(): ToolCall[] {
+    return this.calls
+      .map((v, i) => ({ v, i }))
+      .filter(({ v }) => v.name)
+      .map(({ v, i }) => ({ id: v.id || `call_${crypto.randomUUID()}_${i}`, name: v.name ?? "", argumentsJson: v.args }));
+  }
 }
 
 export class OpenRouterProvider implements ChatProvider {
@@ -70,8 +129,30 @@ export class OpenRouterProvider implements ChatProvider {
   async *stream(messages: ChatMessage[], opts: StreamOptions): AsyncIterable<ProviderChunk> {
     if (opts.signal.aborted) throw new ProviderError("aborted before start");
 
-    const combined = AbortSignal.any([opts.signal, AbortSignal.timeout(opts.timeoutMs)]);
+    // timeoutMs limits each pause (the wait for the response, then every silence between chunks); the total is capped.
+    const limit = new AbortController();
+    let idleTimer: ReturnType<typeof setTimeout> | undefined;
+    const armIdle = (): void => {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => limit.abort(), opts.timeoutMs);
+    };
+    const totalTimer = setTimeout(() => limit.abort(), Math.max(STREAM_TOTAL_LIMIT_MS, opts.timeoutMs));
+    const combined = AbortSignal.any([opts.signal, limit.signal]);
+    armIdle();
+    try {
+      yield* this.streamWithin(messages, opts, combined, armIdle);
+    } finally {
+      clearTimeout(idleTimer);
+      clearTimeout(totalTimer);
+    }
+  }
 
+  private async *streamWithin(
+    messages: ChatMessage[],
+    opts: StreamOptions,
+    combined: AbortSignal,
+    armIdle: () => void,
+  ): AsyncIterable<ProviderChunk> {
     // The API key must never follow a redirect (defense in depth).
     const wireTools =
       opts.tools && opts.tools.length > 0
@@ -105,6 +186,7 @@ export class OpenRouterProvider implements ChatProvider {
     // A provider that doesn't take tool_choice "none" (an OpenAI-compatible server): the old last round, without tools.
     if (res.status === 400 && wireTools && opts.toolChoice === "none") {
       void res.body?.cancel().catch(() => undefined);
+      armIdle();
       res = await post(false);
     }
 
@@ -130,7 +212,9 @@ export class OpenRouterProvider implements ChatProvider {
     let tokensIn: number | undefined;
     let tokensOut: number | undefined;
     let cachedIn: number | undefined;
-    const toolCallAcc = new Map<number, { id?: string; name?: string; args: string }>();
+    const toolCallAcc = new ToolCallAccumulator();
+    // After text (or a tool call) the answer is cut off; before anything arrived the service couldn't answer.
+    const brokenKind = (): ProviderErrorKind => (producedText || toolCallAcc.size > 0 ? "interrupted" : "network");
 
     const abortError = (): ProviderError =>
       opts.signal.aborted
@@ -139,6 +223,38 @@ export class OpenRouterProvider implements ChatProvider {
     const abortRace = new Promise<never>((_, reject) => {
       combined.addEventListener("abort", () => reject(abortError()), { once: true });
     });
+    abortRace.catch(() => undefined);
+
+    /** One SSE line: its text, or undefined. Throws on an error event or a cut-off answer. */
+    const handleLine = (raw: string): string | undefined => {
+      const line = raw.trim();
+      if (!line.startsWith("data:")) return undefined;
+      const payload = line.slice(5).trim();
+      if (payload === "[DONE]") return undefined;
+      let obj: StreamEvent;
+      try {
+        obj = JSON.parse(payload) as StreamEvent;
+      } catch {
+        return undefined;
+      }
+      if (typeof obj !== "object" || obj === null) return undefined;
+      const choice = obj.choices?.[0];
+      // An error mid-stream (OpenRouter sends it as an event with finish_reason "error"): never a normal end.
+      if (obj.error !== undefined && obj.error !== null) throw new ProviderError("error in stream", undefined, undefined, brokenKind());
+      if (choice?.finish_reason === "error") throw new ProviderError("error in stream", undefined, undefined, brokenKind());
+      const delta = choice?.delta?.content;
+      if (delta) producedText += delta;
+      for (const tc of choice?.delta?.tool_calls ?? []) toolCallAcc.add(tc);
+      // The output limit cut the answer (or a tool call's arguments) off: it must not pass as complete.
+      if (choice?.finish_reason === "length") throw new ProviderError("answer cut off at the output limit", undefined, undefined, "interrupted");
+      if (obj.usage) {
+        tokensIn = obj.usage.prompt_tokens;
+        tokensOut = obj.usage.completion_tokens;
+        const cached = obj.usage.prompt_tokens_details?.cached_tokens ?? obj.usage.cache_read_input_tokens;
+        if (typeof cached === "number" && cached > 0) cachedIn = cached;
+      }
+      return delta || undefined;
+    };
 
     try {
       for (;;) {
@@ -150,76 +266,37 @@ export class OpenRouterProvider implements ChatProvider {
           if (e instanceof ProviderError) throw e;
           // The abort (user or time limit) can reach the read before abortRace (undici).
           if (combined.aborted) throw abortError();
-          // The service broke the stream: after text the answer is cut off, before text it couldn't be reached.
-          throw new ProviderError("stream broken", undefined, undefined, producedText || toolCallAcc.size > 0 ? "interrupted" : "network");
+          // The service broke the stream.
+          throw new ProviderError("stream broken", undefined, undefined, brokenKind());
         }
         const { done, value } = read;
-        if (done) break;
+        if (done) {
+          // The decoder's held-back bytes and a last line without a newline.
+          buffer += decoder.decode();
+          const last = handleLine(buffer);
+          buffer = "";
+          if (last) yield { text: last };
+          break;
+        }
+        armIdle();
         buffer += decoder.decode(value, { stream: true });
 
         let nl: number;
         while ((nl = buffer.indexOf("\n")) >= 0) {
-          const line = buffer.slice(0, nl).trim();
+          const line = buffer.slice(0, nl);
           buffer = buffer.slice(nl + 1);
-          if (!line.startsWith("data:")) continue;
-          const payload = line.slice(5).trim();
-          if (payload === "[DONE]") continue;
-          let json: unknown;
-          try {
-            json = JSON.parse(payload);
-          } catch {
-            continue;
-          }
-          const obj = json as {
-            choices?: {
-              delta?: {
-                content?: string;
-                tool_calls?: {
-                  index: number;
-                  id?: string;
-                  function?: { name?: string; arguments?: string };
-                }[];
-              };
-              finish_reason?: string | null;
-            }[];
-            usage?: {
-              prompt_tokens?: number;
-              completion_tokens?: number;
-              prompt_tokens_details?: { cached_tokens?: number } | null;
-              cache_read_input_tokens?: number;
-            };
-          };
-          const choice = obj.choices?.[0];
-          const delta = choice?.delta?.content;
-          if (delta) {
-            producedText += delta;
-            yield { text: delta };
-          }
-          for (const tc of choice?.delta?.tool_calls ?? []) {
-            const entry = toolCallAcc.get(tc.index) ?? { args: "" };
-            if (tc.id) entry.id = tc.id;
-            if (tc.function?.name) entry.name = tc.function.name;
-            if (tc.function?.arguments) entry.args += tc.function.arguments;
-            toolCallAcc.set(tc.index, entry);
-          }
-          if (obj.usage) {
-            tokensIn = obj.usage.prompt_tokens;
-            tokensOut = obj.usage.completion_tokens;
-            const cached = obj.usage.prompt_tokens_details?.cached_tokens ?? obj.usage.cache_read_input_tokens;
-            if (typeof cached === "number" && cached > 0) cachedIn = cached;
-          }
+          const delta = handleLine(line);
+          if (delta) yield { text: delta };
         }
       }
     } finally {
-      reader.releaseLock?.();
+      // Cancel (not only release) so an unfinished body is closed: on an error, an abort or a consumer that stops early.
+      await reader.cancel().catch(() => undefined);
     }
 
     // Calls with a name are tool calls regardless of finish_reason: vLLM/LiteLLM can finish with
-    // "stop" despite tool calls. A missing id is replaced, so the result can be linked to the call.
-    const toolCalls: ToolCall[] = [...toolCallAcc.entries()]
-      .filter(([, v]) => v.name)
-      .sort(([a], [b]) => a - b)
-      .map(([i, v]) => ({ id: v.id || `call_${crypto.randomUUID()}_${i}`, name: v.name ?? "", argumentsJson: v.args }));
+    // "stop" despite tool calls.
+    const toolCalls: ToolCall[] = toolCallAcc.result();
     // Without usage from the provider: every round is approximated, the input with the tools' JSON (sent each round).
     const approxIn = () => approxTokens(messages.map((m) => m.content).join(" ") + (wireTools ? JSON.stringify(opts.tools) : ""));
     const usage = { ...(cachedIn !== undefined ? { cachedIn } : {}) };

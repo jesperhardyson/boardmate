@@ -1,7 +1,7 @@
 import { test, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { enclosingParens, sourceFiles, stripComments } from "./guard-utils";
+import { enclosingCall, sourceFiles, stripComments } from "./guard-utils";
 
 // Guard: every header with a credential in extension/src (the ADO token, or an AI key in any provider's header)
 // must have `redirect: "error"` in the SAME call — a redirect must throw, never
@@ -11,13 +11,26 @@ import { enclosingParens, sourceFiles, stripComments } from "./guard-utils";
 /** Builds its headers apart from the call. Every request goes through fetchWithoutRedirect, and browser-safe.test.ts checks that at runtime. */
 const SHARED_ALLOWED: Record<string, string> = { "openai-compatible.ts": "fetchWithoutRedirect forces redirect: error" };
 
-/** Authorization headers whose enclosing call lacks `redirect: "error"`. */
+/**
+ * Every way the code puts a credential in a request header: an object key (bare or quoted, any case), a
+ * `headers.set/append("Authorization" | "api-key" | "x-api-key", …)` call, and `new Headers(…)` (which builds them
+ * apart from the object literal).
+ */
+const CREDENTIAL_HEADER =
+  /["'`]?\b(?:authorization|api-key|x-api-key)["'`]?\s*:|\.(?:set|append)\(\s*["'`](?:authorization|api-key|x-api-key)["'`]|\bnew\s+Headers\s*\(/gi;
+
+/** The wrappers that set `redirect: "error"` themselves, after the caller's init, so the caller cannot turn it off
+ * (shared/src/ai/engine/ado-fetch.ts; test-case-context.test.ts checks it at runtime). A header passed straight to one of them is guarded. */
+const REDIRECT_SAFE_WRAPPERS = new Set(["adoFetch", "adoReadFetch"]);
+
+/** Credential headers whose enclosing call lacks `redirect: "error"` and is not a redirect-safe wrapper. */
 function unguarded(source: string): number {
   const code = stripComments(source);
   let missing = 0;
-  for (const m of code.matchAll(/(?:Authorization|"api-key"|"x-api-key")\s*:/g)) {
-    const call = enclosingParens(code, m.index!);
-    if (call === null || !/redirect\s*:\s*"error"/.test(call)) missing++;
+  for (const m of code.matchAll(CREDENTIAL_HEADER)) {
+    const call = enclosingCall(code, m.index!);
+    if (call === null) missing++;
+    else if (!/redirect\s*:\s*["']error["']/.test(call.text) && !REDIRECT_SAFE_WRAPPERS.has(call.callee ?? "")) missing++;
   }
   return missing;
 }
@@ -43,7 +56,11 @@ test("guard: the same holds for the AI code in shared/src/ai, which also runs in
 });
 
 /** A direct fetch call. Passing fetchFn on to adoFetch is not one. */
-const directFetch = (source: string) => /(?<![\w])(?:fetch|fetchFn)\s*\(/.test(stripComments(source));
+const directFetch = (source: string) => {
+  const code = stripComments(source);
+  // `fetch(…)`, `fetchFn(…)`, and the wrapped forms `(deps.fetchFn ?? fetch)(…)` and `(fetch)(…)`.
+  return /(?<![\w])(?:fetch|fetchFn)\s*\(/.test(code) || /\?\?\s*(?:[\w.]*\.)?fetch(?:Fn)?\s*\)\s*\(/.test(code) || /\(\s*(?:[\w.]*\.)?fetch(?:Fn)?\s*\)\s*\(/.test(code);
+};
 
 test("guard: the chat engine only reaches the network through adoFetch, which forces redirect: error", () => {
   const root = join(__dirname, "../../../shared/src/ai/engine");
@@ -57,6 +74,9 @@ test("guard: the engine's fetch check sees direct calls, and accepts adoFetch", 
   expect(directFetch("await fetch(url);")).toBe(true);
   expect(directFetch("await adoFetch(ctx.fetchFn, url, {});")).toBe(false);
   expect(directFetch("// await fetch(url);")).toBe(false);
+  expect(directFetch("await (ctx.fetchFn ?? fetch)(url, {});")).toBe(true);
+  expect(directFetch("await (fetch)(url);")).toBe(true);
+  expect(directFetch("await (fetchWithoutRedirect)(url);")).toBe(false);
 });
 
 test("guard: fixtures — a comment doesn't count, another call doesn't count, the right call is accepted", () => {
@@ -76,4 +96,19 @@ test("guard: fixtures — a comment doesn't count, another call doesn't count, t
   expect(unguarded('await fetchFn(url, { headers: { "api-key": k } });')).toBe(1);
   expect(unguarded('await fetchFn(url, { headers: { "x-api-key": k } });')).toBe(1);
   expect(unguarded('await fetchFn(url, { headers: { "api-key": k }, redirect: "error" });')).toBe(0);
+  // Quoted keys, headers.set/append, and new Headers(…) count too.
+  expect(unguarded('await fetchFn(url, { headers: { "Authorization": `Bearer ${t}` } });')).toBe(1);
+  expect(unguarded("await fetchFn(url, { headers: { 'authorization': t } });")).toBe(1);
+  expect(unguarded('await fetchFn(url, { headers: { "Authorization": t }, redirect: "error" });')).toBe(0);
+  expect(unguarded('const h = new Headers(); h.set("Authorization", t); await fetchFn(url, { headers: h });')).toBeGreaterThan(0);
+  expect(unguarded('headers.set("api-key", k); await fetchFn(url, { headers, redirect: "error" });')).toBe(1); // set outside the call
+  expect(unguarded('await fetchFn(url, { headers: new Headers({ a: "b" }), redirect: "error" });')).toBe(0);
+  expect(unguarded('await fetchFn(url, { headers: new Headers({ a: "b" }) });')).toBe(1);
+  expect(unguarded('await (deps.fetchFn ?? fetch)(url, { headers: { "x-api-key": k } });')).toBe(1);
+  expect(unguarded('await (deps.fetchFn ?? fetch)(url, { headers: { "x-api-key": k }, redirect: "error" });')).toBe(0);
+  // Straight into adoFetch/adoReadFetch (which force redirect: "error") is guarded; any other wrapper is not.
+  expect(unguarded("return adoReadFetch(ctx.fetchFn, url, { ...init, headers: { Authorization: `Bearer ${t}` } });")).toBe(0);
+  expect(unguarded("await adoFetch(fetchFn, url, { headers: { Authorization: `Bearer ${t}` } });")).toBe(0);
+  expect(unguarded("await myFetch(fetchFn, url, { headers: { Authorization: `Bearer ${t}` } });")).toBe(1);
+  expect(unguarded("const init = buildInit({ headers: { Authorization: `Bearer ${t}` } }); await adoFetch(f, url, init);")).toBe(1);
 });

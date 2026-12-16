@@ -114,4 +114,33 @@ describe("suggestTestStepsLocally", () => {
     const e = await failure(run(fakeServices({ ai: () => sse("not json at all") })));
     expect(e.message).toBe("The AI response could not be used, try again");
   });
+
+  test("closing the dialog (its signal) stops an Azure DevOps read that hangs", async () => {
+    const ac = new AbortController();
+    const seen: (AbortSignal | undefined)[] = [];
+    const fetchFn = ((_u: string, init: RequestInit = {}) => {
+      seen.push(init.signal ?? undefined);
+      return new Promise<Response>((_, reject) => init.signal?.addEventListener("abort", () => reject(init.signal?.reason)));
+    }) as unknown as typeof fetch;
+    const pending = failure(suggestTestStepsLocally("11111111-2222-3333-4444-555555555555", 5, { connection, getToken: async () => "ado-token", adoBaseUrl: ADO, fetchFn, signal: ac.signal }));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(seen.length).toBeGreaterThan(0);
+    ac.abort();
+    await pending;
+    expect(seen.every((s) => s?.aborted)).toBe(true);
+  });
+
+  test("the dialog's signal reaches the AI call and the type's field read", async () => {
+    const ac = new AbortController();
+    const s = fakeServices();
+    const signals: { url: string; signal?: AbortSignal | null }[] = [];
+    const fetchFn = ((u: string, init: RequestInit = {}) => {
+      signals.push({ url: u, signal: init.signal });
+      return s.fetchFn(u, init);
+    }) as unknown as typeof fetch;
+    await suggestTestStepsLocally("11111111-2222-3333-4444-555555555555", 5, { connection, getToken: async () => "ado-token", adoBaseUrl: ADO, fetchFn, signal: ac.signal });
+    ac.abort();
+    expect(signals.length).toBeGreaterThan(0);
+    for (const c of signals) expect(c.signal?.aborted, c.url).toBe(true);
+  });
 });

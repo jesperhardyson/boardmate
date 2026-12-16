@@ -27,7 +27,7 @@ npm run build                                   # builds the extension into exte
 The extension is packaged with `tfx-cli` from `extension/` after `npm run build`:
 
 ```bash
-npx tfx-cli extension create \
+npx --no-install tfx extension create \
   --root extension \
   --manifest-globs vss-extension.json \
   --overrides-file extension/overrides.dev.json \
@@ -65,8 +65,8 @@ Both publishing jobs upload with `--no-wait-validation` and then poll the Market
 
 Global PATs stop working on **2026-12-01**, so CI signs in to Microsoft Entra ID with workload identity federation:
 no secret, no Azure subscription. `.github/actions/marketplace-token` gets a token for the Azure DevOps resource
-(`499b84ac-1321-427f-aa17-267ca6975798`) and puts it, masked, in `PUBLISH_TOKEN`. tfx takes it with `--token`, and
-`marketplace-validation.mjs` sends it as Bearer. Until `AZURE_CLIENT_ID` is set, the action falls back to `VSCE_PAT`.
+(`499b84ac-1321-427f-aa17-267ca6975798`) and returns it as a masked step output, which the publish step passes to tfx as `PUBLISH_TOKEN` (`--token`); it is not
+placed in the job environment. `marketplace-validation.mjs` sends it as Bearer. Until `AZURE_CLIENT_ID` is set, the action falls back to `VSCE_PAT`.
 
 One-time setup (maintainers only):
 
@@ -83,6 +83,11 @@ One-time setup (maintainers only):
    - With GitHub's immutable subject claims the subject becomes
      `repo:<owner>@<owner-id>/<repo>@<repo-id>:ref:refs/heads/main`. It covers both the push to `main` and manual
      runs started on `main`. Add no client secret.
+   - The prod job runs in the GitHub environment `production`, which changes its subject to
+     `repo:<owner>@<owner-id>/<repo>@<repo-id>:environment:production`. Add a second federated credential with
+     entity **Environment**, name `production`. Also create the environment (Settings → Environments → New
+     environment → `production`) and set **Required reviewers**, so a prod publish needs an approval. Both are
+     repo settings that this repo's files can't do for you.
 4. **Repo variables.** In GitHub, go to Settings → Secrets and variables → Actions → **Variables** and add
    `AZURE_CLIENT_ID` and `AZURE_TENANT_ID`. They are identifiers, not secrets.
 5. **Marketplace id.** Run Actions → **Entra whoami** → Run workflow. It prints the identity's Marketplace profile as JSON; use its `id`.

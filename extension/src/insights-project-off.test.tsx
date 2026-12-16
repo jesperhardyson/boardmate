@@ -1,5 +1,5 @@
 import { test, expect, vi, beforeEach, afterEach } from "vitest";
-import { screen, waitFor } from "@testing-library/preact";
+import { fireEvent, screen, waitFor } from "@testing-library/preact";
 import { render } from "preact";
 import { OFF_TITLE } from "./i18n/en-project-off";
 
@@ -91,13 +91,22 @@ test("Insights panel, loading: nothing shows and nothing is analyzed before the 
   expect(analyze).not.toHaveBeenCalled();
 });
 
-test("Insights panel, the settings can't be read: works as before (the calls decide)", async () => {
-  const { analyze } = mock(async () => {
-    throw new Error("no access");
+test("Insights panel, the settings can't be read: an error with Try again, nothing read or analyzed (fail closed, rule 18)", async () => {
+  let broken = true;
+  const { analyze, rules, fetchMock } = mock(async (key) => {
+    if (broken) throw new Error("no access");
+    return key === "org" ? { activateEverywhere: true } : undefined;
   });
   await import("./insights/index");
-  await waitFor(() => expect(analyze).toHaveBeenCalled());
+  expect((await screen.findByRole("alert")).textContent).toContain("no access");
   expect(screen.queryByText(OFF_TITLE)).toBeNull();
+  expect(analyze).not.toHaveBeenCalled();
+  expect(rules).not.toHaveBeenCalled();
+  expect(fetchMock).not.toHaveBeenCalled();
+
+  broken = false;
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await waitFor(() => expect(analyze).toHaveBeenCalled());
 });
 
 test("sidebar from the menu: a work item in another project → the message; nothing is analyzed or loaded", async () => {

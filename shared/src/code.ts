@@ -164,7 +164,8 @@ function list<T>(x: unknown, max: number, item: (v: unknown) => T): T[] {
   if (!Array.isArray(x)) throw new Invalid();
   return x.slice(0, max).map(item);
 }
-/** Only http(s) URLs; anything else (javascript:, data: …) makes the card invalid. */
+/** Only http(s) URLs without credentials; anything else (javascript:, data:, user:pass@ …) makes the card invalid.
+ * The parsed URL is returned (`href`), so what is checked is exactly what ends up in the link. */
 function url(x: unknown): string {
   const s = str(x, MAX_URL);
   let u: URL;
@@ -174,7 +175,8 @@ function url(x: unknown): string {
     throw new Invalid();
   }
   if (u.protocol !== "https:" && u.protocol !== "http:") throw new Invalid();
-  return s;
+  if (u.username || u.password) throw new Invalid();
+  return u.href;
 }
 /** Optional fields are only included when present, so the card compares equal after a round trip. */
 function withOpt<T extends object>(base: T, extra: Record<string, unknown>): T {

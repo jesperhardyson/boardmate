@@ -1,5 +1,5 @@
 import type { CustomFieldProposal } from "@boardmate/shared/src/custom-fields";
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import type {
   CreateProposal,
   CreateWorkItemResponse,
@@ -93,6 +93,9 @@ export function App({
 }: AppProps) {
   const [active, setActive] = useState<View>(initialView === "context" ? "context" : "chat");
   const [context, setContext] = useState(initialContext);
+  // Set once the tab has been shown; from then on it stays mounted.
+  const contextOpened = useRef(false);
+  if (active === "context") contextOpened.current = true;
 
   const links: HubNavLink[] = settingsUrl
     ? [
@@ -120,18 +123,18 @@ export function App({
         />
       </div>
 
-      {active === "context" && (
-        <ProjectContextTab
-          initialText={context}
-          onSave={async (text: string) => {
-            await onSaveContext(text);
-            // Keep the saved value in App's state (which is NOT unmounted on
-            // tab switch) so a later remount of ProjectContextTab isn't
-            // seeded from an old, stale initialContext prop value.
-
-            setContext(text);
-          }}
-        />
+      {/* Mounted on the first visit and then kept (hidden), like the chat: an unsaved draft survives a tab switch. */}
+      {contextOpened.current && (
+        <div className="hub-context" style={{ display: active === "context" ? undefined : "none" }}>
+          <ProjectContextTab
+            initialText={context}
+            onSave={async (text: string) => {
+              await onSaveContext(text);
+              // The chat's pill reads App's copy.
+              setContext(text);
+            }}
+          />
+        </div>
       )}
 
       {active === "help" && (

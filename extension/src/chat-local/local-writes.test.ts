@@ -24,6 +24,8 @@ interface Fake {
   /** The parent check's ids in the project. */
   inProject?: number[];
   create?: () => Response;
+  /** The parent check's answer instead of the ids. */
+  wiql?: () => Response;
   types?: string[];
   iterations?: string[];
 }
@@ -34,6 +36,7 @@ function ado(f: Fake = {}) {
     const headers = (init.headers ?? {}) as Record<string, string>;
     calls.push({ url: u, method: init.method, auth: headers.Authorization, redirect: init.redirect as string, body: init.body as string });
     if (u.includes("/_apis/wit/workitemtypes?")) return Response.json({ value: (f.types ?? ["Bug", "User Story"]).map((name) => ({ name, color: "cc293d", states: [] })) });
+    if (u.includes("/_apis/wit/wiql") && f.wiql) return f.wiql();
     if (u.includes("/_apis/wit/wiql")) return Response.json({ workItems: (f.inProject ?? []).map((id) => ({ id })) });
     if (u.includes("/_apis/wit/workitemtypes/")) return Response.json({ value: [{ referenceName: "System.Description" }, { referenceName: "Microsoft.VSTS.Common.AcceptanceCriteria" }] });
     // ADO's tree: paths as \Project\Iteration\Sprint 1.
@@ -145,6 +148,27 @@ describe("localCreateWorkItem", () => {
     const error = await localCreateWorkItem(req(), deps(throttled.fetchFn)).catch((e: unknown) => e);
     expect(isMaybeCreated(error)).toBe(false);
     expect((error as Error).message).toContain("nothing was created");
+  });
+
+  test("the parent check failing (before any create) is not 'may have been created'", async () => {
+    for (const wiql of [
+      () => new Response("", { status: 500 }),
+      () => {
+        throw new TypeError("Failed to fetch");
+      },
+    ]) {
+      const f = ado({ wiql });
+      const error = await localCreateWorkItem(req({ parentId: 7 }), deps(f.fetchFn)).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(Error);
+      expect(isMaybeCreated(error)).toBe(false);
+      expect((error as Error).message).toBe(ADO_NOT_RESPONDING);
+      expect(f.creates()).toEqual([]);
+    }
+  });
+
+  test("a 2xx answer that can't be read may have created it", async () => {
+    const f = ado({ create: () => new Response("not json", { status: 200 }) });
+    expect(isMaybeCreated(await localCreateWorkItem(req(), deps(f.fetchFn)).catch((e: unknown) => e))).toBe(true);
   });
 
   test("no permission says so", async () => {

@@ -13,6 +13,13 @@ export interface ConnectionFields {
 
 export type KeyConnection = ConnectionFields & { source: "personal" | "shared" };
 
+/** What may be shown or kept in component state about a connection: never the key, only whether there is one. */
+export type ConnectionView = Pick<KeyConnection, "source" | "provider" | "model" | "baseUrl"> & { hasKey: boolean };
+
+export function viewOf(c: KeyConnection): ConnectionView {
+  return { source: c.source, provider: c.provider, model: c.model, baseUrl: c.baseUrl, hasKey: c.apiKey !== "" };
+}
+
 export type ChangedField = "provider" | "model" | "key" | "address";
 
 export type ResolvedConnection =
@@ -28,12 +35,34 @@ export interface ConfirmedSetting {
   baseUrl: string;
 }
 
+/** The shared document's version from a read: null = it didn't exist. */
+export type SharedVersion = string | number | null;
+
+/** The version a stored document carries (ADO's __etag); null = no document. */
+export function versionOf(doc: unknown): SharedVersion {
+  const e = (doc as { __etag?: unknown } | null | undefined)?.__etag;
+  return typeof e === "string" || typeof e === "number" ? e : null;
+}
+
+/** The shared setting was changed by someone else since it was read. */
+export class SharedConflict extends Error {
+  constructor() {
+    super("The shared AI setting was changed by someone else.");
+    this.name = "SharedConflict";
+  }
+}
+
 export interface ConnectionStore {
   readPersonal(): Promise<unknown>;
   writePersonal(value: object): Promise<void>;
   clearPersonal(): Promise<void>;
   readShared(): Promise<unknown>;
-  writeShared(value: object): Promise<void>;
+  /**
+   * Anyone can write the shared document, so a save sends the version from the caller's read (`expected`): a change
+   * by someone else since then throws SharedConflict instead of being overwritten. Gives the new version. Without
+   * `expected` (a caller that never read it) the save replaces whatever is there.
+   */
+  writeShared(value: object, expected?: SharedVersion): Promise<SharedVersion | void>;
   clearShared(): Promise<void>;
   readConfirmed(): Promise<ConfirmedSetting | null>;
   confirm(connection: KeyConnection): Promise<void>;

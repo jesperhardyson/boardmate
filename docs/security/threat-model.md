@@ -86,8 +86,8 @@ Anyone who can use the extension can write the shared `boardmate-ai` document.
 
 - No Boardmate server and no telemetry: the extension talks only to the Azure DevOps hosts and the chosen AI provider
   (rule 8). A new outgoing host needs an owner decision and an update to this file and the privacy policy.
-- Send feedback opens a GitHub issue in a new tab, prefilled only with the surface, the version and the last error
-  message shown (≤ 500 characters). Nothing is sent until the user submits the issue, and the template says the issue
+- Send feedback opens a GitHub issue in a new tab, prefilled only with the surface, the version and whether an error
+  was showing (never the message or any other on-screen text). Nothing is sent until the user submits the issue, and the template says the issue
   is public (`extension/src/feedback-open.ts`).
 - When a connection or project setting can't be read, the feature shows an error and sends nothing (rule 18).
 - Only the content a feature needs is sent, with caps on comments, linked items and field length (rule 10).
@@ -122,6 +122,18 @@ shared Insights reports (`insights:<project>:<id>`) are in the default scope.
 - A tampered template or project context is a prompt-injection source, covered above: it runs with the user's own
   permissions, sends content only to the user's confirmed provider and writes nothing without approval.
 
+### Shared storage is readable and writable by every user of the extension
+
+Everything in the default scope (project settings, the organization's scope, project context, hidden templates,
+organization and project prompt templates, Insights reports) can be read and written by any user of the extension
+through Azure DevOps' REST API, whatever their role in the product or their access to the project.
+
+- Insights reports hold check results and short texts written from the work item and its comments (decisions, open
+  questions, check details). A user with no access to the project can still read them. Accepted limit.
+- A changed setting or template takes effect for everyone without a confirmation. Only changes to the AI connection
+  are confirmed. The controls above (nothing in them sets an address, a key or a permission; writes need approval)
+  bound the damage. Accepted limit.
+
 ### A user bypasses the extension's own checks
 
 Action caps, tool gating and the "which mode may users pick" choice run in the user's browser, so a user can change
@@ -142,6 +154,13 @@ These are accepted and stated plainly:
   organization. Only a gateway can keep a key from users.
 - **A confirmation makes a change visible, it doesn't prevent it.** Anyone who can write the shared document can still
   change it, and the client can't show who did. Users who confirm without reading are not protected.
+- **Insights reports are readable by every user of the extension.** They are stored for the organization and can
+  contain decisions, open questions and check details drawn from work item comments, also for people without access
+  to that project.
+- **Shared settings are writable by every user of the extension.** The "project admin" screens are a convenience, not
+  access control: anyone with the extension could change project settings, the organization's scope, project context,
+  hidden templates and prompt templates through the REST API, and the change applies to everyone without a
+  confirmation.
 - **Settings that limit users are policy, not control.** Any setting that limits which mode users may pick runs in the
   user's browser.
 - **The AI provider sees the content.** What it does with it is governed by the customer's agreement with that

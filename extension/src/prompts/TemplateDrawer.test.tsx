@@ -285,3 +285,12 @@ test("the organization's Trial run without enabled projects explains why", async
   render(<TemplateDrawer scope="org" start={{ kind: "new" }} ops={orgOps({ trialProjects: async () => [] })} onClose={vi.fn()} />);
   await screen.findByText("No project has Boardmate turned on.");
 });
+
+test("saving an edit sends the etag from the list read; a conflict is shown", async () => {
+  const onUpdate = vi.fn(async () => Promise.reject(new Error("This template was changed by someone else")));
+  renderDrawer({ start: { kind: "edit", template: { ...existing, etag: 7 } }, ops: ops({ onUpdate }) });
+  fireEvent.input(screen.getByLabelText("Name"), { target: { value: "Renamed" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save template" }));
+  await waitFor(() => expect(onUpdate).toHaveBeenCalledWith(expect.objectContaining({ id: "t1", title: "Renamed", etag: 7 })));
+  await screen.findByText(/changed by someone else/);
+});

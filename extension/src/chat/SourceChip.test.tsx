@@ -148,3 +148,11 @@ test("legacy {org}.visualstudio.com: sources at the engine's dev.azure.com base 
     getHost.mockReset();
   }
 });
+
+test("a marker inside a fenced code block (shown as code, no chip) doesn't take a number", () => {
+  const text = `Example:\n\`\`\`md\nSee [source:${learn.key}]\n\`\`\`\nThe routine [source:${wiki.key}]`;
+  expect(chip(wiki.key, text, ORG).querySelector("a")!.textContent).toBe("1");
+  const row = render(<SourcesRow text={text} sources={all} orgUrl={ORG} />).container;
+  expect(row.textContent).toContain(wiki.title);
+  expect(row.textContent).not.toContain(learn.title);
+});

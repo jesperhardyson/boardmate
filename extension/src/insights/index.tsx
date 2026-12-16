@@ -4,12 +4,13 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import * as SDK from "azure-devops-extension-sdk";
 import { initSdk } from "../sdk-init";
 import { adoOrgBaseUrl, currentProjectName, getDataStore, getToken, workItemUrl } from "../host";
-import { loadActivation } from "../settings/settings-store";
+import { loadActivation } from "../settings/activation-store";
 import { readSidebarItems, readTitle, type SidebarItem } from "../api/sidebar-items-client";
 import { Sidebar, type PanelChatProps, type SidebarBreakdownProps, type SidebarInsightsProps } from "./Sidebar";
 import { lazyTab } from "./lazy-tab";
 import { openFeedback } from "../feedback-open";
 import { LoadError, errorText } from "../ui/load-error";
+import { RetryError } from "../ui/retry-error";
 import type { PanelChatConfig } from "./panel-chat-entry";
 import type { BreakdownConfig } from "./breakdown-entry";
 import { foreignItems, joinIds, parsePanelConfig, type PanelConfig } from "./panel-logic";
@@ -108,20 +109,33 @@ function fallbackItem(cfg: PanelConfig, project: string): SidebarItem {
 function Loader() {
   const [ready, setReady] = useState<Loaded | { foreign: number[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The project's settings couldn't be read: an error with Try again, and nothing is analyzed or sent (rule 18).
+  const [settingsError, setSettingsError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     void (async () => {
       try {
-        await initSdk();
+        await initSdk({ reportsLoad: true });
         // From the menu's or the field panel's iframe via the host: validated before anything is used.
         const cfg = parsePanelConfig(SDK.getConfiguration());
         if (!cfg) throw new Error(t("insights.badConfig"));
-        // On/off for the project, read before anything is analyzed; a read error → on (never locked out).
+        // On/off for the project, read before anything is analyzed. A read error is never read as on (fail closed).
         const [orgUrl, on] = await Promise.all([
           adoOrgBaseUrl().catch(() => undefined),
           Promise.resolve()
             .then(getDataStore)
-            .then((ds) => loadActivation(ds, cfg.projectId), () => true),
+            .then((ds) => loadActivation(ds, cfg.projectId))
+            .then(
+              (value) => ({ value }),
+              (e: unknown) => ({ failed: errorText(e) }),
+            ),
         ]);
+        if ("failed" in on) {
+          // The page itself loaded: it shows the error and the retry instead of the panel.
+          setSettingsError(on.failed);
+          SDK.notifyLoadSucceeded();
+          return;
+        }
         const project = currentProjectName();
         // The header's data and the current-project check, with the user's own token.
         const items = orgUrl ? await readSidebarItems(cfg.workItemIds, { adoBaseUrl: orgUrl, getToken }).catch(() => null) : null;
@@ -131,7 +145,7 @@ function Loader() {
         setReady(
           foreign.length > 0
             ? { foreign }
-            : { cfg, items: items?.length ? items : [fallbackItem(cfg, project)], read: !!items?.length, orgUrl, off: !on },
+            : { cfg, items: items?.length ? items : [fallbackItem(cfg, project)], read: !!items?.length, orgUrl, off: !on.value },
         );
         SDK.notifyLoadSucceeded();
       } catch (e) {
@@ -145,8 +159,19 @@ function Loader() {
         }
       }
     })();
-  }, []);
+  }, [retry]);
   if (error) return <LoadError message={error} />;
+  if (settingsError) {
+    return (
+      <RetryError
+        message={settingsError}
+        onRetry={() => {
+          setSettingsError(null);
+          setRetry((r) => r + 1);
+        }}
+      />
+    );
+  }
   if (!ready) return null;
   if ("foreign" in ready) {
     return (

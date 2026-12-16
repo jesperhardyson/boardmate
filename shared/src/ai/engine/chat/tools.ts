@@ -1382,7 +1382,8 @@ export async function executeTool(
 async function dispatchTool(name: string, argumentsJson: string, ctx: ToolExecContext): Promise<ToolResult> {
   let args: Record<string, unknown>;
   try {
-    const parsed: unknown = JSON.parse(argumentsJson);
+    // A tool without parameters may come with empty arguments (some servers send "" instead of "{}").
+    const parsed: unknown = argumentsJson.trim() === "" ? {} : JSON.parse(argumentsJson);
     args =
       typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
         ? (parsed as Record<string, unknown>)

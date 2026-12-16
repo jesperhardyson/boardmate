@@ -250,3 +250,19 @@ test("setup checklist: a personal key counts as connected; hidden when set up an
   render(<CollectionSettings {...props({ loadAiSetup: () => new Promise(() => {}) })} />);
   expect(screen.queryByRole("region", { name: "Set up Boardmate" })).toBeNull();
 });
+
+test("the AI summary and the setup checklist refresh after the AI connection panel saves", async () => {
+  let setup: AiSetup = NONE;
+  const loadAiSetup = vi.fn(async () => setup);
+  render(<CollectionSettings {...props({ initialTab: "ai", loadAiSetup, loadOverview: async () => noneOn })} />);
+  await screen.findByText("Not set up · share a key, or each person adds their own");
+  within(await screen.findByRole("region", { name: "Set up Boardmate" })).getByText("0 of 2 done");
+  fireEvent.click(await screen.findByRole("radio", { name: /Shared key/ }));
+  fireEvent.input(screen.getByLabelText(/Model/), { target: { value: "gpt-5-mini" } });
+  fireEvent.input(screen.getByLabelText(/API key/), { target: { value: "k" } });
+  setup = SHARED;
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await screen.findByText("Shared key · OpenAI · gpt-5-mini");
+  expect(loadAiSetup).toHaveBeenCalledTimes(2);
+  await waitFor(() => within(screen.getByRole("region", { name: "Set up Boardmate" })).getByText("1 of 2 done"));
+});

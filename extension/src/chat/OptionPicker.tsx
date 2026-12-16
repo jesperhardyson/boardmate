@@ -10,6 +10,16 @@ export const CHOICE_BUTTONS_MAX = 6;
 
 const textOf = (o: PickerOption) => o.label ?? o.value;
 
+/** The visible options in runs of the same group: a run with a group gets its heading, one without has none. */
+function segments(visible: readonly PickerOption[]): { header: string | null; rows: { o: PickerOption; i: number }[] }[] {
+  const out: { header: string | null; rows: { o: PickerOption; i: number }[] }[] = [];
+  visible.forEach((o, i) => {
+    if (i === 0 || o.group !== visible[i - 1]!.group) out.push({ header: o.group || null, rows: [] });
+    out[out.length - 1]!.rows.push({ o, i });
+  });
+  return out;
+}
+
 export interface OptionPickerProps {
   label: string;
   /** ID of a visible label that gives the name (aria-labelledby); otherwise aria-label={label}. */
@@ -122,7 +132,6 @@ export function OptionPicker({ label, labelledBy, value, placeholder, options, o
   const listId = `${id}-list`;
   const optionId = (i: number) => `${id}-opt-${i}`;
   const warningId = `${id}-warning`;
-  let group: string | undefined;
 
   return (
     <div className="picker">
@@ -153,17 +162,11 @@ export function OptionPicker({ label, labelledBy, value, placeholder, options, o
         // Clicks in the popup (headings, scrollbar) must not take focus from the field.
         <div className="picker-popup" onMouseDown={(e) => e.preventDefault()}>
           <ul id={listId} role="listbox" aria-label={labelledBy ? undefined : label} aria-labelledby={labelledBy} className="picker-list">
-            {visible.map((o, i) => {
-              const header = o.group && o.group !== group ? o.group : null;
-              group = o.group;
-              return [
-                header ? (
-                  <li key={`g-${header}`} role="presentation" className="picker-group">
-                    {header}
-                  </li>
-                ) : null,
+            {segments(visible).map((seg, si) => {
+              const rows = seg.rows.map(({ o, i }) => (
                 <li
-                  key={`o-${o.value}`}
+                  // By position: the same value can be in two groups (the current sprint and All).
+                  key={`o-${i}`}
                   id={optionId(i)}
                   role="option"
                   aria-selected={o.value === value}
@@ -175,8 +178,20 @@ export function OptionPicker({ label, labelledBy, value, placeholder, options, o
                   }}
                 >
                   {textOf(o)}
-                </li>,
-              ];
+                </li>
+              ));
+              if (!seg.header) return rows;
+              // A heading names its group (role=group in the listbox); the visible heading isn't read twice.
+              return (
+                <li key={`g-${si}`} role="group" aria-label={seg.header} className="picker-grouped">
+                  <div className="picker-group" aria-hidden="true">
+                    {seg.header}
+                  </div>
+                  <ul role="none" className="picker-sublist">
+                    {rows}
+                  </ul>
+                </li>
+              );
             })}
           </ul>
           {visible.length === 0 && <p className="picker-note">{t("picker.empty")}</p>}

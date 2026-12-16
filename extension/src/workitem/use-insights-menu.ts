@@ -41,11 +41,19 @@ export function useInsightsMenu(p: {
   /** The rule checks and a saved report for the work item's current revision (a stale response is ignored). */
   function refresh(): void {
     const mine = ++seq.current;
-    void p.deps.fetchRules(p.projectId, p.workItemId).then((r) => {
-      if (mine !== seq.current || !r) return;
-      setRules(r);
-      setReport(loadReport(p.projectId, p.workItemId, r));
-    });
+    void p.deps.fetchRules(p.projectId, p.workItemId).then(
+      (r) => {
+        if (mine !== seq.current || !r) return;
+        setRules(r);
+        setReport(loadReport(p.projectId, p.workItemId, r));
+      },
+      () => {
+        // The checks couldn't be read: no number rather than one for an older revision.
+        if (mine !== seq.current) return;
+        setRules(null);
+        setReport(null);
+      },
+    );
   }
 
   useEffect(() => {

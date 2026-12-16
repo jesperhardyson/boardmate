@@ -211,6 +211,11 @@ test("an Insights section that couldn't be read shows the error and is never cou
   within(screen.getByRole("region", { name: /^Insights/ })).getByRole("alert");
 });
 
+test("a Break down section that couldn't be read shows the error and is never saved", async () => {
+  render(<ProjectSettings {...props({ saved: saved({ generator: null }), initialTab: "generator" })} />);
+  within(screen.getByRole("region", { name: /^Break down/ })).getByRole("alert");
+});
+
 test("a field choice in the table becomes an unsaved change and is saved with the save bar", async () => {
   const persist = persisters();
   render(<ProjectSettings {...props({ persist, initialTab: "fields" })} />);

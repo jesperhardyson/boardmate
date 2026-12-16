@@ -188,6 +188,13 @@ settings show up in the panel within a few minutes. This is also where you choos
 sprint from the parent** (off: the project's root area and root iteration).
 
 ## Project settings
+**Who can change settings:** the settings pages are for project and organization administrators, but Boardmate does not
+enforce that. Project settings, the organization's scope, project context, hidden templates and the organization and
+project prompt templates are stored in shared extension data that any user of the extension can write. Anyone with the
+extension could change them through Azure DevOps' REST API, and the change takes effect for everyone without a
+confirmation. Only changes to the AI connection are confirmed by each user. None of these settings can set an
+address, a key or a permission. See the threat model in `docs/security/threat-model.md`.
+
 The project's settings are one page: **Activation** at the top and five panels that expand
 with a click – **Insights**, **Break down work item**, **Sources**,
 **Prompt templates** and **Fields and roles**. Each panel shows a summary even when
@@ -519,15 +526,17 @@ project access.
 ## Send feedback
 Found a bug or have an idea? Choose **Send feedback** in the Boards hub's menu, in the Boardmate sidebar's header or
 in the field panel's **More actions** (…) menu. It opens a new issue on GitHub in a new tab, with technical details
-filled in: where you opened it (hub, sidebar or field panel), the extension version and the last error message shown
-on that page, if any. Nothing is sent until you submit the issue on GitHub, and you can edit or remove anything first.
+filled in: where you opened it (hub, sidebar or field panel), the extension version and whether an error was showing on
+that page (never the message itself). Nothing is sent until you submit the issue on GitHub, and you can edit or remove anything first.
 The issue is public, so don't paste confidential work item content. You need a GitHub account to submit it.
 
 ## Where your data lives
 - Boardmate has no server. It runs in your browser, inside Azure DevOps, and Hardyson receives no content, usage data
   or telemetry.
 - Your work items, wiki pages and code are read with your own Azure DevOps sign-in and used to answer you. They are
-  never stored by Boardmate.
+  not stored by Boardmate, except the Insights report: the latest report per analyzed work item (check results and short
+  texts from the work item and its comments, such as decisions and open questions) is stored in the organization's
+  extension data and is readable by everyone who uses the extension, including people without access to that project.
 - AI requests go from your browser straight to the AI provider of your personal key or of the organization's shared key,
   so where they are processed depends on that provider and its region, under your agreement with it.
 - Settings (the AI connection, project settings, field mapping and prompt templates) are stored in Azure DevOps'

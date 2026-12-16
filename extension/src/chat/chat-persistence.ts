@@ -1,3 +1,4 @@
+import { markedSourceKeys } from "./source-marker";
 import { isPathRef, MAX_PATH_REFS, type ChatTurn, type PathRef, type SourceRef, type WorkItemRef, type WorkItemTypeAppearance } from "@boardmate/shared";
 import { isCodeCardShape, isItemShape, isRecord, parseSource } from "./chunk-shapes";
 import { countQuestions, isToolName, saveQuestion } from "./test-questions";
@@ -450,10 +451,11 @@ export function saveChat(projectId: string, chat: PersistedChat): void {
     .slice(-MAX_PATH_REFS)
     .map(({ kind, path }) => ({ kind, path }));
   // Like the paths: only sources some turn mentions (others never become chips anyway).
+  const marked = markedSourceKeys(history.map((turn) => turn.content));
   const sources = (chat.sources ?? [])
-    .filter((src) => history.some((turn) => turn.content.includes(`[source:${src.key}]`)))
+    .filter((src) => marked.has(src.key.toLowerCase()))
     .slice(-MAX_PATH_REFS)
-    .map(({ key, kind, title, url }) => ({ key, kind, title, url }));
+    .map(({ key, kind, title, url, detail }) => ({ key, kind, title, url, ...(typeof detail === "string" && { detail }) }));
   // Same limit as on read — otherwise the whole chat would be rejected next time.
   const team = chat.defaultTeam;
   const defaultTeam = team && team.length <= MAX_TEAM_LENGTH ? team : undefined;

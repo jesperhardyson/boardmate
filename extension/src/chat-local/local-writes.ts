@@ -34,7 +34,8 @@ async function callerFor(deps: LocalWritesDeps): Promise<AdoCaller> {
 
 /**
  * Creates the work item the user approved in the chat's card. Throws an Error with the reason, or a MaybeCreatedError
- * when the work item may have been created (a 502 or 504), so the user never retries blindly.
+ * when the work item may have been created (the create was sent and its outcome is unknown), so the user never retries
+ * blindly. A failed check before the create (for example the parent check) created nothing and is a plain Error.
  */
 export async function localCreateWorkItem(req: CreateWorkItemRequest, deps: LocalWritesDeps): Promise<CreateWorkItemResponse> {
   const check = checkCreateWorkItemRequest(req);
@@ -54,7 +55,7 @@ export async function localCreateWorkItem(req: CreateWorkItemRequest, deps: Loca
     { token: caller.token, projectId, adoBaseUrl: caller.ado.ado, fetchFn },
   );
   if (result.ok) return result.item;
-  if (result.status === 502) throw new MaybeCreatedError(t("chat.createMaybeCreated"));
+  if (result.maybeCreated) throw new MaybeCreatedError(t("chat.createMaybeCreated"));
   throw new Error(result.error);
 }
 

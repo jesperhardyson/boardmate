@@ -51,9 +51,10 @@ export function panelSummaries(d: SettingsState, ctx: SummaryContext): Record<Pa
       : { text: t("sum.insightsOff"), ...onOff(false) };
 
   const known = new Set(ctx.discovered.map(pairKey));
-  const enabledPairs = d.generator.pairs.filter((p) => known.has(pairKey(p))).length;
-  const generator: PanelSummary =
-    ctx.discovered.length === 0
+  const enabledPairs = d.generator ? d.generator.pairs.filter((p) => known.has(pairKey(p))).length : 0;
+  const generator: PanelSummary = !d.generator
+    ? unknown
+    : ctx.discovered.length === 0
       ? { text: t("sum.generatorNone"), ...onOff(false) }
       : { text: fill(t("sum.generator"), { n: enabledPairs, total: ctx.discovered.length }), ...onOff(enabledPairs > 0) };
 

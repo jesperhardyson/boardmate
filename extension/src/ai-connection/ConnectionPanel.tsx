@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { AI_PROVIDER_PRESETS, type AiProviderKind } from "@boardmate/shared/src/ai-provider";
 import { CONNECTION as T } from "../i18n/en-connection";
-import { cleanAddress, keyOptional, parsePersonalConnection, parseSharedConnection, type ConnectionStore } from "./connection";
+import { cleanAddress, keyOptional, parsePersonalConnection, parseSharedConnection, SharedConflict, versionOf, type ConnectionStore, type SharedVersion } from "./connection";
 import "./connection.css";
 
 // Where a key is saved. The key input is uncontrolled: the key is read from the DOM on Save and never put in state.
@@ -19,10 +19,14 @@ const PROVIDERS: Record<Mode, AiProviderKind[]> = {
 export interface ConnectionPanelProps {
   store: ConnectionStore;
   modes?: Mode[];
+  /** After a setting was saved or removed (for example to refresh a summary of the AI setup). */
+  onSaved?: () => void;
 }
 
-export function ConnectionPanel({ store, modes = ["personal", "shared"] }: ConnectionPanelProps) {
+export function ConnectionPanel({ store, modes = ["personal", "shared"], onSaved }: ConnectionPanelProps) {
   const [saved, setSaved] = useState<Record<Mode, Saved> | null>(null);
+  // The shared document's version from this panel's read, sent with a save so someone else's change isn't overwritten.
+  const sharedVersion = useRef<SharedVersion>(null);
   const [readFailed, setReadFailed] = useState(false);
   const [mode, setMode] = useState<Mode>(modes[0] ?? "personal");
 
@@ -38,6 +42,7 @@ export function ConnectionPanel({ store, modes = ["personal", "shared"] }: Conne
           c ? { provider: c.provider, model: c.model, baseUrl: c.baseUrl, hasKey: c.apiKey !== "" } : null;
         const next = { personal: brief(parsePersonalConnection(personal)), shared: brief(parseSharedConnection(shared)) };
         if (!live) return;
+        sharedVersion.current = versionOf(shared);
         setSaved(next);
         if (next.shared && !next.personal && modes.includes("shared")) setMode("shared");
       } catch {
@@ -72,12 +77,31 @@ export function ConnectionPanel({ store, modes = ["personal", "shared"] }: Conne
           ))}
         </div>
       )}
-      <ModeForm key={mode} mode={mode} store={store} saved={saved[mode]} onSaved={(s) => setSaved({ ...saved, [mode]: s })} />
+      <ModeForm
+        key={mode}
+        mode={mode}
+        store={store}
+        saved={saved[mode]}
+        version={sharedVersion}
+        onSaved={(s) => {
+          setSaved({ ...saved, [mode]: s });
+          onSaved?.();
+        }}
+      />
     </div>
   );
 }
 
-function ModeForm({ mode, store, saved, onSaved }: { mode: Mode; store: ConnectionStore; saved: Saved; onSaved: (s: Saved) => void }) {
+interface ModeFormProps {
+  mode: Mode;
+  store: ConnectionStore;
+  saved: Saved;
+  /** The shared document's version from the panel's read (updated after this panel's own saves). */
+  version: { current: SharedVersion };
+  onSaved: (s: Saved) => void;
+}
+
+function ModeForm({ mode, store, saved, version, onSaved }: ModeFormProps) {
   const [provider, setProvider] = useState<AiProviderKind>(saved?.provider ?? "openrouter");
   const [message, setMessage] = useState<{ role: "status" | "alert"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -112,12 +136,13 @@ function ModeForm({ mode, store, saved, onSaved }: { mode: Mode; store: Connecti
       const value = { provider, model, apiKey, ...(editable ? { baseUrl } : {}) };
       const parsed = mode === "shared" ? parseSharedConnection(value) : parsePersonalConnection(value);
       if (!parsed) return setMessage({ role: "alert", text: T.invalid });
-      await (mode === "shared" ? store.writeShared(value) : store.writePersonal(value));
+      if (mode === "shared") version.current = (await store.writeShared(value, version.current)) ?? null;
+      else await store.writePersonal(value);
       if (keyRef.current) keyRef.current.value = "";
       onSaved({ provider, model, baseUrl: parsed.baseUrl, hasKey: value.apiKey !== "" });
       setMessage({ role: "status", text: T.didSave });
-    } catch {
-      setMessage({ role: "alert", text: T.saveFailed });
+    } catch (e) {
+      setMessage({ role: "alert", text: e instanceof SharedConflict ? T.conflict : T.saveFailed });
     } finally {
       setBusy(false);
     }
@@ -129,6 +154,7 @@ function ModeForm({ mode, store, saved, onSaved }: { mode: Mode; store: Connecti
     setMessage(null);
     try {
       await (mode === "shared" ? store.clearShared() : store.clearPersonal());
+      if (mode === "shared") version.current = null;
       onSaved(null);
       setMessage({ role: "status", text: hadKey ? T.didRemove : T.didRemoveSetting });
     } catch {

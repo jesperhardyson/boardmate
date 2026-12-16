@@ -126,6 +126,21 @@ test("group headings are shown once per group", () => {
   expect(screen.getAllByText("Current sprint")).toHaveLength(1);
 });
 
+test("each group heading names a role=group holding its options; the same value in two groups shows in both", () => {
+  const options: PickerOption[] = [
+    { value: "Project\\Team\\Sprint 5", group: "Current sprint" },
+    { value: "Project\\Team\\Sprint 5", group: "All" },
+    { value: "Project", group: "All" },
+  ];
+  render(<Harness options={options} />);
+  key("ArrowDown");
+  const current = screen.getByRole("group", { name: "Current sprint" });
+  const all = screen.getByRole("group", { name: "All" });
+  expect([...current.querySelectorAll("[role=option]")].map((o) => o.textContent)).toEqual(["Project\\Team\\Sprint 5"]);
+  expect([...all.querySelectorAll("[role=option]")].map((o) => o.textContent)).toEqual(["Project\\Team\\Sprint 5", "Project"]);
+  expect(screen.getAllByRole("option")).toHaveLength(3);
+});
+
 test("no matches shows No matches", () => {
   render(<Harness />);
   fireEvent.input(box(), { target: { value: "zzz" } });

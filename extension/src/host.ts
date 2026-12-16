@@ -5,11 +5,11 @@ import type { PathRef } from "@boardmate/shared";
 import type { DataStore } from "./settings/settings-store";
 import type { FieldWriter } from "./workitem/apply";
 import { formValueText } from "./workitem/form-value";
-import { SETTINGS_CONFLICT, SETTINGS_READ_FAILED, WRITE_REFUSED } from "./i18n/en-host";
+import { SETTINGS_CONFLICT, SETTINGS_READ_FAILED, SETTINGS_WRITE_FAILED, WRITE_REFUSED } from "./i18n/en-host";
 import { fieldTitle } from "./i18n/field-names";
 import { fill } from "./i18n/en";
 import { openSidebar, PANEL_SIZE_LARGE } from "./host-panel";
-import { adoUrlsFor, adoUrlsForCollection, type AdoUrls } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
+import { adoUrlsFor, adoUrlsForCollection, isServicesHost, type AdoUrls } from "@boardmate/shared/src/ai/engine/auth/ado-urls";
 
 // Stable contribution IDs (the package's enums are AMD modules that don't bundle cleanly;
 // the values are stable). Verified live against ADO Services.
@@ -42,7 +42,7 @@ export function currentProjectId(): string {
  * the SDK's location service (`getServiceLocation()` without arguments = the root URL for
  * the page's host — the same one azure-devops-extension-api's getClient uses), so
  * it's right on ADO Server (for example `https://ado.contoso.local/tfs/DefaultCollection`).
- * Only http(s) is accepted, and on Services only https. On Server the cleaned URL must also pass
+ * Only http(s) is accepted, and on Services only https on a Microsoft host (dev.azure.com, *.visualstudio.com). On Server the cleaned URL must also pass
  * adoUrlsForCollection (the same check resolveAdoUrls makes), so a Services host, a trailing-dot host and the like
  * are refused on every path that sends the token, not only the ones that go through resolveAdoUrls. If that fails:
  * - Services: `https://dev.azure.com/{org}` (that address is always right there);
@@ -59,6 +59,7 @@ export async function resolveAdoBaseUrl(deps: {
     const url = new URL(await deps.getLocation());
     if (url.protocol === "https:" || (!deps.isHosted && url.protocol === "http:")) {
       const base = `${url.origin}${url.pathname}`.replace(/\/+$/, "");
+      if (deps.isHosted && !isServicesHost(url.hostname)) throw new Error("not a Services host");
       if (!deps.isHosted) adoUrlsForCollection(base, { allowHttp: true }); // throws on an invalid collection URL
       return base;
     }
@@ -330,12 +331,15 @@ const errorText = (e: unknown): string =>
     : String(e);
 
 /**
- * __etag per document from the iframe's FIRST read (null = didn't exist), updated
- * after our own saves. The save sends it, so a change by someone
- * else since the page loaded makes the save fail instead of
- * silently overwriting (saveSettings rereads the document right before it writes).
+ * __etag per document from the iframe's LATEST read (null = didn't exist), updated after our own saves. A save
+ * sends it (or the __etag the saved value carries from the caller's own read), so a change by someone else since
+ * that read makes the save fail instead of silently overwriting. Every read refreshes it: callers that read,
+ * merge and write (saveSettings, the shared Insights report) then write on top of what they just read, and a
+ * conflict doesn't stick for the iframe's life.
  */
 const knownEtags = new Map<string, unknown>();
+
+const hasEtag = (v: unknown): boolean => typeof v === "string" || typeof v === "number";
 
 export async function getDataStore(): Promise<DataStore> {
   const mgr = await extensionDataManager();
@@ -354,15 +358,14 @@ export async function getDataStore(): Promise<DataStore> {
   return {
     async getValue<T>(key: string): Promise<T | undefined> {
       const found = await readDoc(key);
-      if (!knownEtags.has(key)) knownEtags.set(key, found ? found.etag : null);
+      knownEtags.set(key, found ? found.etag : null);
       return found ? (found.doc as T) : undefined;
     },
     async setValue<T>(key: string, value: T): Promise<void> {
-      // The etag from the first read; if the key hasn't been read here, it's read now.
-      // (An update without a matching __etag is refused by ADO — observed: 400.)
-      const etag = knownEtags.has(key) ? knownEtags.get(key) : ((await readDoc(key))?.etag ?? null);
-      // The value may carry a fresher __etag (read just before) — it's never used.
-      const { __etag: _ignored, ...rest } = value as Record<string, unknown>;
+      // The value's own __etag (the caller's read) wins; else the etag from the latest read here; if the key
+      // hasn't been read here, it's read now. (An update without a matching __etag is refused by ADO — observed: 400.)
+      const { __etag: own, ...rest } = value as Record<string, unknown>;
+      const etag = hasEtag(own) ? own : knownEtags.has(key) ? knownEtags.get(key) : ((await readDoc(key))?.etag ?? null);
       try {
         const saved = (await mgr.setDocument(SETTINGS_COLLECTION, {
           ...rest,
@@ -375,7 +378,7 @@ export async function getDataStore(): Promise<DataStore> {
         // Has the document changed since we read it? Then it's a conflict, not an unknown error.
         const now = await readDoc(key).catch(() => undefined);
         if (now !== undefined && (now?.etag ?? null) !== etag) throw new Error(SETTINGS_CONFLICT);
-        throw e;
+        throw new Error(fill(SETTINGS_WRITE_FAILED, { error: errorText(e) }));
       }
     },
   };

@@ -40,6 +40,9 @@ export const enPanel = {
   "provenance.standard": "Standard",
   "provenance.project": "Project template",
   "provenance.org": "Organization template",
+  // The work item belongs to another project than the page's (the page's settings and templates don't apply).
+  "panel.otherProject": "Boardmate isn't available for work items from another project.",
+  "panel.retry": "Try again",
 } as const;
 
 const all = { ...en, ...enForm, ...enPanel };

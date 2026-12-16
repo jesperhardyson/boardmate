@@ -92,11 +92,13 @@ test("screen readers: the log is a live region, the typing indicator and status 
   const g = gated();
   const { container } = render(<ChatPanel store={chatStore} run={g.run} onApproveProposal={vi.fn()} />);
   const log = container.querySelector(".chat-log")!;
+  // The log isn't live itself (a streamed answer would be read delta by delta, and the cards' statuses twice).
   expect(log.getAttribute("role")).toBe("log");
-  expect(log.getAttribute("aria-live")).toBe("polite");
+  expect(log.getAttribute("aria-live")).toBe("off");
   ask("hi");
   const typing = await screen.findByRole("status", { name: t("chat.typing") });
   expect(typing.closest("[data-testid=chat-typing]")).not.toBeNull();
+  expect(typing.textContent).toBe(t("chat.typing"));
   g.push({ type: "status", text: "Using get_work_item…" });
   expect((await screen.findByTestId("chat-status")).getAttribute("role")).toBe("status");
   g.push({ type: "error", message: "backend responded 500" });
@@ -4261,3 +4263,58 @@ test("two Assigned To changes in one answer: ONE table card; Apply 2 writes both
   await waitFor(() => expect(container.querySelectorAll("tbody .is-ok")).toHaveLength(2));
 });
 
+
+test("a run that throws mid-answer shows the generic error and marks the answer interrupted", async () => {
+  async function* run(): AsyncIterable<SseChunk> {
+    yield { type: "delta", text: "Half an answer" };
+    throw new Error("network went away");
+  }
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  render(<ChatPanel store={chatStore} run={run} onApproveProposal={vi.fn()} projectId="p1" />);
+  fireEvent.input(screen.getByPlaceholderText(t("chat.placeholder")), { target: { value: "hello" } });
+  fireEvent.click(screen.getByText(t("chat.send")));
+  expect(await screen.findByText(t("error.generic"))).toBeTruthy();
+  expect(screen.getByText("Half an answer")).toBeTruthy();
+  expect(screen.getByText(t("chat.interrupted"))).toBeTruthy();
+  expect(screen.queryByTestId("chat-sending")).toBeNull();
+  log.mockRestore();
+});
+
+test("a run that throws after Stop shows no error", async () => {
+  let fail!: (e: Error) => void;
+  async function* run(): AsyncIterable<SseChunk> {
+    yield { type: "delta", text: "Started" };
+    await new Promise((_, reject) => (fail = reject));
+  }
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    render(<ChatPanel store={chatStore} run={run} onApproveProposal={vi.fn()} projectId="p1" />);
+    fireEvent.input(screen.getByPlaceholderText(t("chat.placeholder")), { target: { value: "hello" } });
+    fireEvent.click(screen.getByText(t("chat.send")));
+    await screen.findByText("Started");
+    vi.setSystemTime(Date.now() + 5000);
+    fireEvent.click(screen.getByText(t("chat.stop")));
+    fail(new DOMException("aborted", "AbortError"));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByText(t("error.generic"))).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("screen readers: one status outside the log announces when an answer is ready (not after an error)", async () => {
+  const g = gated();
+  const { container } = render(<ChatPanel store={chatStore} run={g.run} onApproveProposal={vi.fn()} />);
+  const live = container.querySelector("[data-testid=chat-announce]")!;
+  expect(live.getAttribute("role")).toBe("status");
+  expect(live.closest(".chat-log")).toBeNull();
+  expect(live.textContent).toBe("");
+  ask("hi");
+  await screen.findByTestId("chat-sending");
+  g.push({ type: "delta", text: "Hello there" });
+  await screen.findByText("Hello there");
+  expect(live.textContent).toBe("");
+  g.push({ type: "done" });
+  g.finish();
+  await waitFor(() => expect(live.textContent).toBe(t("chat.answerReady")));
+});

@@ -26,7 +26,7 @@ const canonical = new URL(Astro.url.pathname, SITE.url).href;
 const ogPath = (!noindex && ogImagePath(Astro.url.pathname)) || "/og-image.png";
 const ogImage = new URL(ogPath, SITE.url).href;
 const ogAlt = `${SITE.name}: ${heading}`;
-const year = 2026;
+const year = new Date().getFullYear();
 
 const nav = [
   { key: "features", href: "/#features", label: "Features" },
@@ -125,7 +125,7 @@ const nav = [
           <div>
             <h2>Legal</h2>
             <ul>
-              <li><a href="/legal/terms/">Terms of Service</a></li>
+              <li><a href="/legal/terms/">Terms of Service and EULA</a></li>
               <li><a href="/legal/privacy/">Privacy Policy</a></li>
               <li><a href="/legal/dpa/">Data Processing Agreement</a></li>
             </ul>
@@ -140,7 +140,7 @@ const nav = [
         </div>
         <div class="footer-base">
           <span>
-            © {year} {LEGAL.publisher}. All rights reserved.
+            © {year} {LEGAL.publisher}. Licensed under Apache-2.0.
             <a class="footer-version" href={latestAnnouncement.href} data-footer-version>
               {latestAnnouncement.version ? `Boardmate v${latestAnnouncement.version}` : "Boardmate Preview"} · Changelog
             </a>

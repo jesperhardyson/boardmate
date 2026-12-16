@@ -167,3 +167,22 @@ test("the current value: a filled field shows it; a failed read shows no row; ri
   render(<CustomFieldCard proposal={{ ...SP, kind: "html", newValue: "x" }} onApply={vi.fn()} onDone={vi.fn()} onReadCurrent={read} />);
   expect(read).not.toHaveBeenCalled();
 });
+
+test("Apply passes the revision from the card's read, so the write tests what the user saw", async () => {
+  const onApply = vi.fn(async () => null);
+  const onReadCurrent = vi.fn(async () => ({ value: "2", rev: 9 }));
+  render(<CustomFieldCard proposal={{ ...PICK, kind: "number", newValue: "3", allowed: undefined }} onApply={onApply} onDone={vi.fn()} onReadCurrent={onReadCurrent} />);
+  await screen.findByText("2");
+  fireEvent.click(screen.getByRole("button", { name: t("custom.approve") }));
+  await screen.findByText(t("custom.saved"));
+  expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ newValue: "3", rev: 9 }));
+});
+
+test("without a read revision, Apply sends no revision, and never one that came with the suggestion", async () => {
+  const onApply = vi.fn(async () => null);
+  render(<CustomFieldCard proposal={{ ...PICK, kind: "number", newValue: "3", allowed: undefined, rev: 4 }} onApply={onApply} onDone={vi.fn()} onReadCurrent={async () => "2"} />);
+  await screen.findByText("2");
+  fireEvent.click(screen.getByRole("button", { name: t("custom.approve") }));
+  await screen.findByText(t("custom.saved"));
+  expect((onApply.mock.calls as unknown as [object][])[0]![0]).not.toHaveProperty("rev");
+});

@@ -34,6 +34,8 @@ choose.
   person adds their own key for OpenAI, OpenRouter, Azure OpenAI or any OpenAI-compatible service such as LiteLLM.
   A personal key is stored under your own Azure DevOps account and only you can read it.
 - Before a shared AI setting is used, and whenever it changes, each person confirms it; nothing is sent until they do.
+- When the project's Boardmate settings can't be read, Boardmate shows an error with **Try again** and sends nothing.
+- An answer the AI service breaks off shows as an error, never as a finished answer.
 - A **Help** page in the Boards hub shows what Boardmate can do, where to find it and how to get unstuck, with search.
 - **Send feedback** from the Boards hub, the sidebar and the field panel opens a prefilled GitHub issue that you can
   edit before you submit it.

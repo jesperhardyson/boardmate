@@ -54,6 +54,18 @@ test("after a successful save the new value shows even after navigating away and
   expect(textarea.value).toBe("new context");
 });
 
+test("an unsaved Project context draft survives navigating to another tab and back", async () => {
+  render(<App {...baseProps()} initialContext="saved text" />);
+  go("Project context");
+  fireEvent.input(await screen.findByRole("textbox"), { target: { value: "half-written draft" } });
+  go("Chat");
+  go("Help");
+  go("Project context");
+  const textarea = (await screen.findByRole("textbox")) as HTMLTextAreaElement;
+  expect(textarea.value).toBe("half-written draft");
+  expect(screen.getByText("Unsaved changes")).toBeTruthy();
+});
+
 test("the chat history survives navigating to another tab and back", async () => {
   async function* run(): AsyncIterable<SseChunk> {
     yield { type: "delta", text: "answer" };

@@ -1,5 +1,6 @@
 import { ADO_API_VERSION, stripImages } from "../index";
 import { parseSteps, STEPS_FIELD } from "../test-steps";
+import { adoReadFetch } from "./engine/ado-fetch";
 import { htmlToCompactText } from "./html-lines";
 import { acceptanceFieldFor, descriptionFieldFor, type ResolveRole } from "./role-fields";
 
@@ -22,16 +23,23 @@ export interface AdoReadCtx {
   projectId: string;
   adoBaseUrl: string;
   fetchFn: typeof fetch;
+  /** Stops the reads (the dialog closed); each read also has the ADO time limit. */
+  signal?: AbortSignal;
 }
 
 const projectUrl = (ctx: AdoReadCtx, path: string): string => `${ctx.adoBaseUrl}/${encodeURIComponent(ctx.projectId)}/_apis/wit/${path}`;
 
-async function readJson(ctx: AdoReadCtx, label: string, url: string, init: RequestInit = {}): Promise<unknown> {
-  const res = await ctx.fetchFn(url, {
+/** A read with the user's token: no redirects, the ADO time limit, the caller's signal and one retry on 429/503. */
+function adoRead(ctx: AdoReadCtx, url: string, init: RequestInit = {}): Promise<Response> {
+  return adoReadFetch(ctx.fetchFn, url, {
     ...init,
     headers: { Authorization: `Bearer ${ctx.token}`, ...(init.body ? { "Content-Type": "application/json" } : {}) },
-    redirect: "error",
+    ...(ctx.signal ? { signal: ctx.signal } : {}),
   });
+}
+
+async function readJson(ctx: AdoReadCtx, label: string, url: string, init: RequestInit = {}): Promise<unknown> {
+  const res = await adoRead(ctx, url, init);
   if (!res.ok) throw new Error(`${label} responded ${res.status}`);
   return res.json();
 }
@@ -101,12 +109,12 @@ async function readBatch(ids: number[], body: Record<string, unknown>, ctx: AdoR
   return out;
 }
 
-/** The test case and what it is tested against. Throws on ADO errors (the caller answers 502). */
+/**
+ * The test case and what it is tested against. Throws when ADO fails, doesn't answer in time or redirects (the caller
+ * tells the user Azure DevOps isn't responding).
+ */
 export async function readTestCaseContext(id: number, ctx: TestCaseContextCtx): Promise<TestCaseRead> {
-  const res = await ctx.fetchFn(projectUrl(ctx, `workitems/${id}?$expand=relations&api-version=${ADO_API_VERSION}`), {
-    headers: { Authorization: `Bearer ${ctx.token}` },
-    redirect: "error",
-  });
+  const res = await adoRead(ctx, projectUrl(ctx, `workitems/${id}?$expand=relations&api-version=${ADO_API_VERSION}`));
   // No access and missing are the same answer, so we don't reveal what exists.
   if (res.status === 404 || res.status === 401 || res.status === 403) return { kind: "not-found" };
   if (!res.ok) throw new Error(`workitem responded ${res.status}`);

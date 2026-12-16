@@ -74,7 +74,7 @@ test("saving a shared key sends the fields, clears the input and keeps the key o
   fill(/Model/, "m1");
   fill(/API key/, "typed-secret");
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(store.writeShared).toHaveBeenCalledWith({ provider: "openrouter", model: "m1", apiKey: "typed-secret" }));
+  await waitFor(() => expect(store.writeShared).toHaveBeenCalledWith({ provider: "openrouter", model: "m1", apiKey: "typed-secret" }, null));
   await screen.findByRole("status");
   expect((screen.getByLabelText(/API key/) as HTMLInputElement).value).toBe("");
   expect(container.innerHTML).not.toContain("typed-secret");
@@ -118,7 +118,7 @@ test("an admin can share the organization's own server, without a key", async ()
   fill(/Address/, "https://llm.contoso.local/v1");
   fill(/Model/, "qwen");
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(store.writeShared).toHaveBeenCalledWith({ provider: "openai-compatible", model: "qwen", apiKey: "", baseUrl: "https://llm.contoso.local/v1" }));
+  await waitFor(() => expect(store.writeShared).toHaveBeenCalledWith({ provider: "openai-compatible", model: "qwen", apiKey: "", baseUrl: "https://llm.contoso.local/v1" }, null));
 });
 
 test("a fixed provider's key isn't marked optional", async () => {
@@ -262,6 +262,41 @@ test("the saved address is shown, so a model-only edit of your own server needs 
   expect(((await screen.findByLabelText(/Address/)) as HTMLInputElement).value).toBe("https://a/v1");
   fill(/Model/, "qwen2");
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(store.writeShared).toHaveBeenCalledWith({ provider: "openai-compatible", model: "qwen2", apiKey: "k", baseUrl: "https://a/v1" }));
+  await waitFor(() => expect(store.writeShared).toHaveBeenCalledWith({ provider: "openai-compatible", model: "qwen2", apiKey: "k", baseUrl: "https://a/v1" }, null));
   expect(screen.getByRole("status").textContent).toBe("Saved.");
+});
+
+test("a shared save sends the version from the panel's read; someone else's change since then is shown, not overwritten", async () => {
+  const { SharedConflict } = await import("./connection");
+  const store = fakeStore({
+    readShared: vi.fn(async () => ({ provider: "openrouter", model: "m", apiKey: "k", __etag: 4 })),
+    writeShared: vi.fn(async () => {
+      throw new SharedConflict();
+    }),
+  });
+  render(<ConnectionPanel store={store} />);
+  await screen.findByText(/A key is saved/);
+  fill(/Model/, "m2");
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect((await screen.findByRole("alert")).textContent).toMatch(/Someone else changed the shared setting/);
+  expect(vi.mocked(store.writeShared).mock.calls[0]![1]).toBe(4);
+});
+
+test("after a shared save the next save sends the new version, and onSaved runs after a save and a removal", async () => {
+  const onSaved = vi.fn();
+  const store = fakeStore({ writeShared: vi.fn(async () => 9) });
+  render(<ConnectionPanel store={store} onSaved={onSaved} />);
+  await chooseShared();
+  fill(/Model/, "m1");
+  fill(/API key/, "k1");
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await screen.findByText(/A key is saved/);
+  expect(vi.mocked(store.writeShared).mock.calls[0]![1]).toBeNull();
+  fill(/API key/, "k2");
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(store.writeShared).toHaveBeenCalledTimes(2));
+  expect(vi.mocked(store.writeShared).mock.calls[1]![1]).toBe(9);
+  await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(2));
+  fireEvent.click(screen.getByRole("button", { name: /Remove/ }));
+  await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(3));
 });

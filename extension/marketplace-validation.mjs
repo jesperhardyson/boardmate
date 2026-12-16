@@ -37,7 +37,10 @@ export function authorization(token) {
   return /^eyJ[\w-]*\.[\w-]+\.[\w-]*$/.test(token) ? `Bearer ${token}` : "Basic " + Buffer.from(":" + token).toString("base64");
 }
 
-/** The extension from the gallery; null when the gallery is briefly unavailable (5xx, network): poll again. */
+/**
+ * The extension from the gallery; null when the answer is transient: poll again. That is a 5xx, a network error,
+ * 429 (throttled) and 404 (a just-published extension can take a moment to show up).
+ */
 export async function fetchExtension(publisher, extensionId, token, fetchFn = fetch) {
   const url =
     `https://marketplace.visualstudio.com/_apis/gallery/publishers/${encodeURIComponent(publisher)}` +
@@ -51,7 +54,7 @@ export async function fetchExtension(publisher, extensionId, token, fetchFn = fe
   } catch {
     return null;
   }
-  if (res.status >= 500) return null;
+  if (res.status >= 500 || res.status === 404 || res.status === 429) return null;
   if (!res.ok) throw new Error(`Marketplace answered ${res.status}`);
   return res.json();
 }
@@ -79,9 +82,17 @@ async function main() {
       console.error(`Marketplace validation of ${extensionId} ${version} still pending after 10 minutes. Gallery has: ${describeVersions(extension)}`);
       process.exit(1);
     }
-    console.log(extension === null ? "The gallery is briefly unavailable; polling again…" : `Validation pending… gallery has: ${describeVersions(extension)}`);
+    console.log(extension === null ? "The gallery has no answer yet (unavailable, throttled or not listed yet); polling again…" : `Validation pending… gallery has: ${describeVersions(extension)}`);
     await new Promise((r) => setTimeout(r, 15_000));
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) await main();
+if (import.meta.url === `file://${process.argv[1]}`) {
+  try {
+    await main();
+  } catch (error) {
+    // A definite refusal (401, 403, a redirect…): say what happened instead of an unhandled-rejection trace.
+    console.error(`Could not check Marketplace validation: ${error instanceof Error ? error.message : String(error)}`);
+    process.exit(1);
+  }
+}

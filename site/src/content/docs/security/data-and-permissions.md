@@ -24,11 +24,20 @@ content, usage data or telemetry. Your browser talks to only two kinds of servic
 
 ## What is stored, and where
 
-Work items, wiki pages and code are read to answer you and **never stored** by Boardmate. What Boardmate keeps is
-stored in Azure DevOps or in your browser:
+Work items, wiki pages and code are read to answer you and are not stored by Boardmate, with one exception: the
+Insights report (below). What Boardmate keeps is stored in Azure DevOps or in your browser:
 
 - **In Azure DevOps' extension data:** the AI connection (a personal key under your own account, or the organization's
   shared key), project settings, field mapping and prompt templates.
+- **Insights reports, also in extension data:** the latest report for each analyzed work item is saved so the same
+  revision shows the same result. It holds the check results and short texts written from the work item and its
+  comments, such as decisions, open questions and check details. It is stored for the whole organization and
+  **readable by everyone who uses the extension in it**, including people who have no access to that project.
+  Don't run Insights on work items whose content must not leave the project.
+- **Shared settings can be changed by any user of the extension.** Project settings, the organization's scope, project
+  context and prompt templates are in the same shared storage. Anyone who uses the extension could change them through
+  Azure DevOps' REST API, and the change takes effect for everyone without a confirmation. Boardmate treats them as
+  untrusted: they never set an address, a key or a permission.
 - **In your browser tab:** the chat conversation, which is gone when you close the tab.
 - **In your browser:** test questions you choose to save yourself, until you clear them.
 
