@@ -443,3 +443,15 @@ test("a refused key says so, and a server that wants a key when none was sent sa
   clickTest();
   await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/didn't accept the key/));
 });
+
+test("changing the provider clears the last test's result", async () => {
+  stubFetch(async () => new Response("", { status: 401 }));
+  render(<ConnectionPanel store={fakeStore()} modes={["personal"]} />);
+  await screen.findByLabelText(/API key/);
+  fill(/Model/, "m1");
+  fill(/API key/, "k");
+  clickTest();
+  expect((await screen.findByRole("alert")).textContent).toMatch(/didn't accept the key/);
+  fireEvent.change(screen.getByLabelText(/Provider/), { target: { value: "openai" } });
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+});

@@ -202,7 +202,11 @@ function ModeForm({ mode, store, saved, version, onSaved }: ModeFormProps) {
       {mode === "shared" && <p className="dt-note dt-warning" role="note">{T.risk}</p>}
       <div className="dt-field">
         <label htmlFor="aic-provider">{T.provider}</label>
-        <select id="aic-provider" value={provider} onChange={(e) => setProvider(e.currentTarget.value as AiProviderKind)}>
+        <select id="aic-provider" value={provider} onChange={(e) => {
+            setProvider(e.currentTarget.value as AiProviderKind);
+            // The last test's or save's result was about the other provider.
+            setMessage(null);
+          }}>
           {PROVIDERS[mode].map((p) => <option key={p} value={p}>{T.providers[p]}</option>)}
         </select>
       </div>
