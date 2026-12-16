@@ -1,5 +1,6 @@
 // Tests an AI connection from the panel's form before it is saved: one small request to the address in the form, and
-// a typed result. Nothing is stored. Loaded lazily from the panel's Test button.
+// a typed result. Nothing is stored. Part of the panel's chunk (a chunk of its own split esbuild's runtime helpers into
+// workitem's initial script).
 import { AI_PROVIDER_PRESETS, type AiProviderKind } from "@boardmate/shared/src/ai-provider";
 import { aiKeyHeaders, fetchWithoutRedirect } from "@boardmate/shared/src/ai/openai-compatible";
 

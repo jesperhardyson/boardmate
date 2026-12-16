@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { AI_PROVIDER_PRESETS, type AiProviderKind } from "@boardmate/shared/src/ai-provider";
 import { CONNECTION as T } from "../i18n/en-connection";
-import { cleanAddress, keyOptional, parsePersonalConnection, parseSharedConnection, SharedConflict, versionOf, type ConnectionStore, type SharedVersion } from "./connection";
+import { CONNECTION_TEST as TT } from "../i18n/en-connection-test";
+import { cleanAddress, keyOptional, parsePersonalConnection, parseSharedConnection, SharedConflict, versionOf, type ConnectionFields, type ConnectionStore, type SharedVersion } from "./connection";
+import { testConnection, type TestResult } from "./connection-test";
 import "./connection.css";
 
-// Where a key is saved. The key input is uncontrolled: the key is read from the DOM on Save and never put in state.
-// It stays in the field when a save fails and is cleared when it succeeds. A saved key is never shown again.
+// Where a key is saved. The key input is uncontrolled: the key is read from the DOM on Save and Test and never put in
+// state. It stays in the field when a save fails or after a test, and is cleared when a save succeeds. A saved key is
+// never shown again.
 
 type Mode = "personal" | "shared";
 /** What the panel knows about a saved setting: never the key, only whether one is saved. The address isn't secret. */
 type Saved = { provider: AiProviderKind; model: string; baseUrl: string; hasKey: boolean } | null;
+type Message = { role: "status" | "alert"; text: string };
 
 const PROVIDERS: Record<Mode, AiProviderKind[]> = {
   personal: ["openrouter", "openai", "azure-openai", "openai-compatible"],
@@ -103,8 +107,10 @@ interface ModeFormProps {
 
 function ModeForm({ mode, store, saved, version, onSaved }: ModeFormProps) {
   const [provider, setProvider] = useState<AiProviderKind>(saved?.provider ?? "openrouter");
-  const [message, setMessage] = useState<{ role: "status" | "alert"; text: string } | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
   const [busy, setBusy] = useState(false);
+  // A second click on Test before the button is disabled sends nothing.
+  const testing = useRef(false);
   const modelRef = useRef<HTMLInputElement>(null);
   const keyRef = useRef<HTMLInputElement>(null);
   const addressRef = useRef<HTMLInputElement>(null);
@@ -124,26 +130,53 @@ function ModeForm({ mode, store, saved, version, onSaved }: ModeFormProps) {
     return typed === cleanAddress(storedAddress) ? storedKey : null;
   }
 
-  async function save() {
+  /** The form as Save and Test use it, the key read from the field (or kept, see keptKey), or the message to show. */
+  async function readForm(): Promise<{ value: { provider: AiProviderKind; model: string; apiKey: string; baseUrl?: string }; parsed: ConnectionFields } | string> {
     const model = modelRef.current?.value.trim() ?? "";
     const typedKey = keyRef.current?.value.trim() ?? "";
     const baseUrl = addressRef.current?.value.trim() ?? "";
+    const apiKey = typedKey || (await keptKey(baseUrl));
+    if (apiKey === null) return T.keyAgain;
+    const value = { provider, model, apiKey, ...(editable ? { baseUrl } : {}) };
+    const parsed = mode === "shared" ? parseSharedConnection(value) : parsePersonalConnection(value);
+    return parsed ? { value, parsed } : T.invalid;
+  }
+
+  async function save() {
     setBusy(true);
     setMessage(null);
     try {
-      const apiKey = typedKey || (await keptKey(baseUrl));
-      if (apiKey === null) return setMessage({ role: "alert", text: T.keyAgain });
-      const value = { provider, model, apiKey, ...(editable ? { baseUrl } : {}) };
-      const parsed = mode === "shared" ? parseSharedConnection(value) : parsePersonalConnection(value);
-      if (!parsed) return setMessage({ role: "alert", text: T.invalid });
+      const form = await readForm();
+      if (typeof form === "string") return setMessage({ role: "alert", text: form });
+      const { value, parsed } = form;
       if (mode === "shared") version.current = (await store.writeShared(value, version.current)) ?? null;
       else await store.writePersonal(value);
       if (keyRef.current) keyRef.current.value = "";
-      onSaved({ provider, model, baseUrl: parsed.baseUrl, hasKey: value.apiKey !== "" });
+      onSaved({ provider, model: value.model, baseUrl: parsed.baseUrl, hasKey: value.apiKey !== "" });
       setMessage({ role: "status", text: T.didSave });
     } catch (e) {
       setMessage({ role: "alert", text: e instanceof SharedConflict ? T.conflict : T.saveFailed });
     } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Tests what is in the form, saved or not, with the same key rule as Save. Nothing is saved; the key field is kept. */
+  async function test() {
+    if (testing.current) return;
+    testing.current = true;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const form = await readForm();
+      if (typeof form === "string") return setMessage({ role: "alert", text: form });
+      const { parsed } = form;
+      const result = await testConnection({ provider, baseUrl: parsed.baseUrl, model: parsed.model, apiKey: parsed.apiKey }, (input, init) => fetch(input, init));
+      setMessage(testMessage(result, provider, parsed.model, parsed.apiKey !== ""));
+    } catch {
+      setMessage({ role: "alert", text: TT.tested.failed });
+    } finally {
+      testing.current = false;
       setBusy(false);
     }
   }
@@ -190,6 +223,7 @@ function ModeForm({ mode, store, saved, version, onSaved }: ModeFormProps) {
       </div>
       <div className="aic-actions">
         <button type="button" className="btn-primary" disabled={busy} onClick={() => void save()}>{T.save}</button>
+        <button type="button" className="btn-ghost" disabled={busy} onClick={() => void test()}>{TT.test}</button>
         {saved && (
           <button type="button" className="btn-ghost" disabled={busy} onClick={() => void remove()}>
             {saved.hasKey ? T.remove : T.removeSetting}
@@ -200,6 +234,30 @@ function ModeForm({ mode, store, saved, version, onSaved }: ModeFormProps) {
       {message && <p className={message.role === "alert" ? "chat-error" : "ps-muted"} role={message.role}>{message.text}</p>}
     </div>
   );
+}
+
+/** One message for a test result. The "allow this origin" hint only for an OpenAI-compatible server, whose settings the
+ * organization controls. */
+function testMessage(r: TestResult, provider: AiProviderKind, model: string, sentKey: boolean): Message {
+  const t = TT.tested;
+  switch (r.kind) {
+    case "ok":
+      return { role: "status", text: r.modelListed === false ? t.modelNotListed.replace("{model}", () => model) : t.ok };
+    case "blocked": {
+      const parts: string[] = [t.blocked];
+      if (provider === "openai-compatible") parts.push(t.allowOrigin.replace("{origin}", () => location.origin));
+      if (r.privateTarget) parts.push(t.privateNetwork);
+      return { role: "alert", text: parts.join(" ") };
+    }
+    case "keyRefused":
+      return { role: "alert", text: sentKey ? t.keyRefused[r.status] : t.needsKey };
+    case "notFound":
+      return { role: "alert", text: t.notFound };
+    case "timeout":
+      return { role: "alert", text: t.timeout };
+    case "status":
+      return { role: "alert", text: t.status.replace("{status}", String(r.status)) };
+  }
 }
 
 export default ConnectionPanel;

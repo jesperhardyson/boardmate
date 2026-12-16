@@ -77,7 +77,10 @@ const GZIP_TOTAL_BUDGET_KB = 104;
 // every entry that uses AI carries it in its lazy parts (loaded the first time AI is used; the initial scripts are
 // unchanged, all ≤ 30 KB). Measured: hub 206.2, insights 239.9, settings 165.1, collection 139.1 KB. Per-entry caps
 // with a little margin; every other entry keeps 104. Slimming the engine is a separate task.)
-const ENTRY_TOTAL_BUDGET_KB = { hub: 210, insights: 245, settings: 170, collection: 145 };
+// (decision 2026-12-16: Test connection in the AI connection panel, with the test module in the panel's chunk (a lazy
+// chunk of its own split esbuild's runtime helpers into workitem's initial script, 29.89 → 30.00 KB). Measured: hub
+// 208.7 → 210.05, collection 144.9 → 146.7, settings 168.0 → 169.4 KB; hub 210 → 211, collection 145 → 148.)
+const ENTRY_TOTAL_BUDGET_KB = { hub: 211, insights: 245, settings: 170, collection: 148 };
 
 const kb = (f) => gzipSync(f.contents).length / 1024;
 

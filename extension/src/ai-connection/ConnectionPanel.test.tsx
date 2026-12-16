@@ -3,7 +3,10 @@ import { afterEach, expect, test, vi } from "vitest";
 import { ConnectionPanel } from "./ConnectionPanel";
 import type { ConnectionStore } from "./connection";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const fakeStore = (over: Partial<ConnectionStore> = {}): ConnectionStore => ({
   readPersonal: vi.fn(async () => null),
@@ -299,4 +302,142 @@ test("after a shared save the next save sends the new version, and onSaved runs 
   await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(2));
   fireEvent.click(screen.getByRole("button", { name: /Remove/ }));
   await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(3));
+});
+
+// Test connection: reads the form like Save, sends one test with the real test module, and saves nothing.
+
+const modelList = (...ids: string[]) => new Response(JSON.stringify({ data: ids.map((id) => ({ id })) }), { status: 200, headers: { "Content-Type": "application/json" } });
+const stubFetch = (impl: (url: string, init?: RequestInit) => Promise<Response>) => {
+  const fn = vi.fn<typeof fetch>((input, init) => impl(String(input), init));
+  vi.stubGlobal("fetch", fn);
+  return fn;
+};
+const authOf = (fn: ReturnType<typeof stubFetch>, call = 0) => new Headers(fn.mock.calls[call]![1]?.headers).get("Authorization");
+const clickTest = () => fireEvent.click(screen.getByRole("button", { name: "Test connection" }));
+
+test("Test with a typed key calls fetch once with that key and shows the OK message, store not written", async () => {
+  const fetchFn = stubFetch(async () => modelList("m1"));
+  const store = fakeStore();
+  render(<ConnectionPanel store={store} modes={["personal"]} />);
+  await screen.findByLabelText(/API key/);
+  fill(/Model/, "m1");
+  fill(/API key/, "typed-secret");
+  clickTest();
+  expect((await screen.findByRole("status")).textContent).toBe("Connected.");
+  expect(fetchFn).toHaveBeenCalledOnce();
+  expect(fetchFn.mock.calls[0]![0]).toBe("https://openrouter.ai/api/v1/models");
+  expect(authOf(fetchFn)).toBe("Bearer typed-secret");
+  expect(store.writePersonal).not.toHaveBeenCalled();
+  expect(store.writeShared).not.toHaveBeenCalled();
+  expect((screen.getByLabelText(/API key/) as HTMLInputElement).value).toBe("typed-secret");
+});
+
+test("a model missing from the server's list is OK with a note", async () => {
+  stubFetch(async () => modelList("other"));
+  render(<ConnectionPanel store={fakeStore()} modes={["personal"]} />);
+  await screen.findByLabelText(/API key/);
+  fill(/Model/, "m1");
+  fill(/API key/, "k");
+  clickTest();
+  expect((await screen.findByRole("status")).textContent).toBe("Connected, but the model m1 isn't in the server's model list. Check the name.");
+});
+
+test("blank key + saved key + same address uses the saved key", async () => {
+  const fetchFn = stubFetch(async () => modelList("qwen"));
+  const store = memoryStore();
+  await store.writeShared(ownServer);
+  vi.mocked(store.writeShared).mockClear();
+  render(<ConnectionPanel store={store} />);
+  await screen.findByText(/A key is saved/);
+  clickTest();
+  expect((await screen.findByRole("status")).textContent).toBe("Connected.");
+  expect(fetchFn).toHaveBeenCalledOnce();
+  expect(fetchFn.mock.calls[0]![0]).toBe("https://a/v1/models");
+  expect(authOf(fetchFn)).toBe("Bearer k");
+  expect(store.writeShared).not.toHaveBeenCalled();
+});
+
+test("blank key + edited address shows \"Enter the key again for the new address.\" and fetch is not called", async () => {
+  const fetchFn = stubFetch(async () => modelList("qwen"));
+  const store = memoryStore();
+  await store.writeShared(ownServer);
+  render(<ConnectionPanel store={store} />);
+  await screen.findByText(/A key is saved/);
+  fill(/Address/, "https://b/v1");
+  clickTest();
+  expect((await screen.findByRole("alert")).textContent).toBe("Enter the key again for the new address.");
+  expect(fetchFn).not.toHaveBeenCalled();
+});
+
+test("double click → one fetch; Save and Test are disabled while it runs", async () => {
+  let answer: (r: Response) => void = () => undefined;
+  const fetchFn = stubFetch(() => new Promise<Response>((resolve) => (answer = resolve)));
+  render(<ConnectionPanel store={fakeStore()} modes={["personal"]} />);
+  await screen.findByLabelText(/API key/);
+  fill(/Model/, "m1");
+  fill(/API key/, "k");
+  clickTest();
+  clickTest();
+  await waitFor(() => expect(fetchFn).toHaveBeenCalledOnce());
+  expect((screen.getByRole("button", { name: "Test connection" }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+  answer(modelList("m1"));
+  await screen.findByRole("status");
+  expect(fetchFn).toHaveBeenCalledOnce();
+  expect((screen.getByRole("button", { name: "Test connection" }) as HTMLButtonElement).disabled).toBe(false);
+});
+
+test("openai-compatible blocked shows location.origin", async () => {
+  stubFetch(async () => {
+    throw new TypeError("Failed to fetch");
+  });
+  render(<ConnectionPanel store={fakeStore()} modes={["personal"]} />);
+  fireEvent.change(await screen.findByLabelText(/Provider/), { target: { value: "openai-compatible" } });
+  fill(/Address/, "https://llm.contoso.com/v1");
+  fill(/Model/, "qwen");
+  clickTest();
+  const alert = (await screen.findByRole("alert")).textContent ?? "";
+  expect(alert).toContain(`Allow ${location.origin} in the server's CORS settings`);
+  expect(alert).not.toMatch(/local network/);
+});
+
+test("openai-compatible blocked on a private address also mentions the browser's private network access", async () => {
+  stubFetch(async () => {
+    throw new TypeError("Failed to fetch");
+  });
+  render(<ConnectionPanel store={fakeStore()} modes={["personal"]} />);
+  fireEvent.change(await screen.findByLabelText(/Provider/), { target: { value: "openai-compatible" } });
+  fill(/Address/, "http://localhost:11434/v1");
+  fill(/Model/, "llama3");
+  clickTest();
+  const alert = (await screen.findByRole("alert")).textContent ?? "";
+  expect(alert).toContain(location.origin);
+  expect(alert).toMatch(/local network/);
+});
+
+test("openrouter blocked shows no origin hint", async () => {
+  stubFetch(async () => {
+    throw new TypeError("Failed to fetch");
+  });
+  render(<ConnectionPanel store={fakeStore()} modes={["personal"]} />);
+  await screen.findByLabelText(/API key/);
+  fill(/Model/, "m1");
+  fill(/API key/, "k");
+  clickTest();
+  const alert = (await screen.findByRole("alert")).textContent ?? "";
+  expect(alert).not.toContain(location.origin);
+  expect(alert).not.toMatch(/CORS/);
+});
+
+test("a refused key says so, and a server that wants a key when none was sent says it needs one", async () => {
+  stubFetch(async () => new Response("", { status: 401 }));
+  render(<ConnectionPanel store={fakeStore()} modes={["personal"]} />);
+  fireEvent.change(await screen.findByLabelText(/Provider/), { target: { value: "openai-compatible" } });
+  fill(/Address/, "https://llm.contoso.com/v1");
+  fill(/Model/, "qwen");
+  clickTest();
+  expect((await screen.findByRole("alert")).textContent).toMatch(/needs a key/);
+  fill(/API key/, "k");
+  clickTest();
+  await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/didn't accept the key/));
 });
