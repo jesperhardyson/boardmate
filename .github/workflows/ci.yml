@@ -55,7 +55,7 @@ jobs:
       # to override; otherwise Hardyson is used.
       PUBLISHER: ${{ vars.PUBLISHER_ID || 'Hardyson' }}
       TRACK: ${{ inputs.track || 'dev' }}
-      VERSION: ${{ inputs.version || format('0.1.{0}', github.run_number) }}
+      VERSION: ${{ inputs.version || format('0.2.{0}', github.run_number) }}
     steps:
       - name: Require a plain version
         run: |
@@ -106,7 +106,7 @@ jobs:
       contents: read
     env:
       SHARE_ORG: ${{ vars.ADO_SHARE_ORG }}
-      VERSION: "0.1.${{ github.run_number }}"
+      VERSION: "0.2.${{ github.run_number }}"
       PUBLISHER: Hardyson
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
