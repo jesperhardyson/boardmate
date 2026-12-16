@@ -34,7 +34,8 @@ export async function loadSettings(ds: DataStore, projectId: string): Promise<Se
   // network round trip instead of two.
   const [orgDoc, projDoc] = await Promise.all([
     ds.getValue<OrgDoc>(ORG_KEY),
-    ds.getValue<ProjectDoc>(projectKey(projectId)),
+    // No project (the organization page): there is no project document to read.
+    projectId ? ds.getValue<ProjectDoc>(projectKey(projectId)) : undefined,
   ]);
   // Anyone with the extension can write these documents: a value of the wrong type gives the default (a string
   // enabledProjects must never substring-match a project ID).

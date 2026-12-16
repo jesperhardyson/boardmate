@@ -384,14 +384,24 @@ input[type="radio"] {
 }
 
 .fp-brand {
+  /* The name gives way first in a narrow form column, so the Insights pill and the More button stay inside. */
+  flex: 0 100 auto;
+  min-width: 0;
   margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 600;
   font-size: 14px;
 }
 
 /* Insights · N to fix: a warm pill (things to fix), the text in the text color so it reads in both themes. */
 .fp-insights {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 4px 10px;
   border: 1px solid var(--dt-warm-border);
   border-radius: 999px;
@@ -806,17 +816,18 @@ input[type="radio"] {
   background: var(--dt-surface);
 }
 
+/* The name keeps at least about half the row and wraps rather than shrinking to "W…" in a narrow form column;
+   the field chip gives way instead. */
 .fp-row > .fp-title {
-  flex: 1;
+  flex: 1 0 50%;
   min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 /* The row's field chip (P1: name, field chip, Run). */
 .fp-chip {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   max-width: 45%;
   padding: 1px 7px;
   border: 1px solid var(--dt-border);

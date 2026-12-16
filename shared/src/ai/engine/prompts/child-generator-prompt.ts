@@ -46,7 +46,8 @@ export function buildChildGeneratorSystemPrompt(
       : "") +
     "Answer ONLY with a JSON array of objects in the form " +
     (childCategory === TEST_CASE_CATEGORY
-      ? '{"title": string, "description": string, "steps": [{"action": string, "expected": string}]}'
+      ? '{"title": string, "description": string, "steps": [{"action": string, "expected": string}]}; every step ' +
+        'has both keys, also a pure action: {"action": "Open the app", "expected": ""}'
       : '{"title": string, "description": string}') +
     ' — description may be simple markdown (paragraphs, "- " bullets, ' +
     '"1." numbered, **bold**; no HTML), it becomes formatting in the field. No introduction, no ' +
@@ -136,16 +137,47 @@ function suggestionList(text: string): unknown[] | null {
       return undefined;
     }
   };
-  const start = text.indexOf("[");
-  const end = text.lastIndexOf("]");
-  for (const candidate of [tryParse(text), start >= 0 && end > start ? tryParse(text.slice(start, end + 1)) : undefined]) {
+  const fromCandidate = (candidate: unknown): unknown[] | null => {
     if (Array.isArray(candidate)) return candidate;
-    if (candidate && typeof candidate === "object") {
-      const inner = Object.values(candidate).find(Array.isArray);
-      if (inner) return inner;
+    if (candidate && typeof candidate === "object") return Object.values(candidate).find(Array.isArray) ?? null;
+    return null;
+  };
+  const attempts = (t: string): unknown[] | null => {
+    const start = t.indexOf("[");
+    const end = t.lastIndexOf("]");
+    return fromCandidate(tryParse(t)) ?? (start >= 0 && end > start ? fromCandidate(tryParse(t.slice(start, end + 1))) : null);
+  };
+  return attempts(text) ?? attempts(addMissingExpectedKeys(text));
+}
+
+/**
+ * Repairs the one mistake models make with test steps (seen live with GPT-4.1 mini): a pure action written as
+ * {"action": "…", ""}, with the "expected" key left out. Only an empty string right before "}" outside any string
+ * gets the key; everything else is left as it is, and the result must still parse as JSON.
+ */
+function addMissingExpectedKeys(text: string): string {
+  let out = "";
+  let inString = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inString) {
+      out += c;
+      if (c === "\\") out += text[++i] ?? "";
+      else if (c === '"') inString = false;
+      continue;
     }
+    if (c === ",") {
+      const m = /^,\s*""\s*}/.exec(text.slice(i));
+      if (m) {
+        out += ', "expected": ""}';
+        i += m[0].length - 1;
+        continue;
+      }
+    }
+    if (c === '"') inString = true;
+    out += c;
   }
-  return null;
+  return out;
 }
 
 /** A suggestion's test steps (T3): invalid steps are dropped, never the suggestion; capped like the create request. */

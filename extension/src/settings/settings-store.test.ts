@@ -18,6 +18,18 @@ function memStore(): DataStore {
   };
 }
 
+test("no project (the organization page): the project document isn't read, and nothing counts as turned on there", async () => {
+  const ds = memStore();
+  await ds.setValue("project:", { projectEnabled: true });
+  await ds.setValue("org", { activateEverywhere: false, enabledProjects: ["p1"] });
+  const keys: string[] = [];
+  const watched: DataStore = { getValue: async <T,>(k: string) => (keys.push(k), ds.getValue<T>(k)), setValue: ds.setValue };
+  const s = await loadSettings(watched, "");
+  expect(keys).toEqual(["org"]);
+  expect(s.projectEnabled).toBe(false);
+  expect(s.enabledProjects).toEqual(["p1"]);
+});
+
 test("save and read round trip", async () => {
   const ds = memStore();
   await saveSettings(ds, "proj1", {

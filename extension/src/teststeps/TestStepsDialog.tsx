@@ -28,6 +28,8 @@ export interface TestStepsDialogProps {
   unsaved?: boolean;
   deps: TestStepsDeps;
   close: (result?: TestStepsClose) => void;
+  /** Not a test case: opens Break down on the work item, which makes test cases with steps (the menu item is on every type). */
+  onBreakDown?: () => void;
 }
 
 type Draft = { action: string; expected: string; on: boolean };
@@ -54,9 +56,10 @@ function Params({ text }: { text: string }) {
   );
 }
 
-export function TestStepsDialog({ workItemId, fromForm, unsaved, deps, close }: TestStepsDialogProps) {
+export function TestStepsDialog({ workItemId, fromForm, unsaved, deps, close, onBreakDown }: TestStepsDialogProps) {
   const [data, setData] = useState<TestStepsResponse | null>(null);
-  const [failure, setFailure] = useState<{ message: string; notTestCase: boolean } | null>(null);
+  // final: nothing to run again. breakDown: not a test case, so Break down is offered instead.
+  const [failure, setFailure] = useState<{ message: string; final: boolean; breakDown?: boolean } | null>(null);
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [rejected, setRejected] = useState<Set<number>>(new Set());
   const [filter, setFilter] = useState<Filter>("all");
@@ -74,7 +77,7 @@ export function TestStepsDialog({ workItemId, fromForm, unsaved, deps, close }: 
   function run() {
     if (unsaved) {
       // A final notice like "not a test case": nothing is suggested or written.
-      setFailure({ message: t("ts.unsaved"), notTestCase: true });
+      setFailure({ message: t("ts.unsaved"), final: true });
       return;
     }
     setData(null);
@@ -96,7 +99,7 @@ export function TestStepsDialog({ workItemId, fromForm, unsaved, deps, close }: 
       (e: unknown) => {
         if (ac.signal.aborted) return;
         const notTestCase = (e as { code?: unknown })?.code === "not-a-test-case";
-        setFailure({ message: notTestCase ? t("ts.notTestCase") : e instanceof Error ? e.message : String(e), notTestCase });
+        setFailure({ message: notTestCase ? t("ts.notTestCase") : e instanceof Error ? e.message : String(e), final: notTestCase, breakDown: notTestCase });
       },
     );
   }
@@ -162,7 +165,16 @@ export function TestStepsDialog({ workItemId, fromForm, unsaved, deps, close }: 
         <p className="chat-error ts-error" role="alert">
           {failure.message}
         </p>
-        {!failure.notTestCase && (
+        {failure.breakDown && onBreakDown && (
+          <div className="ts-foot">
+            <div className="btn-row">
+              <button type="button" className="btn-primary" onClick={onBreakDown}>
+                {t("ts.openBreakDown")}
+              </button>
+            </div>
+          </div>
+        )}
+        {!failure.final && (
           <div className="ts-foot">
             <div className="btn-row">
               <button type="button" className="btn-ghost" onClick={run}>

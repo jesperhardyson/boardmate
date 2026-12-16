@@ -5,6 +5,7 @@ import * as SDK from "azure-devops-extension-sdk";
 import { initSdk } from "../sdk-init";
 import { adoOrgBaseUrlAtMount, getToken } from "../host";
 import { DialogFrame } from "../ui/DialogFrame";
+import { openSidebar } from "../host-panel";
 import { LoadError, errorText } from "../ui/load-error";
 import { remoteFieldReader, writeFieldTested } from "../api/remote-field-writer";
 import { STEPS_FIELD } from "@boardmate/shared/src/test-steps";
@@ -58,7 +59,16 @@ function Loader() {
   if (!ready) return null;
   const { cfg, deps, adoBaseUrl } = ready;
   const close = (result?: TestStepsClose) => cfg.close?.(result);
-  const dialog = (d: TestStepsDeps) => <TestStepsDialog workItemId={cfg.workItemId} fromForm={cfg.fromForm} unsaved={cfg.unsaved} deps={d} close={close} />;
+  // Not a test case: Break down on the same work item makes test cases with steps. The sidebar opens first, then this
+  // panel closes (closing first would end this frame before the host gets the request).
+  const breakDown = () =>
+    void openSidebar({ projectId: cfg.projectId, workItemIds: [cfg.workItemId], tab: "breakdown", total: 1 }).then(
+      () => close(),
+      (e: unknown) => console.error("Boardmate: couldn't open Break down", e),
+    );
+  const dialog = (d: TestStepsDeps) => (
+    <TestStepsDialog workItemId={cfg.workItemId} fromForm={cfg.fromForm} unsaved={cfg.unsaved} deps={d} close={close} onBreakDown={breakDown} />
+  );
   return (
     <DialogFrame panel>
       <LocalGate projectId={cfg.projectId} workItemId={cfg.workItemId} adoBaseUrl={adoBaseUrl} getToken={getToken} onCancel={() => close()}>

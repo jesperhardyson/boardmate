@@ -158,7 +158,7 @@ describe("localGenerateStream", () => {
   test("an answer that can't be parsed asks to try again", async () => {
     const s = services({ ai: () => answer("not json") });
     const chunks = await generate(s);
-    expect(chunks.at(-1)).toEqual({ type: "error", message: "could not parse the AI response, try again" });
+    expect(chunks.at(-1)).toEqual({ type: "error", message: "The AI's answer couldn't be read, so nothing was suggested. Try again." });
   });
 
   test("the AI service refusing the key gives the key's own message", async () => {
