@@ -1,4 +1,4 @@
-// Tests an AI connection from the panel's form before it is saved: one small request to the address in the form, and
+// Tests an AI connection from the panel's form before it is saved: a small request or two to the address in the form, and
 // a typed result. Nothing is stored. Part of the panel's chunk (a chunk of its own split esbuild's runtime helpers into
 // workitem's initial script).
 import { AI_PROVIDER_PRESETS, type AiProviderKind } from "@boardmate/shared/src/ai-provider";
@@ -37,6 +37,23 @@ export async function testConnection(input: TestInput, fetchFn: typeof fetch, ti
   };
 
   try {
+    if (input.provider === "openrouter") {
+      // OpenRouter's /models is a public catalog that answers 200 to any key: /key needs a valid key (401 otherwise).
+      const key = await send("/key", { method: "GET", headers });
+      discard(key);
+      if (!key.ok) return failure(key.status);
+      // The key is proven; /models only adds the note on whether the model is listed.
+      try {
+        const res = await send("/models", { method: "GET", headers });
+        if (!res.ok) {
+          discard(res);
+          return { kind: "ok" };
+        }
+        return { kind: "ok", ...(await modelListed(res, input.model)) };
+      } catch {
+        return { kind: "ok" };
+      }
+    }
     if (preset.supportsModelList) {
       const res = await send("/models", { method: "GET", headers });
       if (res.ok) {
@@ -48,10 +65,11 @@ export async function testConnection(input: TestInput, fetchFn: typeof fetch, ti
         if (res.status !== 404 && res.status !== 405) return failure(res.status);
       }
     }
+    // The features' request shape without tools: no token limit, which reasoning deployments (o-series, GPT-5) reject.
     const res = await send("/chat/completions", {
       method: "POST",
       headers: { ...headers, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: input.model, messages: [{ role: "user", content: "ping" }], max_tokens: 1, stream: false }),
+      body: JSON.stringify({ model: input.model, messages: [{ role: "user", content: "ping" }], stream: false }),
     });
     discard(res);
     return res.ok ? { kind: "ok" } : failure(res.status);

@@ -315,8 +315,8 @@ const stubFetch = (impl: (url: string, init?: RequestInit) => Promise<Response>)
 const authOf = (fn: ReturnType<typeof stubFetch>, call = 0) => new Headers(fn.mock.calls[call]![1]?.headers).get("Authorization");
 const clickTest = () => fireEvent.click(screen.getByRole("button", { name: "Test connection" }));
 
-test("Test with a typed key calls fetch once with that key and shows the OK message, store not written", async () => {
-  const fetchFn = stubFetch(async () => modelList("m1"));
+test("Test with a typed key checks OpenRouter's key, then its model list, and shows the OK message, store not written", async () => {
+  const fetchFn = stubFetch(async (url) => (url.endsWith("/key") ? new Response("{}", { status: 200 }) : modelList("m1")));
   const store = fakeStore();
   render(<ConnectionPanel store={store} modes={["personal"]} />);
   await screen.findByLabelText(/API key/);
@@ -324,8 +324,7 @@ test("Test with a typed key calls fetch once with that key and shows the OK mess
   fill(/API key/, "typed-secret");
   clickTest();
   expect((await screen.findByRole("status")).textContent).toBe("Connected.");
-  expect(fetchFn).toHaveBeenCalledOnce();
-  expect(fetchFn.mock.calls[0]![0]).toBe("https://openrouter.ai/api/v1/models");
+  expect(fetchFn.mock.calls.map(([url]) => url)).toEqual(["https://openrouter.ai/api/v1/key", "https://openrouter.ai/api/v1/models"]);
   expect(authOf(fetchFn)).toBe("Bearer typed-secret");
   expect(store.writePersonal).not.toHaveBeenCalled();
   expect(store.writeShared).not.toHaveBeenCalled();
@@ -381,9 +380,12 @@ test("double click → one fetch; Save and Test are disabled while it runs", asy
   await waitFor(() => expect(fetchFn).toHaveBeenCalledOnce());
   expect((screen.getByRole("button", { name: "Test connection" }) as HTMLButtonElement).disabled).toBe(true);
   expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+  // One test run: OpenRouter's /key, then /models.
+  answer(new Response("{}", { status: 200 }));
+  await waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(2));
   answer(modelList("m1"));
   await screen.findByRole("status");
-  expect(fetchFn).toHaveBeenCalledOnce();
+  expect(fetchFn).toHaveBeenCalledTimes(2);
   expect((screen.getByRole("button", { name: "Test connection" }) as HTMLButtonElement).disabled).toBe(false);
 });
 

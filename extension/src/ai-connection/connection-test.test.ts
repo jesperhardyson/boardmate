@@ -3,6 +3,7 @@ import { isPrivateTarget, testConnection, type TestInput } from "./connection-te
 
 const OPENAI: TestInput = { provider: "openai", baseUrl: "https://api.openai.com/v1", model: "gpt-4.1-mini", apiKey: "sk-test" };
 const AZURE: TestInput = { provider: "azure-openai", baseUrl: "https://contoso.openai.azure.com/openai/v1", model: "gpt-4o", apiKey: "az-test" };
+const OPENROUTER: TestInput = { provider: "openrouter", baseUrl: "https://openrouter.ai/api/v1", model: "openai/gpt-4.1-mini", apiKey: "or-test" };
 const LOCAL: TestInput = { provider: "openai-compatible", baseUrl: "http://localhost:11434/v1", model: "llama3", apiKey: "" };
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -47,14 +48,15 @@ describe("testConnection", () => {
     expect(fetchFn.mock.calls[1]![1]?.method).toBe("POST");
   });
 
-  test("/models 404 then chat 200 → ok, two calls, the second a POST with max_tokens 1", async () => {
+  test("/models 404 then chat 200 → ok, two calls, the second a POST with no token limit", async () => {
     const fetchFn = fakeFetch(new Response("", { status: 404 }), json({ choices: [] }));
     expect(await testConnection(LOCAL, fetchFn)).toEqual({ kind: "ok" });
     expect(fetchFn).toHaveBeenCalledTimes(2);
     const [url, init] = fetchFn.mock.calls[1]!;
     expect(url).toBe("http://localhost:11434/v1/chat/completions");
     expect(init?.method).toBe("POST");
-    expect(JSON.parse(String(init?.body))).toEqual({ model: "llama3", messages: [{ role: "user", content: "ping" }], max_tokens: 1, stream: false });
+    // No max_tokens: reasoning deployments (o-series, GPT-5) reject it, and the features send no token limit either.
+    expect(JSON.parse(String(init?.body))).toEqual({ model: "llama3", messages: [{ role: "user", content: "ping" }], stream: false });
   });
 
   test("/models 405 also falls back to chat", async () => {
@@ -77,6 +79,7 @@ describe("testConnection", () => {
     expect(init?.method).toBe("POST");
     expect(headersOf(init).get("api-key")).toBe("az-test");
     expect(headersOf(init).get("Authorization")).toBeNull();
+    expect(JSON.parse(String(init?.body))).toEqual({ model: "gpt-4o", messages: [{ role: "user", content: "ping" }], stream: false });
   });
 
   test("anthropic goes straight to chat with the direct browser access header", async () => {
@@ -86,6 +89,48 @@ describe("testConnection", () => {
     const [url, init] = fetchFn.mock.calls[0]!;
     expect(url).toBe("https://api.anthropic.com/v1/chat/completions");
     expect(headersOf(init).get("anthropic-dangerous-direct-browser-access")).toBe("true");
+  });
+
+  describe("openrouter: /models is a public catalog, so the key is checked with /key", () => {
+    /** Answers by path, so the order of the calls doesn't decide the result. */
+    const byPath = (answers: Record<string, () => Response>) =>
+      vi.fn<typeof fetch>(async (url) => {
+        const path = String(url).replace("https://openrouter.ai/api/v1", "");
+        const answer = answers[path];
+        if (!answer) throw new Error(`unexpected call ${path}`);
+        return answer();
+      });
+
+    test("a 200 from /models alone never gives ok: /key 401 → keyRefused", async () => {
+      const fetchFn = byPath({ "/key": () => new Response("", { status: 401 }), "/models": () => json({ data: [{ id: "openai/gpt-4.1-mini" }] }) });
+      expect(await testConnection(OPENROUTER, fetchFn)).toEqual({ kind: "keyRefused", status: 401 });
+      const [url, init] = fetchFn.mock.calls[0]!;
+      expect(url).toBe("https://openrouter.ai/api/v1/key");
+      expect(init?.method ?? "GET").toBe("GET");
+      expect(init?.redirect).toBe("error");
+      expect(headersOf(init).get("Authorization")).toBe("Bearer or-test");
+    });
+
+    test("/key 200 then /models with the model → ok, modelListed true", async () => {
+      const fetchFn = byPath({ "/key": () => json({ data: { label: "sk-or-v1-…" } }), "/models": () => json({ data: [{ id: "openai/gpt-4.1-mini" }] }) });
+      expect(await testConnection(OPENROUTER, fetchFn)).toEqual({ kind: "ok", modelListed: true });
+      expect(fetchFn.mock.calls.map(([url]) => url)).toEqual(["https://openrouter.ai/api/v1/key", "https://openrouter.ai/api/v1/models"]);
+    });
+
+    test("/key 200 then /models without the model → ok, modelListed false", async () => {
+      const fetchFn = byPath({ "/key": () => json({ data: {} }), "/models": () => json({ data: [{ id: "x/y" }] }) });
+      expect(await testConnection(OPENROUTER, fetchFn)).toEqual({ kind: "ok", modelListed: false });
+    });
+
+    test("/key 200 but /models fails → still ok (the key is proven), without a model note", async () => {
+      const fetchFn = byPath({ "/key": () => json({ data: {} }), "/models": () => new Response("", { status: 500 }) });
+      expect(await testConnection(OPENROUTER, fetchFn)).toEqual({ kind: "ok" });
+    });
+
+    test("/key 500 → status", async () => {
+      const fetchFn = byPath({ "/key": () => new Response("", { status: 500 }) });
+      expect(await testConnection(OPENROUTER, fetchFn)).toEqual({ kind: "status", status: 500 });
+    });
   });
 
   test("a blank key sends no auth header", async () => {
