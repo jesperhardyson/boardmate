@@ -29,5 +29,7 @@ test("BrandHeader: the dark mark under a dark ADO theme", () => {
 
 test("the old mascot's images are gone"
 , () => {
-  expect(readdirSync(extensionRoot + "images").filter((f) => !f.startsWith("boardmate-") && !/^(extension|menu)-icon/.test(f))).toEqual([]);
+  // screenshots/ holds the Marketplace listing's pictures (overview.md), not mascot art.
+  const left = readdirSync(extensionRoot + "images").filter((f) => f !== "screenshots" && !f.startsWith("boardmate-") && !/^(extension|menu)-icon/.test(f));
+  expect(left).toEqual([]);
 });

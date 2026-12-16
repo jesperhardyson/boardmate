@@ -9,6 +9,8 @@ The chat lives in **Boards › Boardmate**. It answers questions about the proje
 changes that you approve. The same assistant opens from a work item's menus, starting from that work item (see
 [Menus and the sidebar](/docs/guides/menus-and-sidebar/)).
 
+![The Boardmate chat in Boards listing the stories under a feature that lack acceptance criteria, with linked work item chips](/screenshots/hub-chat.png)
+
 ## Ask questions
 
 Ask in plain words. The assistant can read work items and their history (who changed what and when), saved queries,

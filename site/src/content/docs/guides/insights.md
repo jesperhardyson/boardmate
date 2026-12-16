@@ -8,6 +8,8 @@ order: 4
 Insights reviews a work item before it reaches the sprint. Open it from **Insights** at the top of the field panel's
 **More options** menu (the number shows how many things need attention) or from **Boardmate Insights** in the menus.
 
+![Boardmate Insights on a user story: spec health 57 of 100 with three things to fix and a decision](/screenshots/insights.png)
+
 ## What it shows
 
 - **Spec health**, a score from 0 to 100, with the checks behind it.
