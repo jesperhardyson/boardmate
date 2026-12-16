@@ -9,6 +9,8 @@ The **Boardmate** panel on the work item form lists the templates that apply to 
 **Write description**, **Write acceptance criteria**, **Write repro steps** and **Write summary**. You can search, star
 favorites and switch between cards and a list.
 
+![Write description on a user story, showing the current text above the suggested description](/screenshots/field-suggestion.png)
+
 ## Run a template
 
 1. Click a template. The suggestion is labeled as AI.

@@ -8,6 +8,8 @@ order: 5
 The **Break down work item** tab on the work item form (and **Boardmate: Break down** in the menus) suggests children
 for a work item: tasks under a user story, stories under a feature or test cases for a requirement.
 
+![Break down work item on a feature with ten suggested user stories ready to create](/screenshots/break-down.png)
+
 ## Steps
 
 1. Save the work item first.

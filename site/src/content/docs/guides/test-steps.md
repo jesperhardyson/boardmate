@@ -9,6 +9,8 @@ Boardmate writes real test steps into a test case's **Steps** field (the table T
 description. Open it from the field panel's **Write test steps** row (**Improve test steps** when the test case already
 has steps) or from **Boardmate: Test steps** in the menus. It opens in its own side panel.
 
+![Improve test steps on a test case, with changed, new and unchanged steps and the shared steps kept as they are](/screenshots/test-steps.png)
+
 ## Write test steps
 
 When the test case has no steps, Boardmate suggests them from the test case's title and description, the requirement it
