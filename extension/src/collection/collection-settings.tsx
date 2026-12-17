@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { AiProviderKind } from "@boardmate/shared/src/ai-provider";
+import type { UiLanguage } from "@boardmate/shared/src/ui-language";
 import { BrandHeader } from "../ui/BrandHeader";
 import { PanelCard, type PillTone } from "../settings/PanelCard";
 import { StickySaveBar, type SaveStatus } from "../settings/StickySaveBar";
@@ -43,7 +44,10 @@ const NOT_LOADED: EnvironmentReport = {
   analytics: { state: "unknown", reason: "notLoaded" },
 };
 
-export type OrgPanelId = "ai" | "scope" | "overview" | "templates";
+export type OrgPanelId = "ai" | "scope" | "overview" | "templates" | "language";
+
+/** Each language in its own name, the same in every language, so anyone can find theirs. */
+const LANGUAGE_NAMES: Record<UiLanguage, string> = { en: "English", sv: "Svenska" };
 
 /** `?tab=` → panel. The page had no deep links; the common names expand the right panel. */
 export function orgPanelFromTab(tab: string | undefined): OrgPanelId | undefined {
@@ -56,6 +60,7 @@ export function orgPanelFromTab(tab: string | undefined): OrgPanelId | undefined
     overview: "overview",
     templates: "templates",
     "prompt-templates": "templates",
+    language: "language",
   };
   const key = (tab ?? "").toLowerCase();
   return Object.hasOwn(map, key) ? map[key] : undefined;
@@ -69,6 +74,9 @@ export interface CollectionSettingsProps {
   /** Whether the scope has ever been saved (the organization document has it); the checklist's step 2. */
   scopeChosen?: boolean;
   onSaveScope: (scope: OrgScope) => Promise<void>;
+  /** The organization's language when the page loaded. */
+  savedLanguage: UiLanguage;
+  onSaveLanguage: (language: UiLanguage) => Promise<void>;
   availableProjects: AdoProject[];
   /** The projects' own settings (the project overview). */
   loadOverview: () => Promise<Overview>;
@@ -122,6 +130,12 @@ const ICONS: Record<OrgPanelId, ReactNode> = {
       <path d="M8 9h8M8 13h5" />
     </>
   ),
+  language: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z" />
+    </>
+  ),
 };
 
 /** Where shared content goes: the provider, or for the organization's own server its host. */
@@ -137,6 +151,8 @@ export function CollectionSettings(props: CollectionSettingsProps) {
   const { availableProjects } = props;
   const [saved, setSaved] = useState(props.savedScope);
   const [draft, setDraft] = useState(props.savedScope);
+  const [savedLanguage, setSavedLanguage] = useState(props.savedLanguage);
+  const [language, setLanguage] = useState(props.savedLanguage);
   const [status, setStatus] = useState<SaveStatus>({ kind: "idle" });
   const savingRef = useRef(false);
   const initial = orgPanelFromTab(props.initialTab);
@@ -205,7 +221,8 @@ export function CollectionSettings(props: CollectionSettingsProps) {
     if (initial) panelRefs.current[initial]?.scrollIntoView?.({ block: "start" });
   }, []);
 
-  const changes = scopeChanges(saved, draft);
+  const scopeChanged = scopeChanges(saved, draft);
+  const changes = scopeChanged + (language === savedLanguage ? 0 : 1);
   useEffect(() => {
     if (changes === 0) return;
     const warn = (e: BeforeUnloadEvent) => {
@@ -225,20 +242,39 @@ export function CollectionSettings(props: CollectionSettingsProps) {
     if (savingRef.current) return;
     savingRef.current = true;
     setStatus({ kind: "saving" });
-    // Selected with no projects is saved as "Projects decide" (that's also how the document reads back).
-    const snapshot: OrgScope = draft.mode === "selected" && draft.projects.length === 0 ? { mode: "off", projects: [] } : draft;
-    try {
-      await props.onSaveScope(snapshot);
-      setSaved(snapshot);
-      setScopeChosen(true);
-      if (snapshot !== draft) setDraft(snapshot);
-      setStatus({ kind: "saved" });
-    } catch (e) {
-      const list = fillSettings(ts("save.failedPart"), { section: t("panel.scope"), error: errorOf(e) });
-      setStatus({ kind: "failed", text: fillSettings(ts("save.failedAll"), { list }) });
-    } finally {
-      savingRef.current = false;
+    // Only the parts that changed are written; a part that fails keeps its draft, the others are saved.
+    const failed: string[] = [];
+    const failedPart = (id: OrgPanelId, e: unknown) =>
+      failed.push(fillSettings(ts("save.failedPart"), { section: fill(t(`panel.${id}`), scopeWords), error: errorOf(e) }));
+    if (scopeChanged > 0) {
+      // Selected with no projects is saved as "Projects decide" (that's also how the document reads back).
+      const snapshot: OrgScope = draft.mode === "selected" && draft.projects.length === 0 ? { mode: "off", projects: [] } : draft;
+      try {
+        await props.onSaveScope(snapshot);
+        setSaved(snapshot);
+        setScopeChosen(true);
+        if (snapshot !== draft) setDraft(snapshot);
+      } catch (e) {
+        failedPart("scope", e);
+      }
     }
+    if (language !== savedLanguage) {
+      const chosen = language;
+      try {
+        await props.onSaveLanguage(chosen);
+        setSavedLanguage(chosen);
+      } catch (e) {
+        failedPart("language", e);
+      }
+    }
+    const tried = (scopeChanged > 0 ? 1 : 0) + (language !== savedLanguage ? 1 : 0);
+    const list = failed.join(", ");
+    setStatus(
+      failed.length === 0
+        ? { kind: "saved" }
+        : { kind: "failed", text: fillSettings(ts(failed.length === tried ? "save.failedAll" : "save.failed"), { list }) },
+    );
+    savingRef.current = false;
   }
 
   function toggle(id: OrgPanelId): void {
@@ -350,8 +386,9 @@ export function CollectionSettings(props: CollectionSettingsProps) {
       live = false;
     };
   }, [setup.show]);
-  const panels: OrgPanelId[] = ["ai", "scope", "overview", "templates"];
-  const summaries = { ai: aiSummary, scope: scopeSummary, overview: overviewSummary, templates: templatesSummary };
+  const panels: OrgPanelId[] = ["ai", "scope", "overview", "templates", "language"];
+  const languageSummary = neutral(t("sum.language"), LANGUAGE_NAMES[language]);
+  const summaries = { ai: aiSummary, scope: scopeSummary, overview: overviewSummary, templates: templatesSummary, language: languageSummary };
 
   const choice = (value: OrgMode) => (
     <label className={`org-choice${draft.mode === value ? " is-on" : ""}`}>
@@ -402,6 +439,31 @@ export function CollectionSettings(props: CollectionSettingsProps) {
         );
       case "templates":
         return <TemplatesPanel scope="org" org={props.orgTemplates} ops={templateOps} hiddenIn={hiddenIn} />;
+      case "language":
+        return (
+          <div className="ps-stack">
+            <label className="ps-setting ps-setting-select">
+              <span>{fill(t("org.language"), scopeWords)}</span>
+              <select
+                value={language}
+                aria-describedby="org-language-hint"
+                onChange={(e) => {
+                  setLanguage(e.currentTarget.value === "sv" ? "sv" : "en");
+                  if (!savingRef.current) setStatus({ kind: "idle" });
+                }}
+              >
+                {(Object.keys(LANGUAGE_NAMES) as UiLanguage[]).map((l) => (
+                  <option key={l} value={l} lang={l}>
+                    {LANGUAGE_NAMES[l]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p id="org-language-hint" className="ps-desc">
+              {fill(t("org.languageHint"), scopeWords)}
+            </p>
+          </div>
+        );
     }
   }
 
@@ -445,6 +507,7 @@ export function CollectionSettings(props: CollectionSettingsProps) {
         status={status}
         onUndo={() => {
           setDraft(saved);
+          setLanguage(savedLanguage);
           setStatus({ kind: "idle" });
         }}
         onSave={() => void save()}

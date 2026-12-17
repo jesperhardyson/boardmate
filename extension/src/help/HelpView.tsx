@@ -128,7 +128,7 @@ export function HelpView({ onOpenView, onFeedback, version, sourceCodeUrl = SOUR
         {result.searching &&
           (noResults
             ? t("help.resultNone", { q })
-            : t("help.results", { n: result.count, s: result.count === 1 ? "" : "s", q }))}
+            : t(result.count === 1 ? "help.result" : "help.results", { n: result.count, q }))}
       </p>
 
       <div className="help-columns">

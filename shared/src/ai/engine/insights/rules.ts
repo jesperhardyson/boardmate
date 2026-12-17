@@ -45,29 +45,29 @@ const RULES: Partial<Record<InsightsCheckId, Rule>> = {
   description: (item) => {
     const text = norm(item.description ?? "");
     if (text === "" && item.descriptionIsRepro) {
-      return { status: "gap", title: "Repro steps missing", detail: "Describe how the bug happens and what was expected to happen." };
+      return { status: "gap", key: "description.repro", title: "Repro steps missing", detail: "Describe how the bug happens and what was expected to happen." };
     }
-    if (text === "") return { status: "gap", title: "Description missing", detail: "Describe what should be done and why." };
+    if (text === "") return { status: "gap", key: "description.missing", title: "Description missing", detail: "Describe what should be done and why." };
     if (text === norm(item.title)) {
-      return { status: "gap", title: "Description only repeats the title", detail: "Add what should be done and why." };
+      return { status: "gap", key: "description.repeats", title: "Description only repeats the title", detail: "Add what should be done and why." };
     }
-    return { status: "ok", title: "Description present" };
+    return { status: "ok", key: "description.ok", title: "Description present" };
   },
   acceptance: (item) => {
     if (norm(item.acceptance ?? "") === "") {
-      return { status: "gap", title: "Acceptance criteria missing", detail: "Without criteria there is no way to tell when the work item is done." };
+      return { status: "gap", key: "acceptance.missing", title: "Acceptance criteria missing", detail: "Without criteria there is no way to tell when the work item is done." };
     }
-    return { status: "ok", title: "Acceptance criteria present" };
+    return { status: "ok", key: "acceptance.ok", title: "Acceptance criteria present" };
   },
   parent: (item) =>
     item.relations.some((r) => r.rel === PARENT)
-      ? { status: "ok", title: "Linked to a parent" }
-      : { status: "gap", title: "Not linked to a parent" },
+      ? { status: "ok", key: "parent.ok", title: "Linked to a parent" }
+      : { status: "gap", key: "parent.gap", title: "Not linked to a parent" },
   "sprint-assigned": (item) => {
-    if (!item.iterationPath.includes("\\")) return { status: "unknown", title: "Not in a sprint" };
+    if (!item.iterationPath.includes("\\")) return { status: "unknown", key: "sprint.none", title: "Not in a sprint" };
     return item.assignedTo.trim()
-      ? { status: "ok", title: "Assigned in the sprint" }
-      : { status: "gap", title: "In the sprint but not assigned", detail: "No one owns the work item in the sprint." };
+      ? { status: "ok", key: "sprint.ok", title: "Assigned in the sprint" }
+      : { status: "gap", key: "sprint.unassigned", title: "In the sprint but not assigned", detail: "No one owns the work item in the sprint." };
   },
   "unlinked-dependencies": (item) => {
     // Inline code does not count (`#12` is text, not a work item).
@@ -76,28 +76,31 @@ const RULES: Partial<Record<InsightsCheckId, Rule>> = {
     const mentioned = [...new Set([...text.matchAll(/(?:^|[^\w&/])#(\d{1,9})\b/g)].map((m) => Number(m[1])))];
     const unlinked = mentioned.filter((id) => id !== item.id && !linked.has(id));
     if (unlinked.length > 0) {
+      const ids = unlinked.map((id) => `#${id}`).join(", ");
       return {
         status: "gap",
+        key: "deps.ids",
+        values: { ids },
         title: "Mentions work items without a link",
-        detail: `Link ${unlinked.map((id) => `#${id}`).join(", ")} so the dependency shows on the board.`,
+        detail: `Link ${ids} so the dependency shows on the board.`,
       };
     }
     if (DEPENDS.test(text) && !item.relations.some((r) => DEPENDENCY.test(r.rel))) {
-      return { status: "gap", title: "Mentions a dependency without a link", detail: "The text says the work item is waiting for something, but there is no dependency link." };
+      return { status: "gap", key: "deps.text", title: "Mentions a dependency without a link", detail: "The text says the work item is waiting for something, but there is no dependency link." };
     }
-    return { status: "ok", title: "No unlinked dependencies" };
+    return { status: "ok", key: "deps.ok", title: "No unlinked dependencies" };
   },
   "test-cases": (item) => {
-    if (!DONE_CATEGORIES.has(item.stateCategory)) return { status: "unknown", title: "The work item is not resolved yet" };
+    if (!DONE_CATEGORIES.has(item.stateCategory)) return { status: "unknown", key: "tests.unresolved", title: "The work item is not resolved yet" };
     return item.relations.some((r) => r.rel === TESTED_BY)
-      ? { status: "ok", title: "Test cases linked" }
-      : { status: "gap", title: "No test cases linked", detail: "The work item is resolved but no test case is linked (Tested By)." };
+      ? { status: "ok", key: "tests.ok", title: "Test cases linked" }
+      : { status: "gap", key: "tests.gap", title: "No test cases linked", detail: "The work item is resolved but no test case is linked (Tested By)." };
   },
   "too-large": (item) => {
     const n = criteriaCount(item.acceptance ?? "");
     return n > MAX_CRITERIA
-      ? { status: "gap", title: `Large work item: ${n} acceptance criteria`, detail: "Consider breaking it down into smaller work items." }
-      : { status: "ok", title: "Reasonable size" };
+      ? { status: "gap", key: "size.large", values: { n: String(n) }, title: `Large work item: ${n} acceptance criteria`, detail: "Consider breaking it down into smaller work items." }
+      : { status: "ok", key: "size.ok", title: "Reasonable size" };
   },
 };
 

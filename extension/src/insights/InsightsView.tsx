@@ -1,6 +1,6 @@
 import { insightsScore, scoreLabel, type CheckResult, type InsightsEntry, type InsightsReport } from "@boardmate/shared/src/insights";
 import type { CheckItem } from "@boardmate/shared/src/template-output";
-import { fill, t } from "../i18n/en-insights-panel";
+import { fill, inPageLanguage, t } from "../i18n/en-insights-panel";
 import { ReloadIcon } from "../ui/icons";
 import type { ReactNode } from "react";
 import "./insights.css";
@@ -94,7 +94,7 @@ export function InsightsView(p: InsightsViewProps) {
   const results = p.report?.results ?? p.preliminary ?? [];
   const busy = p.status === "analyzing" && !p.report;
   const score = p.report ? p.report.score : busy ? null : insightsScore(results);
-  const checks = results.filter((r) => r.status !== "unknown" && !LIST.has(r.check));
+  const checks = results.filter((r) => r.status !== "unknown" && !LIST.has(r.check)).map(inPageLanguage);
   // A comment is on the work item: the link goes to the work item. A linked work item has its own link.
   const link = (e: InsightsEntry) => p.workItemUrl(e.source.kind === "item" ? e.source.id : p.workItemId);
   const filled = score === null ? 0 : Math.round(score / SEGMENTS);

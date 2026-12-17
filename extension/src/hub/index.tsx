@@ -5,6 +5,7 @@ import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { PathRef } from "@boardmate/shared";
 import { initSdk } from "../sdk-init";
+import { applyLanguage } from "../i18n/language";
 import {
   currentProjectId,
   currentProjectName,
@@ -47,11 +48,6 @@ function Loader() {
         const textReady = preloadChatText();
         const ds = await getDataStore();
         const projectId = currentProjectId();
-        // One instance of the write paths, loaded on first use.
-        const ado = loadOnce(
-          () => import("./ado-access").then((m) => m.adoHandlers({ baseUrl: adoOrgBaseUrl, projectId, getToken })),
-          t("chat.writerLoadFailed"),
-        );
         const [settings, initialContext, orgUrl, chatStore, initialView] = await Promise.all([
           // A read error fails the load: the error shows and the chat sends nothing (rule 18), never "on".
           loadSettings(ds, projectId),
@@ -71,6 +67,13 @@ function Loader() {
           getHostQueryParam("view"),
           textReady,
         ]);
+        // The organization's language before anything with text renders (no English flash).
+        await applyLanguage(settings.language ?? "en", () => import("../i18n/sv/hub"));
+        // One instance of the write paths, loaded on first use.
+        const ado = loadOnce(
+          () => import("./ado-access").then((m) => m.adoHandlers({ baseUrl: adoOrgBaseUrl, projectId, getToken })),
+          t("chat.writerLoadFailed"),
+        );
         setProps({
           projectId,
           initialView,

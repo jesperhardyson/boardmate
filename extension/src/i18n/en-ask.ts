@@ -1,5 +1,6 @@
 // Strings for the assistant's structured questions (QuestionCard, ask_user): a lazy part of its own in the hub, so the card
 // carries only these and fill.
+import { tr } from "./en";
 export { fill } from "./en";
 
 export const enAsk = {
@@ -24,4 +25,4 @@ export const enAsk = {
 
 export type AskStringKey = keyof typeof enAsk;
 
-export const t = (key: AskStringKey): string => enAsk[key];
+export const t = (key: AskStringKey): string => tr("ask", key) ?? enAsk[key];

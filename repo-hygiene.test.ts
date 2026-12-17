@@ -146,7 +146,7 @@ describe("repo hygiene", () => {
 });
 
 // ---------------------------------------------------------------------------------------------------------
-// English only: no Swedish letters and no Swedish machine identifiers written in ASCII.
+// English only: no Swedish letters and no Swedish machine identifiers written in ASCII, except in the translation files.
 
 /** The Swedish letters, written as escapes so this file passes its own check. */
 export const SWEDISH_LETTERS = /[\u00e5\u00e4\u00f6\u00c5\u00c4\u00d6]/;
@@ -178,6 +178,15 @@ export function words(line: string): string[] {
 export function makeStemMatcher(stems: readonly string[]): (line: string) => string | undefined {
   const set = new Set(stems.map((s) => s.toLowerCase()));
   return (line) => words(line).find((w) => set.has(w));
+}
+
+/**
+ * Translation files: `extension/src/i18n/<lang>-*.ts` (or `<lang>.ts`) for a language other than English hold the UI in
+ * that language. They are the only files that may.
+ */
+export function isTranslationFile(file: string): boolean {
+  const m = /^extension\/src\/i18n\/([a-z]{2})(-[a-z0-9-]+)?\.ts$/.exec(file);
+  return m !== null && m[1] !== "en";
 }
 
 /** "file:line: reason" hits for Swedish letters and stems in text content (binaries are skipped). */
@@ -242,8 +251,20 @@ describe("English only", () => {
     ]);
   });
 
+  it("only the translation files under extension/src/i18n may hold another language", () => {
+    expect(isTranslationFile("extension/src/i18n/sv-hub.ts")).toBe(true);
+    expect(isTranslationFile("extension/src/i18n/sv.ts")).toBe(true);
+    expect(isTranslationFile("extension/src/i18n/en-hub.ts")).toBe(false);
+    expect(isTranslationFile("extension/src/i18n/en.ts")).toBe(false);
+    // The per-entry bundles only import the translation files; they hold no text.
+    expect(isTranslationFile("extension/src/i18n/sv/hub.ts")).toBe(false);
+    expect(isTranslationFile("extension/src/i18n/sv-hub.test.ts")).toBe(false);
+    expect(isTranslationFile("extension/src/hub/App.tsx")).toBe(false);
+    expect(isTranslationFile("docs/sv-hub.ts")).toBe(false);
+  });
+
   it("no Swedish letters or Swedish ASCII stems in tracked text files", () => {
-    const ours = trackedFiles();
+    const ours = trackedFiles().filter((f) => !isTranslationFile(f));
     const hits = findSwedish(ours, (f) => {
       try {
         return readFileSync(join(root, f), "utf8");

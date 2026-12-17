@@ -5,8 +5,8 @@ import type { PathRef } from "@boardmate/shared";
 import type { DataStore } from "./settings/settings-store";
 import type { FieldWriter } from "./workitem/apply";
 import { formValueText } from "./workitem/form-value";
-import { SETTINGS_CONFLICT, SETTINGS_READ_FAILED, SETTINGS_WRITE_FAILED, WRITE_REFUSED } from "./i18n/en-host";
-import { fieldTitle } from "./i18n/field-names";
+import { questionsTitle, settingsConflict, settingsReadFailed, settingsWriteFailed, writeRefused } from "./i18n/en-host";
+import { fieldTitle } from "./i18n/en-field-names";
 import { fill } from "./i18n/en";
 import { openSidebar, PANEL_SIZE_LARGE } from "./host-panel";
 import { pageIsHosted } from "./page-hosted";
@@ -353,7 +353,7 @@ export async function getDataStore(): Promise<DataStore> {
       if (isDocumentMissing(e)) return null;
       // A read error isn't "no settings": then the page would show defaults
       // and a save would overwrite what actually exists.
-      throw new Error(fill(SETTINGS_READ_FAILED, { error: errorText(e) }));
+      throw new Error(fill(settingsReadFailed(), { error: errorText(e) }));
     }
   };
   return {
@@ -378,8 +378,8 @@ export async function getDataStore(): Promise<DataStore> {
       } catch (e) {
         // Has the document changed since we read it? Then it's a conflict, not an unknown error.
         const now = await readDoc(key).catch(() => undefined);
-        if (now !== undefined && (now?.etag ?? null) !== etag) throw new Error(SETTINGS_CONFLICT);
-        throw new Error(fill(SETTINGS_WRITE_FAILED, { error: errorText(e) }));
+        if (now !== undefined && (now?.etag ?? null) !== etag) throw new Error(settingsConflict());
+        throw new Error(fill(settingsWriteFailed(), { error: errorText(e) }));
       }
     },
   };
@@ -402,7 +402,7 @@ export function fieldWriter(form: IWorkItemFormService): FieldWriter {
   return {
     setFieldValue: async (referenceName, value) => {
       if ((await form.setFieldValue(referenceName, value)) === false) {
-        throw new Error(fill(WRITE_REFUSED, { field: fieldTitle(referenceName) }));
+        throw new Error(fill(writeRefused(), { field: fieldTitle(referenceName) }));
       }
     },
   };
@@ -441,7 +441,7 @@ export async function openFieldResultDialog(title: string, configuration: unknow
  */
 export async function openQuestionsDialog(projectId: string, onClose: () => void): Promise<void> {
   (await pageLayout()).openCustomDialog<unknown>(`${SDK.getExtensionContext().id}.questions-dialog`, {
-    title: "Test questions",
+    title: questionsTitle(),
     configuration: { projectId },
     lightDismiss: false,
     onClose,

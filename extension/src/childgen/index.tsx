@@ -3,8 +3,9 @@ import { createRoot } from "react-dom/client";
 import { StrictMode, useEffect, useState } from "react";
 import type { TypePair } from "@boardmate/shared";
 import { initSdk } from "../sdk-init";
+import { applyLanguage } from "../i18n/language";
 import { adoOrgBaseUrl, currentProjectId, getDataStore, getFormService, getProjectSettingsUrl, workItemUrl } from "../host";
-import { loadActivation } from "../settings/activation-store";
+import { isEffectivelyEnabled, loadSettings } from "../settings/activation-store";
 import { isProjectOffError } from "../api/project-off";
 import { loadChildTypePairs } from "../api/child-type-pairs";
 import { lazyPanel } from "../settings/lazy-panel";
@@ -72,7 +73,10 @@ function childgenStatic(projectId: string): Promise<Static> {
       const orgUrlPromise = Promise.resolve().then(adoOrgBaseUrl).catch(() => undefined);
       // On/off for the project. A read error fails the load (an error with Try again, nothing sent — rule 18), never
       // "on". Off: the type pairs aren't fetched.
-      const on = await getDataStore().then((ds) => loadActivation(ds, projectId));
+      const settings = await getDataStore().then((ds) => loadSettings(ds, projectId));
+      // The organization's language before anything with text renders (no English flash).
+      await applyLanguage(settings.language ?? "en", () => import("../i18n/sv/childgen"));
+      const on = isEffectivelyEnabled(settings, projectId);
       if (!on) return { orgUrl: await orgUrlPromise, typePairs: [], projectOff: true };
       try {
         const { enabled, typeCategories } = await loadChildTypePairs(projectId);

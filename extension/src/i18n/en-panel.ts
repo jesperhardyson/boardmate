@@ -1,7 +1,7 @@
 // Field panel strings (the work item form's AI panel): the template list in the startup script. `t` takes both these
 // and the shared keys in en.ts; the child generator and the hub don't carry them. The run view's strings are in
 // en-panel-run.ts (the lazy chunk), since an object's keys aren't tree-shaken.
-import { en, enForm } from "./en";
+import { en, enForm, t as baseT, type StringKey, tr } from "./en";
 
 export { fill } from "./en";
 
@@ -45,10 +45,10 @@ export const enPanel = {
   "panel.retry": "Try again",
 } as const;
 
-const all = { ...en, ...enForm, ...enPanel };
+type All = typeof en & typeof enForm & typeof enPanel;
 
-export type PanelStringKey = keyof typeof all;
+export type PanelStringKey = keyof All;
 
 export function t(key: PanelStringKey): string {
-  return all[key];
+  return Object.hasOwn(enPanel, key) ? (tr("panel", key) ?? enPanel[key as keyof typeof enPanel]) : baseT(key as StringKey);
 }

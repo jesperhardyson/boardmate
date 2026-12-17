@@ -1,5 +1,6 @@
 // The AI connection panel and the confirmation card. Lazy: only these chunks carry the strings.
-export const CONNECTION = {
+import { localize } from "./localize";
+export const CONNECTION = /* @__PURE__ */ localize("connection", "CONNECTION", {
   title: "AI connection",
   intro: "Choose how this organization reaches its AI service. Boardmate has no server of its own for this and never sees your key or your content.",
   personalTitle: "Your AI key",
@@ -55,6 +56,22 @@ export const CONNECTION = {
       403: "The AI service refused the request with the organization's shared key. The key may not be allowed to use this model. Ask your administrator to check it.",
     },
   },
+  /** An AI error by its code (AiFailure.code); the same English as shared/src/ai/error-message.ts, which a test checks. */
+  failed: {
+    "ai-unavailable": "The AI service can't be reached right now. Try again in a moment.",
+    "ai-overloaded": "The AI service is temporarily overloaded. Try again in a moment.",
+    "ai-timeout": "The AI service didn't respond in time. Try again, or ask a shorter question.",
+    "ai-configuration": "The AI service rejected the request (key or permissions). Contact your administrator.",
+    "ai-quota":
+      "The AI service isn't accepting more requests right now: the quota or credits have run out. Contact your administrator.",
+    "ai-model": "The model isn't available in the AI service. Contact your administrator.",
+    "ai-too-long": "The question and conversation are too long for the model. Start a new conversation or shorten your question.",
+    "ai-interrupted": "The answer was cut off because the AI service stopped responding. Try again.",
+    "ai-error": "Something went wrong while generating. Try again.",
+    "ai-not-configured":
+      "Set up the AI connection: add your own key, or ask an organization administrator to share one in Organization settings → Boardmate → AI connection.",
+    overloadedIn: "The AI service is temporarily overloaded. Try again in {n} seconds.",
+  },
   /** A 401 or 403 when no key was sent: the server wants one. */
   needsKey: {
     personal: "The AI server needs a key, and none is saved. Add a key with Change key.",
@@ -79,4 +96,4 @@ export const CONNECTION = {
     accept: "Use this setting and send",
     reject: "Don't send",
   },
-} as const;
+} as const);

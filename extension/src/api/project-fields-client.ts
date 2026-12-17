@@ -1,5 +1,5 @@
 import { FORM_VARIABLE_FIELDS, isFieldRef } from "@boardmate/shared";
-import { fieldTitle } from "../i18n/field-names";
+import { fieldTitle } from "../i18n/en-field-names";
 
 /** A field the template editor can show: html (all formats), string (text only)
  * or other (can be read as a variable but not be a target). */

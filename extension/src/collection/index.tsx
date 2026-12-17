@@ -3,6 +3,8 @@ import { render } from "preact";
 import "../ui/styles.css";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { initSdk } from "../sdk-init";
+import { applyLanguage } from "../i18n/language";
+import type { UiLanguage } from "@boardmate/shared/src/ui-language";
 import { currentProjectId, getDataStore, adoOrgBaseUrl, getToken, getHostQueryParam, extensionDataManager, isDocumentMissing, manageTemplatesUrl, pageAdoUrls } from "../host";
 import { pageEnvironment } from "../org-header";
 import * as SDK from "azure-devops-extension-sdk";
@@ -27,6 +29,7 @@ interface State {
   scope: OrgScope;
   /** The scope has been saved at least once (the setup checklist's step 2). */
   scopeChosen: boolean;
+  language: UiLanguage;
   availableProjects: AdoProject[];
   orgBaseUrl?: string;
   orgTemplates: StoredPromptTemplate[];
@@ -73,11 +76,14 @@ function App() {
           (orgBaseUrl ? listProjects({ adoBaseUrl: orgBaseUrl, getToken }) : Promise.resolve([])).catch(() => [] as AdoProject[]),
           getHostQueryParam("tab"),
         ]);
+        // The organization's language before anything with text renders (no English flash).
+        await applyLanguage(s.language ?? "en", () => import("../i18n/sv/collection"));
         setState({
           initialTab,
           scope: scopeFromSettings(s),
           // enabledProjects is written with every save of the scope (scopeToSettings); older documents only had activateEverywhere.
           scopeChosen: s.activateEverywhere || s.enabledProjects !== undefined,
+          language: s.language ?? "en",
           availableProjects, orgTemplates, ...(orgBaseUrl ? { orgBaseUrl } : {}) });
       } catch (e) {
         // Without the catch the spinner spins forever (e.g. settings that can't be read).
@@ -129,6 +135,8 @@ function App() {
       savedScope={state.scope}
       scopeChosen={state.scopeChosen}
       onSaveScope={async (scope) => saveSettings(await getDataStore(), currentProjectId(), scopeToSettings(scope))}
+      savedLanguage={state.language}
+      onSaveLanguage={async (language) => saveSettings(await getDataStore(), "", { language })}
       availableProjects={availableProjects}
       loadOverview={async () => loadOverview(await extensionDataManager(), availableProjects, isDocumentMissing)}
       // The project's Boardmate settings (the dev and prod packages have different extension IDs).

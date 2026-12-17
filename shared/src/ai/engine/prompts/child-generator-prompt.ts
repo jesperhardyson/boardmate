@@ -1,3 +1,4 @@
+import { withDefaultLanguage, type UiLanguage } from "../../../ui-language";
 import { MAX_CHILD_STEPS, MAX_FOCUS_LENGTH, MAX_STEP_TEXT, type ChildStep, type ChildSuggestion, type WorkItemRef } from "@boardmate/shared";
 import type { ParentContent } from "../workitem/parent-context";
 import { stripFenceMarkers } from "./prompt-library";
@@ -33,8 +34,10 @@ export function buildChildGeneratorSystemPrompt(
   maxSuggestions: number,
   hasExisting = false,
   childCategory?: string,
+  /** The organization's language: the fallback when the work item has no text to follow. */
+  defaultLanguage: UiLanguage = "en",
 ): string {
-  return (
+  return withDefaultLanguage(
     `You suggest new work items of the type "${childType}" for a work item, ` +
     "based on the input that follows in the next message. Write in the same language as the work item's " +
     "existing text; default to English. Do not make up " +
@@ -51,7 +54,8 @@ export function buildChildGeneratorSystemPrompt(
       : '{"title": string, "description": string}') +
     ' — description may be simple markdown (paragraphs, "- " bullets, ' +
     '"1." numbered, **bold**; no HTML), it becomes formatting in the field. No introduction, no ' +
-    "headings, no comment, no Markdown code fence around the JSON."
+    "headings, no comment, no Markdown code fence around the JSON.",
+    defaultLanguage,
   );
 }
 

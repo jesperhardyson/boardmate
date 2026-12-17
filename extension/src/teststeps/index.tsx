@@ -3,6 +3,7 @@ import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import * as SDK from "azure-devops-extension-sdk";
 import { initSdk } from "../sdk-init";
+import { applyOrgLanguage } from "../i18n/language";
 import { adoOrgBaseUrlAtMount, getToken } from "../host";
 import { DialogFrame } from "../ui/DialogFrame";
 import { openSidebar } from "../host-panel";
@@ -28,6 +29,8 @@ function Loader() {
       try {
         // The dialog reports its own load below (succeeded or failed), so the handshake doesn't.
         await initSdk({ reportsLoad: true });
+        // The organization's language before anything with text renders (no English flash).
+        await applyOrgLanguage(() => import("../i18n/sv/teststeps"));
         // From the panel's or the menu's iframe via the host: validated before anything is read.
         const cfg = parseTestStepsConfig(SDK.getConfiguration());
         if (!cfg) throw new Error(t("ts.badConfig"));

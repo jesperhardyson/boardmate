@@ -1,5 +1,6 @@
 import * as SDK from "azure-devops-extension-sdk";
 import type { IHostPageLayoutService } from "azure-devops-extension-api/Common/CommonServices";
+import { testStepsTitle } from "./i18n/en-host";
 
 // The Boardmate sidebar's and the test steps dialog's openers, on their own so the menu's tiny script (entry menu)
 // doesn't carry host.ts.
@@ -35,7 +36,7 @@ export async function openSidebar(configuration: unknown, onClose?: (result: unk
 export async function openTestStepsDialog(configuration: unknown, onClose?: (result: unknown) => void): Promise<void> {
   const layout = await SDK.getService<IHostPageLayoutService>(HOST_PAGE_LAYOUT_SERVICE_ID);
   layout.openPanel<unknown>(`${SDK.getExtensionContext().id}.test-steps-dialog`, {
-    title: "Test steps",
+    title: testStepsTitle(),
     configuration,
     size: PANEL_SIZE_LARGE,
     lightDismiss: false,

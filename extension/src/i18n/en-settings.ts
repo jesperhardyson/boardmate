@@ -1,7 +1,8 @@
 // The project settings shell: the header, Activation,
 // the panels' headings and summaries and the shared save bar. Only the settings page's startup script
 // imports the file; the panels' own text lives in their lazy files (en-settings-panels.ts and others).
-import { LAZY_PANEL } from "./en-lazy-panel";
+import { tr } from "./en";
+import { t as lazyT, type LazyPanelStringKey } from "./en-lazy-panel";
 
 export { fill } from "./en";
 
@@ -21,7 +22,6 @@ export const enSettings = {
   "panel.sources": "Sources",
   "panel.templates": "Prompt templates",
   "panel.fields": "Fields and roles",
-  ...LAZY_PANEL,
 
   "pill.on": "On",
   "pill.off": "Off",
@@ -64,8 +64,10 @@ export const enSettings = {
   "section.hidden": "Hidden templates",
 } as const;
 
-export type SettingsStringKey = keyof typeof enSettings;
+export type SettingsStringKey = keyof typeof enSettings | LazyPanelStringKey;
 
 export function t(key: SettingsStringKey): string {
-  return enSettings[key];
+  return Object.hasOwn(enSettings, key)
+    ? (tr("settings", key) ?? enSettings[key as keyof typeof enSettings])
+    : lazyT(key as LazyPanelStringKey);
 }

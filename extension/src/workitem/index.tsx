@@ -3,6 +3,7 @@ import * as SDK from "azure-devops-extension-sdk";
 import { render } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { initSdk } from "../sdk-init";
+import { applyLanguage } from "../i18n/language";
 import {
   adoOrgBaseUrlAtMount,
   currentProjectId,
@@ -36,6 +37,7 @@ import {
 } from "./panel-data";
 import { formEvents } from "./form-events";
 import { loadHiddenOrgTemplateIds } from "../prompts/hidden-org-templates-store";
+import { inPageLanguage } from "../prompts/standard-templates";
 import { loadProjectContext } from "../context/project-context-store";
 import { Spinner } from "../ui/Spinner";
 import { useAutoResize } from "../ui/use-auto-resize";
@@ -201,7 +203,11 @@ function panelStatic(): Promise<Static> {
       const [ds, templateStore] = await Promise.all([getDataStore(), getTemplateStore()]);
       // On/off for the project, in parallel with the templates. A read error fails the panel's load (an error with
       // a retry, nothing sent — rule 18), never "on".
-      const activation = loadSettings(ds, projectId).then((s) => isEffectivelyEnabled(s, projectId));
+      // The organization's language is set before the panel renders any text (no English flash).
+      const activation = loadSettings(ds, projectId).then(async (s) => {
+        await applyLanguage(s.language ?? "en", () => import("../i18n/sv/workitem"));
+        return isEffectivelyEnabled(s, projectId);
+      });
       activation.catch(() => {}); // awaited below; handled here so an earlier error doesn't leave it unobserved
       const loaded = await loadPanelStatic({
         listOrgTemplates: () => templateStore.listOrgTemplates(),
@@ -224,7 +230,9 @@ function panelStatic(): Promise<Static> {
       }
       // The Insights settings (the project's on/off, checks and types); error → no Insights row.
       const insights = await loadInsightsSettings(ds, projectId).catch(() => undefined);
-      return { ...loaded, manageUrl, orgUrl, insights, on: await activation };
+      const on = await activation;
+      // The standard templates' names in the page's language: only now is it known (the templates may load first).
+      return { ...loaded, templates: loaded.templates.map(inPageLanguage), manageUrl, orgUrl, insights, on };
     })();
     staticData.catch(() => {
       staticData = undefined; // the next work item gets to try again

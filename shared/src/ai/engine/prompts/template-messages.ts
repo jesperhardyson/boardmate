@@ -1,3 +1,4 @@
+import { withDefaultLanguage, type UiLanguage } from "../../../ui-language";
 import {
   FIELD_PREFIX,
   FIXED_VARIABLES,
@@ -174,15 +175,19 @@ function systemMessage(args: {
   runnable?: RunnableTemplate[];
   /** The input has image markers. */
   images?: boolean;
+  defaultLanguage?: UiLanguage;
 }): string {
   const imageRule = args.images ? `\n\n${IMAGE_RULE}` : "";
-  if (!args.template && args.adhoc) return withProjectContext(adhocSystemPrompt(args.adhoc) + imageRule, args.context);
+  const lang = args.defaultLanguage ?? "en";
+  if (!args.template && args.adhoc) return withProjectContext(withDefaultLanguage(adhocSystemPrompt(args.adhoc), lang) + imageRule, args.context);
   if (args.template && isLegacyTemplate(args.template)) return withProjectContext(args.template.system + imageRule, args.context);
   const hasContext = args.context !== "";
-  const instruction = replaceVariables(args.template?.system ?? FALLBACK_INSTRUCTION, hasContext);
+  // A standard template's instruction is Boardmate's own text; a project or organization template is someone's words.
+  const own = args.template?.system ?? FALLBACK_INSTRUCTION;
+  const instruction = replaceVariables(args.template && DEFAULTS_BY_ID.has(args.template.id) ? withDefaultLanguage(own, lang) : own, hasContext);
   // The template path's base says "never make up facts" once for every template; the language rule only when the
   // instruction has none of its own (the built-in ones write into work item fields: the work item's language).
-  const parts = [/\blanguage\b/i.test(instruction) ? TEMPLATE_BASE_PROMPT : `${TEMPLATE_BASE_PROMPT} ${FIELD_LANGUAGE_RULE}`, instruction];
+  const parts = [/\blanguage\b/i.test(instruction) ? TEMPLATE_BASE_PROMPT : `${TEMPLATE_BASE_PROMPT} ${withDefaultLanguage(FIELD_LANGUAGE_RULE, lang)}`, instruction];
   // The rule is added unless a custom template has already written it in verbatim.
   const rule = FORMAT_RULES[args.format];
   if (isMulti(args.targets)) parts.push(SECTIONS_RULE);
@@ -280,6 +285,8 @@ export function buildTemplateMessages(args: {
   targets?: CompleteTarget[];
   /** Checklist: templates the review may suggest with "(run: id)". */
   runnable?: RunnableTemplate[];
+  /** The organization's language: the fallback in Boardmate's own language rules (never in a template someone wrote). */
+  defaultLanguage?: UiLanguage;
 }): ChatMessage[] {
   const headings = args.format === "formatted" || isMulti(args.targets);
   const user = userContent(args);

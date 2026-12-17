@@ -1,5 +1,5 @@
 import { INSIGHTS_CHECKS, type CheckKind, type InsightsCheckId, type InsightsSettings } from "@boardmate/shared/src/insights";
-import { CHECK_LABELS } from "../i18n/en-insights";
+import { checkLabel } from "../i18n/en-insights";
 import { t } from "../i18n/en-settings-panels";
 import { TypeDot } from "./TypeDot";
 import { SectionSkeleton } from "../ui/SectionSkeleton";
@@ -24,7 +24,7 @@ export function InsightsPanel({ value, onChange, types, colors }: InsightsPanelP
       {INSIGHTS_CHECKS.filter((c) => c.kind === kind).map((c) => (
         <label key={c.id} className="ps-check">
           <input type="checkbox" checked={value.checks.includes(c.id)} onChange={(e) => toggleCheck(c.id, e.currentTarget.checked)} />
-          <span>{CHECK_LABELS[c.id]}</span>
+          <span>{checkLabel(c.id)}</span>
         </label>
       ))}
     </fieldset>

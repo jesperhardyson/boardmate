@@ -3,6 +3,7 @@ import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import * as SDK from "azure-devops-extension-sdk";
 import { initSdk } from "../sdk-init";
+import { applyOrgLanguage } from "../i18n/language";
 import { DialogFrame } from "../ui/DialogFrame";
 import { LoadError, errorText } from "../ui/load-error";
 import { ResultDialog } from "./ResultDialog";
@@ -18,6 +19,8 @@ function Loader() {
     void (async () => {
       try {
         await initSdk({ reportsLoad: true });
+        // The organization's language before anything with text renders (no English flash).
+        await applyOrgLanguage(() => import("../i18n/sv/fieldresult"));
         // From the panel's iframe via the host: validated before anything is shown.
         const parsed = parseResultConfig(SDK.getConfiguration());
         if (!parsed) throw new Error(t("result.badConfig"));

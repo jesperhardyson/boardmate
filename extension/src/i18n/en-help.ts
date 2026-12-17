@@ -1,5 +1,7 @@
-// The Help view's labels. The rows and links themselves are in help/help-content.ts. Separate file so only Help's lazy
-// chunk carries them; importing en-hub.ts here instead would split it into a chunk of its own and cost more than it saves.
+// The Help view's labels, rows and link titles (help/help-content.ts holds the structure and the links). Separate file
+// so only Help's lazy chunk carries them; importing en-hub.ts here instead would split it into a chunk of its own and
+// cost more than it saves.
+import { tr } from "./en";
 export const enHelp = {
   "help.title": "Help",
   "help.lead":
@@ -19,16 +21,62 @@ export const enHelp = {
   "help.version": "Version {version}",
   "help.changelog": "Changelog",
   "help.sourceCode": "Source code on GitHub",
-  "help.results": "{n} result{s} for “{q}”",
+  "help.result": "{n} result for “{q}”",
+  "help.results": "{n} results for “{q}”",
   "help.resultNone": "No results for “{q}”",
   "help.emptyTitle": "Nothing on this page matches",
   "help.emptyHint": "Try another word, or look in the documentation. You can also ask in Chat.",
   "help.browseDocs": "Browse the documentation",
   "help.askChat": "Ask in Chat",
+  // Rows and links (help/help-content.ts). Keywords and the words.* lists are search words that aren't shown.
+  "help.hub.title": "In this hub",
+  "help.hub.how": "Boards › Boardmate",
+  "help.chat.title": "Chat",
+  "help.chat.description": "Ask about the project and its work items, and approve the changes it suggests.",
+  "help.chat.keywords": "question",
+  "help.context.title": "Project context",
+  "help.context.description": "Rules and facts the assistant follows in this project.",
+  "help.context.keywords": "instructions",
+  "help.workitem.title": "On a work item",
+  "help.workitem.how": "Open any work item",
+  "help.fields.title": "Write fields with templates",
+  "help.fields.description": "Run a template such as Write description, then choose whether to use it in the field.",
+  "help.fields.where": "Boardmate panel",
+  "help.fields.keywords": "prompts acceptance criteria",
+  "help.insights.title": "Insights",
+  "help.insights.description": "Spec health, decisions and open questions.",
+  "help.insights.where": "Boardmate panel › … More options",
+  "help.insights.keywords": "quality",
+  "help.breakdown.title": "Break down",
+  "help.breakdown.description": "Suggest child work items, such as tasks under a user story.",
+  "help.breakdown.where": "Break down work item tab",
+  "help.breakdown.keywords": "children generate",
+  "help.teststeps.title": "Test steps",
+  "help.teststeps.description": "Write real test steps into a test case's Steps field.",
+  "help.teststeps.where": "Boardmate panel › Write test steps",
+  "help.boards.title": "On boards and backlogs",
+  "help.boards.how": "The … menu on a card or row",
+  "help.boards.note": "Insights, Break down and Test steps are in the same menu.",
+  "help.ask.title": "Ask Boardmate",
+  "help.ask.description": "Chat with the selected work items as context. Select several rows in a backlog or query to ask about up to 20 at once.",
+  "help.ask.where": "… › Ask Boardmate",
+  "help.ask.keywords": "sidebar",
+  "help.stuck.provider": "\"Set up your AI provider\"",
+  "help.stuck.noResponse": "The AI service doesn't respond",
+  "help.stuck.menu": "I can't find the menu items",
+  "help.stuck.board": "Changes don't show on the board",
+  "help.stuck.all": "All common issues",
+  "help.docs.start": "Getting started",
+  "help.docs.faq": "Frequently asked questions",
+  "help.docs.data": "Data and permissions",
+  "help.words.about": "about version changelog source code github",
+  "help.words.contact": "still need help send feedback email support",
+  "help.words.stuck": "stuck",
+  "help.words.docs": "documentation docs",
 } as const;
 
 export type HelpStringKey = keyof typeof enHelp;
 
 export function t(key: HelpStringKey, values: Record<string, string | number> = {}): string {
-  return enHelp[key].replace(/\{(\w+)\}/g, (_, name: string) => String(values[name]));
+  return (tr("help", key) ?? enHelp[key]).replace(/\{(\w+)\}/g, (_, name: string) => String(values[name]));
 }

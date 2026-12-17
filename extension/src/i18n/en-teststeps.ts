@@ -1,7 +1,8 @@
 // The test steps dialog (entry teststeps): its own file, so no other entry carries these strings.
+import { tr } from "./en";
 export { fill } from "./en";
 
-const enTestSteps = {
+export const enTestSteps = {
   "ts.hostTitle": "Test steps",
   "ts.titleWrite": "Write test steps",
   "ts.titleImprove": "Improve test steps",
@@ -70,5 +71,5 @@ const enTestSteps = {
 export type TestStepsKey = keyof typeof enTestSteps;
 
 export function t(key: TestStepsKey): string {
-  return enTestSteps[key];
+  return tr("teststeps", key) ?? enTestSteps[key];
 }

@@ -1,5 +1,6 @@
 // Work item card strings. Separate file so they ship with the lazy chunk and not
 // the hub's initial script. `t` also takes the chat and shared keys.
+import { tr } from "./en";
 import { t as chatT, type ChatStringKey } from "./en-chat";
 
 export { fill } from "./en";
@@ -35,5 +36,5 @@ export const enItem = {
 export type ItemStringKey = keyof typeof enItem;
 
 export function t(key: ItemStringKey | ChatStringKey): string {
-  return Object.hasOwn(enItem, key) ? enItem[key as ItemStringKey] : chatT(key as ChatStringKey);
+  return Object.hasOwn(enItem, key) ? (tr("item", key) ?? enItem[key as ItemStringKey]) : chatT(key as ChatStringKey);
 }

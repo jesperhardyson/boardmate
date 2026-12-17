@@ -1,3 +1,4 @@
+import { t } from "../i18n/en-help";
 import { DOC_LINKS, HELP_SECTIONS, STUCK_LINKS, type HelpLink, type HelpSection } from "./help-content";
 
 export interface HelpFilterResult {
@@ -12,8 +13,6 @@ export interface HelpFilterResult {
   about: boolean;
 }
 
-const ABOUT_TEXT = "about version changelog source code github";
-const CONTACT_TEXT = "still need help send feedback email support";
 
 /**
  * The same matching as the site's docs search (site/src/scripts/docs-search.ts): every word, anywhere, in any order.
@@ -30,13 +29,13 @@ export function filterHelp(query: string): HelpFilterResult {
     rows: s.rows.filter((r) => matches([s.title, r.title, r.description, r.where, r.keywords].join(" "))),
   })).filter((s) => s.rows.length > 0);
   const links = (group: string, all: HelpLink[]) => (matches(group) ? all : all.filter((l) => matches(l.title)));
-  const stuck = links("stuck", STUCK_LINKS);
-  const docs = links("documentation docs", DOC_LINKS);
-  const about = matches(ABOUT_TEXT);
+  const stuck = links(t("help.words.stuck"), STUCK_LINKS);
+  const docs = links(t("help.words.docs"), DOC_LINKS);
+  const about = matches(t("help.words.about"));
   const rows = sections.flatMap((s) => s.rows).length;
   return {
     searching: words.length > 0,
-    count: rows + stuck.length + docs.length + Number(about) + Number(matches(CONTACT_TEXT)),
+    count: rows + stuck.length + docs.length + Number(about) + Number(matches(t("help.words.contact"))),
     sections,
     stuck,
     docs,

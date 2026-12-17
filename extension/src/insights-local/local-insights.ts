@@ -99,7 +99,7 @@ export async function localAnalyzeInsights(
   const { messages, check } = await analysisMessages(plan, {
     context: (it) => readInsightsContext(projectId, it, caller.token, { adoBaseUrl: caller.ado.ado, fetchFn }),
     projectContext: () => deps.readProjectContext(projectId),
-  });
+  }, globalThis.__bmLang ?? "en");
   // One model per connection, so no retry one level up: an answer that can't be parsed asks the user to try again.
   const provider = new OpenRouterProvider({ apiKey: connection.apiKey, baseUrl: connection.baseUrl, auth: connection.auth, name: connection.provider, fetchFn });
   const answer = await collectAnswer(provider, messages, { model: connection.model, timeoutMs: AI_TIMEOUT_MS, signal: deps.signal ?? new AbortController().signal });

@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import { useEffect, useState } from "preact/hooks";
-import { LAZY_PANEL as T } from "../i18n/en-lazy-panel";
+import { t } from "../i18n/en-lazy-panel";
 import { SectionSkeleton } from "../ui/SectionSkeleton";
 
 /**
@@ -34,13 +34,13 @@ export function lazyPanel<P>(load: () => Promise<ComponentType<P>>): ComponentTy
     if (failed) {
       return (
         <p role="alert" className="dt-note">
-          {T["panel.loadFailed"]}{" "}
+          {t("panel.loadFailed")}{" "}
           <button type="button" className="btn-link" onClick={() => window.location.reload()}>
-            {T["panel.reload"]}
+            {t("panel.reload")}
           </button>
         </p>
       );
     }
-    return <SectionSkeleton label={T["panel.loading"]} />;
+    return <SectionSkeleton label={t("panel.loading")} />;
   };
 }

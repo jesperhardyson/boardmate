@@ -8,6 +8,7 @@ import type { FieldRoleMapping } from "@boardmate/shared/src/field-roles";
 import * as SDK from "azure-devops-extension-sdk";
 import type { IHostNavigationService } from "azure-devops-extension-api/Common/CommonServices";
 import { initSdk } from "../sdk-init";
+import { applyLanguage } from "../i18n/language";
 import { adoOrgBaseUrlAtMount, currentProjectId, currentProjectName, getDataStore, getHostQueryParam, getProjectContextUrl } from "../host";
 import { getTemplateStore } from "../host-template-store";
 import { ProjectSettings } from "./project-settings";
@@ -114,6 +115,8 @@ function App() {
           getHostQueryParam("tab"),
           adoOrgBaseUrlAtMount(),
         ]);
+        // The organization's language before anything with text renders (no English flash).
+        await applyLanguage(s.language ?? "en", () => import("../i18n/sv/settings"));
         const contextUrl = getProjectContextUrl(orgUrl);
         setState({
           initialTab,

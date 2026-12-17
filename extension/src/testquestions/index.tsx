@@ -4,6 +4,7 @@ import { useEffect, useState } from "preact/hooks";
 import * as SDK from "azure-devops-extension-sdk";
 import { CHAT_TOOL_NAMES } from "@boardmate/shared/src/chat-tool-names";
 import { initSdk } from "../sdk-init";
+import { applyOrgLanguage } from "../i18n/language";
 import { storeQuestions } from "../chat/test-questions";
 import { clearQuestions, loadQuestions } from "./store";
 import { QuestionsView } from "./QuestionsView";
@@ -33,6 +34,8 @@ function Loader() {
     void (async () => {
       try {
         await initSdk({ reportsLoad: true });
+        // The organization's language before anything with text renders (no English flash).
+        await applyOrgLanguage(() => import("../i18n/sv/testquestions"));
         setCfg(SDK.getConfiguration() as DialogConfig);
         SDK.notifyLoadSucceeded();
       } catch (e) {

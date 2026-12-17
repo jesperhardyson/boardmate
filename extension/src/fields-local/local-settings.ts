@@ -96,7 +96,7 @@ export async function localPromptPreview(projectId: string, workItemId: number, 
   if (!inline) throw new Error("invalid template");
   const [token, adoUrls] = await Promise.all([deps.getToken(), requireAdoUrls(deps.getAdoUrls)]);
   const reads = localCompletionReads(projectId, { ...deps, session: { ...deps.session, token, adoUrls } });
-  const preview = await previewPrompt(inline, workItemId, undefined, reads);
+  const preview = await previewPrompt(inline, workItemId, undefined, reads, globalThis.__bmLang ?? "en");
   if (!preview) throw new Error("the work item is not in the project");
   return preview;
 }

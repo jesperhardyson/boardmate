@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import { DEFAULT_TEMPLATES, templateVariables } from "@boardmate/shared";
-import { STANDARD_TEMPLATES } from "./standard-templates";
+import { STANDARD_TEMPLATES, inPageLanguage } from "./standard-templates";
 
 test("the panel has the whole catalog, in the same order, with title and description", () => {
   expect(STANDARD_TEMPLATES.map((t) => t.id)).toEqual(DEFAULT_TEMPLATES.map((t) => t.id));
@@ -27,5 +27,20 @@ test("the client's metadata matches the engine's catalog: ID, format, targets, c
     expect(t.categories, t.id).toEqual(shared.categories);
     const vars = templateVariables(shared.system, shared.example ?? "");
     expect([...(t.variables?.fixed ?? [])].sort(), t.id).toEqual([...vars.fixed].sort());
+  }
+});
+
+test("names follow the page's translation, per key; the instructions stay as they are", () => {
+  const systemBefore = DEFAULT_TEMPLATES.map((d) => d.system);
+  const description = () => inPageLanguage(STANDARD_TEMPLATES.find((x) => x.id === "default-description")!);
+  expect(description().title).toBe("Write description");
+  globalThis.__bmStrings = { "standard-templates": { "STANDARD_NAMES.default-description.title": "Description (sv)" } };
+  try {
+    expect(description().title).toBe("Description (sv)");
+    // A key the translation lacks stays English.
+    expect(description().description).toBe("Writes a complete description from the field's current content.");
+    expect(DEFAULT_TEMPLATES.map((d) => d.system)).toEqual(systemBefore);
+  } finally {
+    globalThis.__bmStrings = undefined;
   }
 });

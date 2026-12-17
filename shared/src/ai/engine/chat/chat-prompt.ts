@@ -1,3 +1,4 @@
+import { withDefaultLanguage, type UiLanguage } from "../../../ui-language";
 import {
   MAX_CREATE_PROPOSALS_PER_TURN,
   type ClientFeature,
@@ -144,8 +145,9 @@ export const CHAT_SYSTEM_PROMPT =
  * offered, and only one version of the list/item formatting — clients with "list-card"/"item-card" get those
  * rules (LIST_CARD_RULE, ITEM_CARD_RULE) instead of the plain text, which they would contradict.
  */
-export function chatSystemBase(o: { listFields: boolean; features: ReadonlySet<ClientFeature> }): string {
-  let base = o.listFields ? CHAT_SYSTEM_PROMPT.replace(STANDARD_FIELDS_SENTENCE, `${CUSTOM_FIELDS_RULE} `) : CHAT_SYSTEM_PROMPT;
+export function chatSystemBase(o: { listFields: boolean; features: ReadonlySet<ClientFeature>; defaultLanguage?: UiLanguage }): string {
+  let base = withDefaultLanguage(CHAT_SYSTEM_PROMPT, o.defaultLanguage ?? "en");
+  base = o.listFields ? base.replace(STANDARD_FIELDS_SENTENCE, `${CUSTOM_FIELDS_RULE} `) : base;
   if (o.features.has("item-card")) base = base.replace(PLAIN_ITEM_SENTENCE, "");
   if (o.features.has("list-card")) base = base.replace(PLAIN_LIST_SENTENCE, "");
   return base;
@@ -364,11 +366,13 @@ export function buildSystemPrompt(o: {
   hasDocs: boolean;
   repoDocs: boolean;
   insightsHelp?: InsightsHelp;
+  /** The organization's language: the answer's fallback language. */
+  defaultLanguage?: UiLanguage;
 }): string {
   const { offered, features, insightsHelp } = o;
   const codeOffered = [...CODE_TOOL_NAMES].some((n) => offered.has(n));
   return [
-    chatSystemBase({ listFields: offered.has("list_fields"), features }),
+    chatSystemBase({ listFields: offered.has("list_fields"), features, defaultLanguage: o.defaultLanguage ?? "en" }),
     docSourceRules({
       projectDocs: [...DOC_TOOL_NAMES].some((n) => offered.has(n)),
       adoDocs: [...ADO_DOCS_TOOL_NAMES].some((n) => offered.has(n)),

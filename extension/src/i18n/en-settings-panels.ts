@@ -1,5 +1,7 @@
 // The project settings panels Insights, Break down work item, Sources and Fields and roles.
 // Only the panels' lazy chunks import the file, so the startup script doesn't carry it.
+import { tr } from "./en";
+import { localize } from "./localize";
 import type { SourceStatus } from "@boardmate/shared";
 
 export { fill } from "./en";
@@ -99,20 +101,20 @@ export const enPanels = {
 export type PanelsStringKey = keyof typeof enPanels;
 
 export function t(key: PanelsStringKey): string {
-  return enPanels[key];
+  return tr("settings-panels", key) ?? enPanels[key];
 }
 
 /** The source's status pill (S2: On / Off, or what stands in the way). */
-export const SOURCE_STATUS: Record<SourceStatus | "off", string> = {
+export const SOURCE_STATUS: Record<SourceStatus | "off", string> = /* @__PURE__ */ localize("settings-panels", "SOURCE_STATUS", {
   active: "On",
   "pending-approval": "Pending approval",
   "basic-search": "Basic search",
   unavailable: "Unavailable",
   off: "Off",
-};
+});
 
 /** The explanation under the badge (only where the badge isn't enough). */
-export const SOURCE_STATUS_HINT: Partial<Record<SourceStatus, string>> = {
+export const SOURCE_STATUS_HINT: Partial<Record<SourceStatus, string>> = /* @__PURE__ */ localize("settings-panels", "SOURCE_STATUS_HINT", {
   "pending-approval": "An administrator needs to approve the permission before the assistant can read the source.",
   "basic-search": "The search service is missing, so search is more basic.",
-};
+});

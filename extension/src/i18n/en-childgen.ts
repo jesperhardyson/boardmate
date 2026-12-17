@@ -1,5 +1,6 @@
 // Child generator strings. `t` takes both these and the shared keys in en.ts.
-import { en, enForm } from "./en";
+import { localize } from "./localize";
+import { en, enForm, t as baseT, type StringKey, tr } from "./en";
 
 export { fill } from "./en";
 
@@ -41,7 +42,7 @@ export const enChildgen = {
 
 /** Focus buttons per child type's ADO category (not the type name, so custom types
  * in inherited processes work). "default" applies to an unknown or missing category. */
-export const FOCUS_PRESETS: Readonly<Record<string, readonly string[]>> = {
+export const FOCUS_PRESETS: Readonly<Record<string, readonly string[]>> = /* @__PURE__ */ localize("childgen", "FOCUS_PRESETS", {
   "Microsoft.RequirementCategory": [
     "User flow",
     "Error handling",
@@ -57,12 +58,12 @@ export const FOCUS_PRESETS: Readonly<Record<string, readonly string[]>> = {
   "Microsoft.FeatureCategory": ["First release (MVP)", "Risks", "Dependencies", "User value", "Follow-up"],
   "Microsoft.EpicCategory": ["First release (MVP)", "Risks", "Dependencies", "User value", "Follow-up"],
   default: ["Error handling", "Testing", "Security", "Accessibility", "Performance", "Documentation"],
-};
+});
 
-const all = { ...en, ...enForm, ...enChildgen };
+type All = typeof en & typeof enForm & typeof enChildgen;
 
-export type ChildgenStringKey = keyof typeof all;
+export type ChildgenStringKey = keyof All;
 
 export function t(key: ChildgenStringKey): string {
-  return all[key];
+  return Object.hasOwn(enChildgen, key) ? (tr("childgen", key) ?? enChildgen[key as keyof typeof enChildgen]) : baseT(key as StringKey);
 }

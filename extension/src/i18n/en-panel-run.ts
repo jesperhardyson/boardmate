@@ -1,7 +1,7 @@
 // The field panel's run view and the result dialog (lazy chunk and the fieldresult entry): kept out of en-panel.ts so
 // the work item's startup script doesn't carry them. `t` takes these, the panel's and the shared keys.
-import { en, enForm } from "./en";
-import { enPanel } from "./en-panel";
+import { en, enForm, tr } from "./en";
+import { enPanel, t as panelT, type PanelStringKey } from "./en-panel";
 
 export { fill } from "./en";
 
@@ -46,10 +46,10 @@ export const enRun = {
   "result.badConfig": "The suggestion couldn't be shown. Close the dialog and run the template again.",
 } as const;
 
-const all = { ...en, ...enForm, ...enPanel, ...enRun };
+type All = typeof en & typeof enForm & typeof enPanel & typeof enRun;
 
-export type RunStringKey = keyof typeof all;
+export type RunStringKey = keyof All;
 
 export function t(key: RunStringKey): string {
-  return all[key];
+  return Object.hasOwn(enRun, key) ? (tr("panel-run", key) ?? enRun[key as keyof typeof enRun]) : panelT(key as PanelStringKey);
 }

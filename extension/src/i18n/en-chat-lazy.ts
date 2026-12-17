@@ -1,6 +1,7 @@
 // Chat strings used only by the lazy parts (proposal cards, code blocks, source
 // chips, # suggestions, the field writer). Separate file so they don't ship with
 // the hub's initial script. `t` also takes the chat and shared keys.
+import { tr } from "./en";
 import { t as chatT, type ChatStringKey as BaseKey } from "./en-chat";
 
 export { fill, FIELD_NAMES, fieldTitle, fieldLabel } from "./en-chat";
@@ -120,5 +121,5 @@ export const enChatLazy = {
 export type ChatStringKey = BaseKey | keyof typeof enChatLazy;
 
 export function t(key: ChatStringKey): string {
-  return key in enChatLazy ? enChatLazy[key as keyof typeof enChatLazy] : chatT(key as BaseKey);
+  return key in enChatLazy ? (tr("chat-lazy", key) ?? enChatLazy[key as keyof typeof enChatLazy]) : chatT(key as BaseKey);
 }

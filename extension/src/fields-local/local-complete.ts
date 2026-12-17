@@ -102,7 +102,7 @@ export async function* localCompleteStream(req: CompleteRequest, deps: LocalComp
   let prepared: Awaited<ReturnType<typeof prepareCompletion>>;
   try {
     const [token, adoUrls] = await Promise.all([deps.getToken(), requireAdoUrls(deps.getAdoUrls)]);
-    prepared = await prepareCompletion(checked, localCompletionReads(req.projectId, { ...deps, session: { ...deps.session, token, adoUrls } }));
+    prepared = await prepareCompletion(checked, localCompletionReads(req.projectId, { ...deps, session: { ...deps.session, token, adoUrls } }), globalThis.__bmLang ?? "en");
   } catch {
     if (!signal.aborted) yield { type: "error", message: T.contextFailed };
     return;

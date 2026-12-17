@@ -1,6 +1,7 @@
 // Strings for the node card and node writer (new iteration/new area). Separate file
 // so they ship with the lazy chunk and not the hub's initial script.
 // `t` also takes the chat and shared keys.
+import { tr } from "./en";
 import { t as chatT, type ChatStringKey } from "./en-chat-lazy";
 
 export { fill } from "./en";
@@ -27,5 +28,5 @@ export const enNode = {
 export type NodeStringKey = keyof typeof enNode;
 
 export function t(key: NodeStringKey | ChatStringKey): string {
-  return Object.hasOwn(enNode, key) ? enNode[key as NodeStringKey] : chatT(key as ChatStringKey);
+  return Object.hasOwn(enNode, key) ? (tr("node", key) ?? enNode[key as NodeStringKey]) : chatT(key as ChatStringKey);
 }

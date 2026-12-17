@@ -214,3 +214,26 @@ test("without analyzedAt no Analyzed line shows", () => {
   view();
   expect(document.querySelector(".ins-analyzed")).toBeNull();
 });
+
+test("a rule check's text is shown in the page's language by its key; the model's checks as they are", () => {
+  globalThis.__bmStrings = {
+    "insights-panel": { "rule.deps.ids": "Deps (sv)", "rule.deps.ids.detail": "Link {ids} (sv)" },
+  };
+  try {
+    view({
+      report: {
+        ...REPORT,
+        results: [
+          { check: "unlinked-dependencies", status: "gap", key: "deps.ids", values: { ids: "#7" }, title: "Mentions work items without a link", detail: "Link #7 so the dependency shows on the board." },
+          { check: "vague-words", status: "gap", title: "Vague: \"fast\"" },
+        ],
+      },
+    });
+    screen.getByText("Deps (sv)");
+    screen.getByText("Link #7 (sv)");
+    screen.getByText("Vague: \"fast\"");
+    expect(screen.queryByText("Mentions work items without a link")).toBeNull();
+  } finally {
+    globalThis.__bmStrings = undefined;
+  }
+});

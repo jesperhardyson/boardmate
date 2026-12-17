@@ -1,3 +1,4 @@
+import type { UiLanguage } from "../../../ui-language";
 import {
   isValidCreateChildrenRequest,
   isValidGenerateChildrenRequest,
@@ -95,7 +96,12 @@ export function checkGenerateRequest(raw: unknown): GenerateChildrenRequest | nu
 }
 
 /** The model's messages for a checked request. Everything that can refuse it happens here, before any answer streams. */
-export async function prepareBreakdown(body: GenerateChildrenRequest, reads: BreakdownReads): Promise<PreparedBreakdown | Refusal> {
+export async function prepareBreakdown(
+  body: GenerateChildrenRequest,
+  reads: BreakdownReads,
+  /** The organization's language: the fallback when the work item has no text to follow. */
+  defaultLanguage: UiLanguage = "en",
+): Promise<PreparedBreakdown | Refusal> {
   const where: Where = "generate-children.ts";
   const pair = await enabledPair(reads, body.parentType, body.childType, where);
   if ("ok" in pair) return pair;
@@ -134,7 +140,7 @@ export async function prepareBreakdown(body: GenerateChildrenRequest, reads: Bre
   }
   const maxSuggestions = Math.min((await options(reads, where)).maxSuggestions, MAX_SUGGESTIONS_PER_GENERATION);
   const messages: ChatMessage[] = [
-    { role: "system", content: buildChildGeneratorSystemPrompt(body.childType, maxSuggestions, existing.length > 0, childCategory) },
+    { role: "system", content: buildChildGeneratorSystemPrompt(body.childType, maxSuggestions, existing.length > 0, childCategory, defaultLanguage) },
     { role: "user", content: buildChildGeneratorUserMessage(parent, body.focus, existing) },
   ];
   return { ok: true, messages, existing, maxSuggestions };

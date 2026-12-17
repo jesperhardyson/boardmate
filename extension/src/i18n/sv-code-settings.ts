@@ -1,0 +1,23 @@
+// Swedish translation of en-code-settings.ts: the same keys and {placeholders}; a missing key shows the English text.
+(globalThis.__bmStrings ??= {})["code-settings"] = {
+  "heading": "Kod och pull-begäranden",
+  "intro": "Assistenten kan söka i kod, visa filer och berätta om pull-begäranden. Den läser bara, och bara det som användaren har åtkomst till. Av som standard.",
+  "enabled": "Låt assistenten läsa kod och pull-begäranden",
+  "warning": "Källkod kan innehålla hemligheter och känslig logik. Kodutdrag skickas till projektets AI-modell när någon frågar om dem. Assistenten döljer värden som ser ut som lösenord och nycklar, men kan inte hitta alla.",
+  "reposHeading": "Vilka lagringsplatser?",
+  "allRepos": "Alla lagringsplatser i projektet",
+  "chosenRepos": "Bara valda lagringsplatser",
+  "noRepos": "Välj minst en lagringsplats.",
+  "gone": "(finns inte längre)",
+  "reposFailed": "Det gick inte att läsa lagringsplatserna just nu. Val som redan är sparade behålls.",
+  "partsHeading": "Vad assistenten kan göra",
+  "pullRequests": "Pull-begäranden: listor, status, granskare och ändrade filer",
+  "files": "Läsa filer och söka i kod",
+  "diff": "Läsa ändringarna i en pull-begäran (diff)",
+  "repoDocs": "Valet av lagringsplatser gäller kod och pull-begäranden. Dokument i lagringsplatser (.md) följer inställningen ovan.",
+  "loading": "Läser in inställningar …",
+  "CODE_STATUS.pending-approval": "En administratör behöver godkänna behörigheten att läsa kod.",
+  "CODE_STATUS.basic-search": "Code Search är inte installerat: kodsökning fungerar inte, men filer och pull-begäranden gör det.",
+  "CODE_STATUS.active": "Kod och kodsökning är tillgängliga.",
+  "CODE_STATUS.unavailable": "Det gick inte att läsa statusen just nu.",
+} satisfies Record<string, string>;

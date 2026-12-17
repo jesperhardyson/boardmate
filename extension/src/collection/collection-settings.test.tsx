@@ -38,6 +38,8 @@ function props(over: Partial<CollectionSettingsProps> = {}): CollectionSettingsP
   return {
     savedScope: { mode: "off", projects: [] },
     onSaveScope: vi.fn(async () => {}),
+    savedLanguage: "en",
+    onSaveLanguage: vi.fn(async () => {}),
     availableProjects: projects,
     loadOverview: async () => overview,
     projectLink: (name) => `https://ado/${name}/_settings/x`,
@@ -58,12 +60,12 @@ beforeEach(() => window.localStorage.clear());
 const head = (name: RegExp) => screen.getByRole("button", { name });
 const TONE_OF = (name: RegExp) => head(name).querySelector(".ps-pill")!.className;
 
-test("one page without tabs: header with the Organization badge and four panels with summaries", async () => {
+test("one page without tabs: header with the Organization badge and five panels with summaries", async () => {
   render(<CollectionSettings {...props()} />);
   expect(screen.queryByRole("tab")).toBeNull();
   screen.getByRole("heading", { level: 1, name: /Boardmate\s*Organization/ });
   screen.getByText("Settings for the whole organization. Projects set up the rest themselves.");
-  for (const p of [/^AI connection/, /^Which projects/, /^Project overview/, /^Organization prompt templates/]) {
+  for (const p of [/^AI connection/, /^Which projects/, /^Project overview/, /^Organization prompt templates/, /^Language/]) {
     expect(head(p).getAttribute("aria-expanded")).toBe("false");
   }
   // Nothing about a plan or usage.
@@ -107,6 +109,45 @@ test("a save error shows in the save bar and the change stays", async () => {
   fireEvent.click(within(screen.getByRole("region", { name: "Save" })).getByRole("button", { name: "Save" }));
   expect((await screen.findByRole("alert")).textContent).toBe("Not saved: Which projects (conflict).");
   screen.getByText("1 unsaved change");
+});
+
+test("Language: last on the page, the stored value, each language in its own name; the save bar saves it", async () => {
+  const onSaveLanguage = vi.fn(async () => {});
+  const onSaveScope = vi.fn(async () => {});
+  render(<CollectionSettings {...props({ savedLanguage: "sv", onSaveLanguage, onSaveScope })} />);
+  const heads = screen.getAllByRole("button", { name: /^(AI connection|Which projects|Project overview|Organization prompt templates|Language)/ });
+  expect(heads.at(-1)!.textContent).toMatch(/^Language/);
+  within(head(/^Language/)).getByText("Svenska");
+  fireEvent.click(head(/^Language/));
+  const select = screen.getByRole("combobox", { name: "Language for everyone in the organization" }) as HTMLSelectElement;
+  expect(select.value).toBe("sv");
+  expect([...select.options].map((o) => o.textContent)).toEqual(["English", "Svenska"]);
+  screen.getByText(/Applies to everyone in the organization\. Reload the page to see the change\./);
+  fireEvent.change(select, { target: { value: "en" } });
+  const bar = document.querySelector(".ps-savebar") as HTMLElement;
+  within(bar).getByText("1 unsaved change");
+  fireEvent.click(within(bar).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(onSaveLanguage).toHaveBeenCalledWith("en"));
+  await within(bar).findByText("Saved ✓");
+  // Only what changed is written.
+  expect(onSaveScope).not.toHaveBeenCalled();
+});
+
+test("Language: Undo resets it; a failed save names the part that failed and keeps it", async () => {
+  render(<CollectionSettings {...props({ onSaveLanguage: async () => { throw new Error("conflict"); } })} />);
+  fireEvent.click(head(/^Language/));
+  const select = screen.getByRole("combobox", { name: /^Language for everyone/ }) as HTMLSelectElement;
+  fireEvent.change(select, { target: { value: "sv" } });
+  const bar = screen.getByRole("region", { name: "Save" });
+  fireEvent.click(within(bar).getByRole("button", { name: "Undo" }));
+  expect(select.value).toBe("en");
+  fireEvent.change(select, { target: { value: "sv" } });
+  fireEvent.click(head(/^Which projects/));
+  fireEvent.click(screen.getByRole("radio", { name: /All projects/ }));
+  fireEvent.click(within(bar).getByRole("button", { name: "Save" }));
+  expect((await screen.findByRole("alert")).textContent).toBe("Not saved: Language (conflict). Everything else is saved.");
+  screen.getByText("1 unsaved change");
+  expect(select.value).toBe("sv");
 });
 
 test("the project overview loads lazily and follows the draft; the templates show 'hidden in N projects'", async () => {
