@@ -79,9 +79,31 @@ test("a work item of the page's project: the panel shows", async () => {
 test("an organization in Swedish: the first render is Swedish", async () => {
   mockPanel({ getValue: async (key) => (key === "org" ? { activateEverywhere: true, language: "sv" } : undefined) });
   await import("./index");
-  await screen.findByRole("button", { name: "Fler \u00e5tg\u00e4rder" });
+  await waitFor(() => expect(globalThis.__bmStrings?.panel).toBeDefined());
+  const sv = globalThis.__bmStrings!;
+  await screen.findByRole("button", { name: sv.panel!["panel.more"] });
   expect(screen.queryByRole("button", { name: enPanel["panel.more"] })).toBeNull();
   expect(globalThis.__bmLang).toBe("sv");
+});
+
+test("an organization in Swedish: the standard templates' names are Swedish too, even when the templates load first", async () => {
+  // The settings read (and so the language) answers after the template reads.
+  let release!: () => void;
+  const late = new Promise<void>((r) => (release = r));
+  mockPanel({
+    getValue: async (key) => {
+      if (key !== "org") return undefined;
+      await late;
+      return { activateEverywhere: true, language: "sv" };
+    },
+  });
+  await import("./index");
+  setTimeout(release, 20);
+  await waitFor(() => expect(globalThis.__bmStrings?.["standard-templates"]).toBeDefined());
+  const swedishTitle = globalThis.__bmStrings!["standard-templates"]!["STANDARD_NAMES.default-summary.title"]!;
+  fireEvent.click(await screen.findByRole("button", { name: globalThis.__bmStrings!.panel!["panel.more"] }));
+  await screen.findAllByText(swedishTitle);
+  expect(screen.queryByText("Write summary")).toBeNull();
 });
 
 test("an organization in English loads no translation", async () => {

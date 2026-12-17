@@ -1,7 +1,8 @@
 // The Boardmate sidebar's strings (entry insights: Chat, Insights and Break down).
 // Separate file: an object's keys aren't tree-shaken, and the field panel's startup script (which reads
 // en-insights for the menu row) shouldn't carry the panel's text.
-import { tr } from "./en";
+import type { CheckResult } from "@boardmate/shared/src/insights";
+import { fill, tr } from "./en";
 export { fill } from "./en";
 
 export const enInsightsPanel = {
@@ -95,10 +96,50 @@ export const enInsightsPanel = {
   "sidebar.refreshBoard": "Refresh the board to see the new work items.",
   "sidebar.reloadItem": "Reload the work item to see the new child work items.",
   "sidebar.boardReload": "The work item changed in Azure DevOps. Refresh the board to see the change.",
+  // The rule checks' results by key (CheckResult.key; shared/src/ai/engine/insights/rules.ts has the same English).
+  "rule.description.repro": "Repro steps missing",
+  "rule.description.repro.detail": "Describe how the bug happens and what was expected to happen.",
+  "rule.description.missing": "Description missing",
+  "rule.description.missing.detail": "Describe what should be done and why.",
+  "rule.description.repeats": "Description only repeats the title",
+  "rule.description.repeats.detail": "Add what should be done and why.",
+  "rule.description.ok": "Description present",
+  "rule.acceptance.missing": "Acceptance criteria missing",
+  "rule.acceptance.missing.detail": "Without criteria there is no way to tell when the work item is done.",
+  "rule.acceptance.ok": "Acceptance criteria present",
+  "rule.parent.ok": "Linked to a parent",
+  "rule.parent.gap": "Not linked to a parent",
+  "rule.sprint.none": "Not in a sprint",
+  "rule.sprint.ok": "Assigned in the sprint",
+  "rule.sprint.unassigned": "In the sprint but not assigned",
+  "rule.sprint.unassigned.detail": "No one owns the work item in the sprint.",
+  "rule.deps.ids": "Mentions work items without a link",
+  "rule.deps.ids.detail": "Link {ids} so the dependency shows on the board.",
+  "rule.deps.text": "Mentions a dependency without a link",
+  "rule.deps.text.detail": "The text says the work item is waiting for something, but there is no dependency link.",
+  "rule.deps.ok": "No unlinked dependencies",
+  "rule.tests.unresolved": "The work item is not resolved yet",
+  "rule.tests.ok": "Test cases linked",
+  "rule.tests.gap": "No test cases linked",
+  "rule.tests.gap.detail": "The work item is resolved but no test case is linked (Tested By).",
+  "rule.size.large": "Large work item: {n} acceptance criteria",
+  "rule.size.large.detail": "Consider breaking it down into smaller work items.",
+  "rule.size.ok": "Reasonable size",
 } as const;
 
 export type InsightsPanelStringKey = keyof typeof enInsightsPanel;
 
 export function t(key: InsightsPanelStringKey): string {
   return tr("insights-panel", key) ?? enInsightsPanel[key];
+}
+
+/** A check in the page's language: a rule check's title and detail by its key, the model's check as it is. */
+export function inPageLanguage(r: CheckResult): CheckResult {
+  if (!r.key) return r;
+  const text = (key: string, en: string | undefined) => {
+    const translated = tr("insights-panel", key);
+    return translated === undefined ? en : fill(translated, r.values ?? {});
+  };
+  const detail = text(`rule.${r.key}.detail`, r.detail);
+  return { ...r, title: text(`rule.${r.key}`, r.title)!, ...(detail === undefined ? {} : { detail }) };
 }

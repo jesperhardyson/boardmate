@@ -37,6 +37,7 @@ import {
 } from "./panel-data";
 import { formEvents } from "./form-events";
 import { loadHiddenOrgTemplateIds } from "../prompts/hidden-org-templates-store";
+import { inPageLanguage } from "../prompts/standard-templates";
 import { loadProjectContext } from "../context/project-context-store";
 import { Spinner } from "../ui/Spinner";
 import { useAutoResize } from "../ui/use-auto-resize";
@@ -229,7 +230,9 @@ function panelStatic(): Promise<Static> {
       }
       // The Insights settings (the project's on/off, checks and types); error → no Insights row.
       const insights = await loadInsightsSettings(ds, projectId).catch(() => undefined);
-      return { ...loaded, manageUrl, orgUrl, insights, on: await activation };
+      const on = await activation;
+      // The standard templates' names in the page's language: only now is it known (the templates may load first).
+      return { ...loaded, templates: loaded.templates.map(inPageLanguage), manageUrl, orgUrl, insights, on };
     })();
     staticData.catch(() => {
       staticData = undefined; // the next work item gets to try again

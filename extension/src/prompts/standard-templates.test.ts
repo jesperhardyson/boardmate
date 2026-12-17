@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import { DEFAULT_TEMPLATES, templateVariables } from "@boardmate/shared";
-import { STANDARD_TEMPLATES, standardTemplates } from "./standard-templates";
+import { STANDARD_TEMPLATES, inPageLanguage } from "./standard-templates";
 
 test("the panel has the whole catalog, in the same order, with title and description", () => {
   expect(STANDARD_TEMPLATES.map((t) => t.id)).toEqual(DEFAULT_TEMPLATES.map((t) => t.id));
@@ -32,7 +32,7 @@ test("the client's metadata matches the engine's catalog: ID, format, targets, c
 
 test("names follow the page's translation, per key; the instructions stay as they are", () => {
   const systemBefore = DEFAULT_TEMPLATES.map((d) => d.system);
-  const description = () => standardTemplates().find((x) => x.id === "default-description")!;
+  const description = () => inPageLanguage(STANDARD_TEMPLATES.find((x) => x.id === "default-description")!);
   expect(description().title).toBe("Write description");
   globalThis.__bmStrings = { "standard-templates": { "STANDARD_NAMES.default-description.title": "Description (sv)" } };
   try {

@@ -47,6 +47,11 @@ export interface CheckResult {
   status: "ok" | "gap" | "unknown";
   title: string;
   detail?: string;
+  /** A rule check's text by key (`rule.<key>` and `rule.<key>.detail` in the extension's string files, with `values` for
+   * their {placeholders}), so the page can show it in its language. The model's checks have none: their text follows the
+   * work item's language. */
+  key?: string;
+  values?: Record<string, string>;
   /** The field "Write suggestion" writes to (the field panel's template for the role). Set only when the type has the field. */
   role?: "description" | "acceptance";
 }

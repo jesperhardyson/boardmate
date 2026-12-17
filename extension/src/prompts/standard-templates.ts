@@ -21,6 +21,7 @@ export const STANDARD_TEMPLATES: readonly PanelTemplate[] = STANDARD_TEMPLATE_ME
   provenance: "standard",
 }));
 
-/** The standard templates with their names in the page's language (read when called: after the language is set). */
-export const standardTemplates = (): PanelTemplate[] =>
-  STANDARD_TEMPLATES.map((t) => ({ ...t, title: standardName(t, "title"), description: standardName(t, "description") }));
+/** A panel template with a standard template's name in the page's language; other templates as they are. Call it
+ * after the language is set. */
+export const inPageLanguage = (t: PanelTemplate): PanelTemplate =>
+  t.provenance === "standard" ? { ...t, title: standardName(t, "title"), description: standardName(t, "description") } : t;

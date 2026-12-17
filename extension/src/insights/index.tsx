@@ -29,9 +29,8 @@ const LazyChat = lazyTab(async () => {
   await m.preloadChatText();
   return m.ConnectedPanelChat;
 });
-const TAB_TEXT = { loading: t("sidebar.tabLoading"), failed: t("sidebar.tabFailed") };
-const LazyInsights = lazyTab(async () => (await import("./tabs-entry")).ConnectedInsights, TAB_TEXT);
-const LazyBreakdown = lazyTab(async () => (await import("./tabs-entry")).ConnectedBreakdown, TAB_TEXT);
+const LazyInsights = lazyTab(async () => (await import("./tabs-entry")).ConnectedInsights, "tab");
+const LazyBreakdown = lazyTab(async () => (await import("./tabs-entry")).ConnectedBreakdown, "tab");
 
 interface PanelProps {
   cfg: PanelConfig;

@@ -84,8 +84,10 @@ const GZIP_TOTAL_BUDGET_KB = 104;
 // table in every chunk. Measured: hub 210.5 → 211.1, settings 169.7 → 170.7 KB; hub 211 → 212, settings 170 → 171.
 // The Swedish strings themselves are lazy chunks only Swedish organizations load, and aren't counted. Each entry then
 // decides the language before its first render: collection measured 148.0 KB; collection 148 → 149. The organization
-// page's Language setting and the standard templates' translated names: settings measured 171.1 KB; settings 171 → 172.)
-const ENTRY_TOTAL_BUDGET_KB = { hub: 212, insights: 245, settings: 172, collection: 149 };
+// page's Language setting and the standard templates' translated names: settings measured 171.1 KB; settings 171 → 172.
+// The AI errors and the Insights rule results read by code in the page's language: hub 212.1, collection 149.1,
+// insights 245.1 KB measured; hub 212 → 213, collection 149 → 150, insights 245 → 246.)
+const ENTRY_TOTAL_BUDGET_KB = { hub: 213, insights: 246, settings: 172, collection: 150 };
 
 const kb = (f) => gzipSync(f.contents).length / 1024;
 

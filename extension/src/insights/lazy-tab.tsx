@@ -5,11 +5,12 @@ import { t } from "../i18n/en-insights-panel";
 /**
  * A sidebar tab that loads lazily (its own chunk): the chat (without the chat's lazyCard and its strings in the panel's
  * startup script) and Break down. The component renders as an element (own hooks). A load error is shown; the browser
- * caches a failed import(), so only a new panel helps. `text` is the loading and failure lines (default: the chat's).
+ * caches a failed import(), so only a new panel helps. `lines` picks the loading and failure lines: the chat's, or a
+ * plain tab's. They're read when the tab renders: tabs are made when the startup script loads, before the language is set.
  */
 export function lazyTab<P extends object>(
   load: () => Promise<ComponentType<P>>,
-  text: { loading: string; failed: string } = { loading: t("insights.chatLoading"), failed: t("insights.chatFailed") },
+  lines: "chat" | "tab" = "chat",
 ): ComponentType<P> {
   let loaded: ComponentType<P> | undefined;
   return function LazyTab(props: P) {
@@ -33,10 +34,11 @@ export function lazyTab<P extends object>(
       };
     }, []);
     if (C) return <C {...props} />;
-    if (failed) return <p role="alert" className="ins-error">{text.failed}</p>;
+    const chat = lines === "chat";
+    if (failed) return <p role="alert" className="ins-error">{t(chat ? "insights.chatFailed" : "sidebar.tabFailed")}</p>;
     return (
       <p role="status" className="ins-muted insp-loading">
-        {text.loading}
+        {t(chat ? "insights.chatLoading" : "sidebar.tabLoading")}
       </p>
     );
   };
