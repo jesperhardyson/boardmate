@@ -1,4 +1,5 @@
 // The hub's Project context tab (context/ProjectContextTab). Separate file so only that lazy part carries them.
+import { tr } from "./en";
 export const enContext = {
   "context.title": "Project context",
   "context.subtitle":
@@ -30,7 +31,7 @@ export const enContext = {
 export type ContextStringKey = keyof typeof enContext;
 
 export function t(key: ContextStringKey): string {
-  return enContext[key];
+  return tr("context", key) ?? enContext[key];
 }
 
 export { fill } from "./en";

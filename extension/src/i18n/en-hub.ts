@@ -1,4 +1,5 @@
 // The hub's frame: menu and links. Separate file so the hub doesn't carry other views' strings.
+import { tr } from "./en";
 export const enHub = {
   "hub.nav": "Hub menu",
   "hub.menu": "Menu",
@@ -19,5 +20,5 @@ export const enHub = {
 export type HubStringKey = keyof typeof enHub;
 
 export function t(key: HubStringKey): string {
-  return enHub[key];
+  return tr("hub", key) ?? enHub[key];
 }

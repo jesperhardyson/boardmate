@@ -1,7 +1,7 @@
 import { isFieldRef, MAX_VARIABLE_CHARS, TEMPLATE_FORMATS, type TemplateFormat } from "@boardmate/shared";
 import { validTemplateTargets, validTemplateTypes, validTemplateWikiPages } from "@boardmate/shared/src/template-output";
 import { isDocumentMissing } from "../host";
-import { TEMPLATE_CONFLICT, TEMPLATE_SAVE_FAILED } from "../i18n/en-host";
+import { templateConflict, templateSaveFailed } from "../i18n/en-host";
 import { fill } from "../i18n/en";
 
 export interface StoredPromptTemplate {
@@ -116,7 +116,7 @@ async function currentEtag(mgr: ExtensionDataManagerLike, collection: string, do
     return etagOf(await mgr.getDocument(collection, docId)) ?? null;
   } catch (e) {
     if (isDocumentMissing(e)) return null;
-    throw new Error(fill(TEMPLATE_SAVE_FAILED, { error: errorText(e) }));
+    throw new Error(fill(templateSaveFailed(), { error: errorText(e) }));
   }
 }
 
@@ -141,8 +141,8 @@ async function saveWithEtag(
   } catch (e) {
     // Changed (or deleted, or created) by someone else since our read? Then it's a conflict, not an unknown error.
     const now = await currentEtag(mgr, collection, docId).catch(() => undefined);
-    if (now !== undefined && now !== etag) throw new Error(TEMPLATE_CONFLICT);
-    throw new Error(fill(TEMPLATE_SAVE_FAILED, { error: errorText(e) }));
+    if (now !== undefined && now !== etag) throw new Error(templateConflict());
+    throw new Error(fill(templateSaveFailed(), { error: errorText(e) }));
   }
 }
 

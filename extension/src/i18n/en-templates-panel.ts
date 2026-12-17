@@ -1,6 +1,7 @@
 // The project's Prompt templates in project settings: the panel, the "How templates work" help, the edit drawer and
 // Trial run. Only the lazy chunks import the file.
 // The words are "project" (not "custom") and "hide"/"show" (not "disable"; the user's choice 2026-10-21).
+import { tr } from "./en";
 
 export { fill } from "./en";
 
@@ -159,5 +160,5 @@ export const enTemplatesPanel = {
 export type TemplatesPanelStringKey = keyof typeof enTemplatesPanel;
 
 export function t(key: TemplatesPanelStringKey): string {
-  return enTemplatesPanel[key];
+  return tr("templates-panel", key) ?? enTemplatesPanel[key];
 }

@@ -1,8 +1,9 @@
 // Strings for the proposal cards and pickers. Separate file so they ship with the
 // lazy card chunks and not the hub's initial script. `t` also takes the chat and
 // shared keys.
+import { tr } from "./en";
 import { t as chatT, type ChatStringKey } from "./en-chat-lazy";
-import { enPicker, type PickerStringKey } from "./en-picker";
+import { enPicker, t as pickerT, type PickerStringKey } from "./en-picker";
 
 export { fill } from "./en";
 
@@ -76,7 +77,7 @@ export const enCards = {
 export type CardsStringKey = keyof typeof enCards;
 
 export function t(key: CardsStringKey | PickerStringKey | ChatStringKey): string {
-  if (Object.hasOwn(enCards, key)) return enCards[key as CardsStringKey];
-  if (Object.hasOwn(enPicker, key)) return enPicker[key as PickerStringKey];
+  if (Object.hasOwn(enCards, key)) return tr("cards", key) ?? enCards[key as CardsStringKey];
+  if (Object.hasOwn(enPicker, key)) return pickerT(key as PickerStringKey);
   return chatT(key as ChatStringKey);
 }

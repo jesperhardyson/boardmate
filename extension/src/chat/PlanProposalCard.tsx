@@ -14,7 +14,7 @@ import {
 } from "@boardmate/shared/src/plan";
 import { similarChild } from "@boardmate/shared/src/similar";
 import { MAX_TITLE_LENGTH } from "@boardmate/shared";
-import { fieldTitle } from "../i18n/field-names";
+import { fieldTitle } from "../i18n/en-field-names";
 import { fill, t, type PlanStringKey } from "../i18n/en-plan";
 import { AiLabel, ProposalMessage, useInvalid } from "./FieldProposalCard";
 import { ChangeTable, pathText, type ChangeRow } from "./ChangeTable";

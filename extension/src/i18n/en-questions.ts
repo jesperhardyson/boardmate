@@ -1,4 +1,5 @@
 // The export view for test questions (the `questions-dialog` dialog).
+import { tr } from "./en";
 export { fill } from "./en";
 
 export const enQuestions = {
@@ -33,5 +34,5 @@ export const enQuestions = {
 export type QuestionsStringKey = keyof typeof enQuestions;
 
 export function t(key: QuestionsStringKey): string {
-  return enQuestions[key];
+  return tr("questions", key) ?? enQuestions[key];
 }

@@ -1,6 +1,7 @@
 // The AI connection panel's Test connection button and its results. Its own file: en-connection.ts is in some
 // entries' initial script, and these strings are only needed where the panel (a lazy chunk) is shown.
-export const CONNECTION_TEST = {
+import { localize } from "./localize";
+export const CONNECTION_TEST = /* @__PURE__ */ localize("connection-test", "CONNECTION_TEST", {
   test: "Test connection",
   tested: {
     ok: "Connected.",
@@ -20,4 +21,4 @@ export const CONNECTION_TEST = {
     /** Something in the panel failed while testing (reading the form or the saved key), not the AI service's answer. */
     failed: "The test couldn't run. Try again.",
   },
-} as const;
+} as const);

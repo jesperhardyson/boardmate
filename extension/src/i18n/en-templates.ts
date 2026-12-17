@@ -2,6 +2,8 @@
 // the formats and the variables' explanations. Only the settings pages (project and organization) import
 // the file, so the hub and the field panel don't carry it. Written for an admin without an
 // AI background: short sentences, no jargon.
+import { tr } from "./en";
+import { localize } from "./localize";
 import type { FixedVariable } from "@boardmate/shared";
 
 export { fill } from "./en";
@@ -54,7 +56,7 @@ export const enTemplates = {
 } as const;
 
 /** One sentence per fixed variable. The type requires every variable to be explained. */
-export const VARIABLE_HELP: Readonly<Record<FixedVariable, string>> = {
+export const VARIABLE_HELP: Readonly<Record<FixedVariable, string>> = /* @__PURE__ */ localize("templates", "VARIABLE_HELP", {
   title: "The work item's title.",
   type: "The work item's type, for example Bug.",
   status: "The work item's state.",
@@ -71,10 +73,10 @@ export const VARIABLE_HELP: Readonly<Record<FixedVariable, string>> = {
   comments: "The five most recent comments.",
   wiki: "Pinned wiki pages (the template's wiki pages). They're included even without the variable; it only controls where.",
   project_context: "The project context. It's always included; the variable only controls where.",
-};
+});
 
 export type TemplatesStringKey = keyof typeof enTemplates;
 
 export function t(key: TemplatesStringKey): string {
-  return enTemplates[key];
+  return tr("templates", key) ?? enTemplates[key];
 }

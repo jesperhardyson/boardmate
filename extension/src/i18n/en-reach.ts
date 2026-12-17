@@ -1,5 +1,6 @@
 // Strings for the reach and insight cards and writers (comments, artifact links, test suites, wiki pages, charts). Separate file so they ship with
 // the hub's lazy reach chunk and never with the initial script. `t` also takes the chat's lazy keys.
+import { tr } from "./en";
 import { t as chatT, type ChatStringKey } from "./en-chat-lazy";
 
 export { fill } from "./en";
@@ -47,5 +48,5 @@ export const enReach = {
 export type ReachStringKey = keyof typeof enReach;
 
 export function t(key: ReachStringKey | ChatStringKey): string {
-  return Object.hasOwn(enReach, key) ? enReach[key as ReachStringKey] : chatT(key as ChatStringKey);
+  return Object.hasOwn(enReach, key) ? (tr("reach", key) ?? enReach[key as ReachStringKey]) : chatT(key as ChatStringKey);
 }

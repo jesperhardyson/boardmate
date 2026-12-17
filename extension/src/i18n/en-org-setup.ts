@@ -1,5 +1,6 @@
 // The organization page's setup checklist. Only the checklist's lazy chunk imports the file: the startup script
 // doesn't carry it once the organization is set up.
+import { tr } from "./en";
 
 export { fill } from "./en";
 
@@ -19,5 +20,5 @@ export const enOrgSetup = {
 export type OrgSetupStringKey = keyof typeof enOrgSetup;
 
 export function t(key: OrgSetupStringKey): string {
-  return enOrgSetup[key];
+  return tr("org-setup", key) ?? enOrgSetup[key];
 }

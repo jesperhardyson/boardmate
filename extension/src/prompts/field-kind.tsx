@@ -1,6 +1,6 @@
 import type { Feature } from "@boardmate/shared";
 import { fieldForFeature } from "../workitem/field-features";
-import { fieldTitle, hasFieldName } from "../i18n/field-names";
+import { fieldTitle, hasFieldName } from "../i18n/en-field-names";
 import { t as tr } from "../i18n/en-panel";
 import { BugIcon, CheckboxIcon, ContextIcon, FieldIcon, TitleIcon } from "../ui/icons";
 

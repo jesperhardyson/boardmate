@@ -80,7 +80,10 @@ const GZIP_TOTAL_BUDGET_KB = 104;
 // (decision 2026-12-16: Test connection in the AI connection panel, with the test module in the panel's chunk (a lazy
 // chunk of its own split esbuild's runtime helpers into workitem's initial script, 29.89 → 30.00 KB). Measured: hub
 // 208.7 → 210.05, collection 144.9 → 146.7, settings 168.0 → 169.4 KB; hub 210 → 211, collection 145 → 148.)
-const ENTRY_TOTAL_BUDGET_KB = { hub: 211, insights: 245, settings: 170, collection: 148 };
+// (decision 2026-12-17: every string lookup reads the organization's translation first (Swedish UI): a few bytes per string
+// table in every chunk. Measured: hub 210.5 → 211.1, settings 169.7 → 170.7 KB; hub 211 → 212, settings 170 → 171.
+// The Swedish strings themselves are lazy chunks only Swedish organizations load, and aren't counted.)
+const ENTRY_TOTAL_BUDGET_KB = { hub: 212, insights: 245, settings: 171, collection: 148 };
 
 const kb = (f) => gzipSync(f.contents).length / 1024;
 

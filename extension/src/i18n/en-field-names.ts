@@ -1,5 +1,6 @@
 // Field display names. A module of its own so both the chat (en-chat.ts) and
 // the field panel can use them without the field panel carrying the chat strings.
+import { tr } from "./en";
 
 /** Display names of the suggestion fields per reference name: [heading, in-sentence form]
  * ("Description", "the description"). One table for cards, traces and errors. */
@@ -19,7 +20,8 @@ export const FIELD_NAMES: Readonly<Record<string, readonly [string, string]>> = 
 /** Does the field have a known display name? */
 export const hasFieldName = (field: string): boolean => Object.hasOwn(FIELD_NAMES, field);
 
-const fieldName = (field: string, i: 0 | 1): string => (Object.hasOwn(FIELD_NAMES, field) ? FIELD_NAMES[field]![i] : field);
+const fieldName = (field: string, i: 0 | 1): string =>
+  Object.hasOwn(FIELD_NAMES, field) ? (tr("field-names", `FIELD_NAMES.${field}.${i}`) ?? FIELD_NAMES[field]![i]) : field;
 
 /** The field's name as a heading ("Description", "Title"); unknown field → the reference name. */
 export const fieldTitle = (field: string): string => fieldName(field, 0);

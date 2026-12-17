@@ -1,5 +1,6 @@
 // Picker strings (OptionPicker, the path options). Separate file without the chat
 // strings, so the settings pages (the template editor's wiki pages) don't pull them in.
+import { tr } from "./en";
 export { fill } from "./en";
 
 export const enPicker = {
@@ -15,5 +16,5 @@ export const enPicker = {
 export type PickerStringKey = keyof typeof enPicker;
 
 export function t(key: PickerStringKey): string {
-  return enPicker[key];
+  return tr("picker", key) ?? enPicker[key];
 }

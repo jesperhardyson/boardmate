@@ -21,10 +21,13 @@ export const enForm = {
   "context.activeTitle": "Answers follow the project's instructions on the Project context tab.",
 } as const;
 
+/** The page's translation of a string (i18n/language.ts sets it before the first render); undefined: use the English. */
+export const tr = (fileId: string, key: string): string | undefined => globalThis.__bmStrings?.[fileId]?.[key];
+
 export type StringKey = keyof typeof en | keyof typeof enForm;
 
 export function t(key: StringKey): string {
-  return key in en ? en[key as keyof typeof en] : enForm[key as keyof typeof enForm];
+  return tr("base", key) ?? (key in en ? en[key as keyof typeof en] : enForm[key as keyof typeof enForm]);
 }
 
 /** Fills {key} in a template. Values are inserted verbatim (function replacement:

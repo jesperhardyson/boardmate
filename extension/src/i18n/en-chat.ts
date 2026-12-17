@@ -1,9 +1,9 @@
 // Chat strings (hub). `t` takes both these and the shared keys in en.ts.
-import { en } from "./en";
+import { en, t as baseT, type StringKey, tr } from "./en";
 
 export { fill } from "./en";
 // Field names live in field-names.ts (the field panel uses them without the chat strings).
-export { FIELD_NAMES, fieldTitle, fieldLabel } from "./field-names";
+export { FIELD_NAMES, fieldTitle, fieldLabel } from "./en-field-names";
 
 export const enChat = {
   "chat.send": "Send",
@@ -63,11 +63,11 @@ export const enChat = {
   "chat.traceNodeMaybeCreated": "Creating {kind} {path} may have gone through — check in Azure DevOps before you try again.",
 } as const;
 
-const all = { ...en, ...enChat };
+type All = typeof en & typeof enChat;
 
-export type ChatStringKey = keyof typeof all;
+export type ChatStringKey = keyof All;
 
 export function t(key: ChatStringKey): string {
-  return all[key];
+  return Object.hasOwn(enChat, key) ? (tr("chat", key) ?? enChat[key as keyof typeof enChat]) : baseT(key as StringKey);
 }
 

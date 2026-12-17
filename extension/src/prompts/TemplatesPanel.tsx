@@ -7,7 +7,7 @@ import type { StoredPromptTemplate } from "./template-store";
 import type { ProjectField } from "../api/project-fields-client";
 import type { PromptPreview } from "@boardmate/shared/src/ai/engine/prompts/prompt-preview";
 import type { WikiPageOption } from "../api/wiki-pages-client";
-import { fieldTitle } from "../i18n/field-names";
+import { fieldTitle } from "../i18n/en-field-names";
 import { fill, t } from "../i18n/en-templates-panel";
 import { t as tf } from "../i18n/en-templates";
 import { enStandard, t as ts, fill as fillStd, type StandardStringKey } from "../i18n/en-standard-templates";

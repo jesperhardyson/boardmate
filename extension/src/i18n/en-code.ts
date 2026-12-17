@@ -1,5 +1,6 @@
 // Code card strings (phase 4). Separate file so they ship with the lazy chunk and not
 // the hub's initial script.
+import { tr } from "./en";
 export { fill } from "./en";
 
 export const enCode = {
@@ -50,5 +51,5 @@ export const enCode = {
 export type CodeStringKey = keyof typeof enCode;
 
 export function t(key: CodeStringKey): string {
-  return enCode[key];
+  return tr("code", key) ?? enCode[key];
 }

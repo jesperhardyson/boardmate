@@ -1,4 +1,4 @@
-import { OFF_BODY, OFF_LINK, OFF_TITLE } from "../i18n/en-project-off";
+import { offBody, offLink, offTitle } from "../i18n/en-project-off";
 
 /**
  * Boardmate is off for the project: shown up front on every AI surface (whose inputs are then disabled),
@@ -7,11 +7,11 @@ import { OFF_BODY, OFF_LINK, OFF_TITLE } from "../i18n/en-project-off";
 export function ProjectOffNotice({ href }: { href?: string }) {
   return (
     <div className="dt-note dt-off" role="status">
-      <strong>{OFF_TITLE}</strong>
-      <p>{OFF_BODY}</p>
+      <strong>{offTitle()}</strong>
+      <p>{offBody()}</p>
       {href && (
         <a href={href} target="_blank" rel="noopener noreferrer">
-          {OFF_LINK}
+          {offLink()}
         </a>
       )}
     </div>

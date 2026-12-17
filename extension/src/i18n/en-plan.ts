@@ -1,5 +1,6 @@
 // Plan card strings. Separate file so they ship with the lazy chunk and not the
 // hub's initial script. `t` also takes the chat and shared keys.
+import { tr } from "./en";
 import { t as chatT, type ChatStringKey } from "./en-chat-lazy";
 
 export { fill } from "./en";
@@ -112,5 +113,5 @@ export const enPlan = {
 export type PlanStringKey = keyof typeof enPlan;
 
 export function t(key: PlanStringKey | ChatStringKey): string {
-  return Object.hasOwn(enPlan, key) ? enPlan[key as PlanStringKey] : chatT(key as ChatStringKey);
+  return Object.hasOwn(enPlan, key) ? (tr("plan", key) ?? enPlan[key as PlanStringKey]) : chatT(key as ChatStringKey);
 }

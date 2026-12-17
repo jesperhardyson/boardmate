@@ -1,5 +1,6 @@
 // The AI connection panel and the confirmation card. Lazy: only these chunks carry the strings.
-export const CONNECTION = {
+import { localize } from "./localize";
+export const CONNECTION = /* @__PURE__ */ localize("connection", "CONNECTION", {
   title: "AI connection",
   intro: "Choose how this organization reaches its AI service. Boardmate has no server of its own for this and never sees your key or your content.",
   personalTitle: "Your AI key",
@@ -79,4 +80,4 @@ export const CONNECTION = {
     accept: "Use this setting and send",
     reject: "Don't send",
   },
-} as const;
+} as const);

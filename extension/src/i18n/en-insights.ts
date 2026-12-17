@@ -1,4 +1,5 @@
 // Insights strings (the settings tab, the field panel's menu row and the side panel).
+import { tr } from "./en";
 import type { InsightsCheckId } from "@boardmate/shared/src/insights";
 
 export { fill } from "./en";
@@ -24,6 +25,9 @@ export const CHECK_LABELS: Readonly<Record<InsightsCheckId, string>> = {
   security: "Security and permissions when data changes",
   "project-rules": "The work item follows the project context rules",
 };
+
+/** A check's label in the page's language. */
+export const checkLabel = (id: InsightsCheckId): string => tr("insights", `CHECK_LABELS.${id}`) ?? CHECK_LABELS[id];
 
 export const enInsights = {
   "insights.tab": "Insights",
@@ -51,5 +55,5 @@ export const enInsights = {
 export type InsightsStringKey = keyof typeof enInsights;
 
 export function t(key: InsightsStringKey): string {
-  return enInsights[key];
+  return tr("insights", key) ?? enInsights[key];
 }

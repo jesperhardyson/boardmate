@@ -1,6 +1,7 @@
 // The Boardmate sidebar's strings (entry insights: Chat, Insights and Break down).
 // Separate file: an object's keys aren't tree-shaken, and the field panel's startup script (which reads
 // en-insights for the menu row) shouldn't carry the panel's text.
+import { tr } from "./en";
 export { fill } from "./en";
 
 export const enInsightsPanel = {
@@ -99,5 +100,5 @@ export const enInsightsPanel = {
 export type InsightsPanelStringKey = keyof typeof enInsightsPanel;
 
 export function t(key: InsightsPanelStringKey): string {
-  return enInsightsPanel[key];
+  return tr("insights-panel", key) ?? enInsightsPanel[key];
 }

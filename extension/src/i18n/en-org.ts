@@ -1,5 +1,6 @@
 // The organization settings page: the header, the panels' headings and summaries, Which projects and Project
 // overview. Only the collection entry carries these strings.
+import { tr } from "./en";
 
 export { fill } from "./en";
 
@@ -125,5 +126,5 @@ export const enOrg = {
 export type OrgStringKey = keyof typeof enOrg;
 
 export function t(key: OrgStringKey): string {
-  return enOrg[key];
+  return tr("org", key) ?? enOrg[key];
 }

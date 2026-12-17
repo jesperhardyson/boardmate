@@ -41,5 +41,5 @@ export const enStandard = {
 export type StandardStringKey = keyof typeof enStandard;
 
 export function t(key: StandardStringKey): string {
-  return enStandard[key];
+  return globalThis.__bmStrings?.["standard-templates"]?.[key] ?? enStandard[key];
 }
