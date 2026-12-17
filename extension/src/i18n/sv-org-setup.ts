@@ -1,5 +1,5 @@
 // Swedish translation of en-org-setup.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["org-setup"] = {
   "setup.title": "Konfigurera Boardmate",
   "setup.progress": "{n} av 3 klara",
   "setup.ai": "Välj hur användarna når AI",

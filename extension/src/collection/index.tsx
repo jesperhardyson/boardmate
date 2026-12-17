@@ -3,6 +3,7 @@ import { render } from "preact";
 import "../ui/styles.css";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { initSdk } from "../sdk-init";
+import { applyLanguage } from "../i18n/language";
 import { currentProjectId, getDataStore, adoOrgBaseUrl, getToken, getHostQueryParam, extensionDataManager, isDocumentMissing, manageTemplatesUrl, pageAdoUrls } from "../host";
 import { pageEnvironment } from "../org-header";
 import * as SDK from "azure-devops-extension-sdk";
@@ -73,6 +74,8 @@ function App() {
           (orgBaseUrl ? listProjects({ adoBaseUrl: orgBaseUrl, getToken }) : Promise.resolve([])).catch(() => [] as AdoProject[]),
           getHostQueryParam("tab"),
         ]);
+        // The organization's language before anything with text renders (no English flash).
+        await applyLanguage(s.language ?? "en", () => import("../i18n/sv/collection"));
         setState({
           initialTab,
           scope: scopeFromSettings(s),

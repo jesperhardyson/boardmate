@@ -1,5 +1,5 @@
 // Swedish translation of en-standard-templates.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["standard-templates"] = {
   "std.intro": "Färdiga mallar som följer med Boardmate. De visas i fältpanelen för de arbetsobjekttyper de gäller. Dölj de som projektet inte behöver, eller kopiera en som utgångspunkt för en projektmall.",
   "std.none": "Inga standardmallar matchar filtret.",
   "std.allTypes": "Alla typer",

@@ -1,5 +1,5 @@
 // Swedish translation of en-teststeps.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["teststeps"] = {
   "ts.hostTitle": "Teststeg",
   "ts.titleWrite": "Skriv teststeg",
   "ts.titleImprove": "Förbättra teststeg",

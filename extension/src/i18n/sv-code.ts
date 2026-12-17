@@ -1,5 +1,5 @@
 // Swedish translation of en-code.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["code"] = {
   "code.open": "Öppna i Azure DevOps",
   "code.prs": "{heading} · {n}",
   "code.wiOne": "{n} arbetsobjekt",

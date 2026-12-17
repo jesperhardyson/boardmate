@@ -1,5 +1,5 @@
 // Swedish translation of en-context.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["context"] = {
   "context.title": "Projektkontext",
   "context.subtitle": "Text som assistenten alltid läser i projektets chatt och fältförslag. Den gäller alla i projektet och skickas till AI-modellen: skriv inte lösenord, nycklar eller personuppgifter.",
   "context.label": "Instruktioner till assistenten",

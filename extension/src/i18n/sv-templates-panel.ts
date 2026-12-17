@@ -1,5 +1,5 @@
 // Swedish translation of en-templates-panel.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["templates-panel"] = {
   "introOrg": "Organisationsmallar visas i alla projekt. Ett projekt kan dölja dem eller skriva egna.",
   "hiddenIn": "dold i projekt: {n}",
   "shownEverywhere": "visas i alla projekt",

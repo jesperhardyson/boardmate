@@ -1,5 +1,5 @@
 // Swedish translation of en-connection-test.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["connection-test"] = {
   "CONNECTION_TEST.test": "Testa anslutningen",
   "CONNECTION_TEST.tested.ok": "Ansluten.",
   "CONNECTION_TEST.tested.modelNotListed": "Ansluten, men modellen {model} finns inte i serverns modellista. Kontrollera namnet.",

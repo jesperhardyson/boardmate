@@ -1,5 +1,5 @@
 // Swedish translation of en-plan.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["plan"] = {
   "plan.eyebrow.review": "Plan · {n} steg",
   "plan.eyebrow.running": "Plan · körs",
   "plan.eyebrow.finished": "Plan · klar",

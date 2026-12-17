@@ -3,6 +3,7 @@ import * as SDK from "azure-devops-extension-sdk";
 import { render } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { initSdk } from "../sdk-init";
+import { applyLanguage } from "../i18n/language";
 import {
   adoOrgBaseUrlAtMount,
   currentProjectId,
@@ -201,7 +202,11 @@ function panelStatic(): Promise<Static> {
       const [ds, templateStore] = await Promise.all([getDataStore(), getTemplateStore()]);
       // On/off for the project, in parallel with the templates. A read error fails the panel's load (an error with
       // a retry, nothing sent — rule 18), never "on".
-      const activation = loadSettings(ds, projectId).then((s) => isEffectivelyEnabled(s, projectId));
+      // The organization's language is set before the panel renders any text (no English flash).
+      const activation = loadSettings(ds, projectId).then(async (s) => {
+        await applyLanguage(s.language ?? "en", () => import("../i18n/sv/workitem"));
+        return isEffectivelyEnabled(s, projectId);
+      });
       activation.catch(() => {}); // awaited below; handled here so an earlier error doesn't leave it unobserved
       const loaded = await loadPanelStatic({
         listOrgTemplates: () => templateStore.listOrgTemplates(),

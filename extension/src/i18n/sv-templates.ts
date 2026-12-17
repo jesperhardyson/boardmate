@@ -1,5 +1,5 @@
 // Swedish translation of en-templates.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["templates"] = {
   "example.title": "Beskrivning som punktlista",
   "example.description": "Sammanfattar arbetsobjektet som en kort punktlista.",
   "example.system": "Skriv en kort beskrivning av arbetsobjektet som en punktlista. Utgå från rubriken ({{title}}) och den nuvarande beskrivningen ({{description}}). Ta med vad som ska göras, varför det behövs och vad som är viktigt att tänka på. En punkt per rad, högst sex punkter. Hitta inte på något som inte finns i underlaget.",

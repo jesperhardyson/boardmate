@@ -1,5 +1,5 @@
 // Swedish translation of en-questions.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["questions"] = {
   "questions.title": "Testfrågor ({n})",
   "questions.intro": "Frågorna du har sparat med \"Spara som testfråga\" finns bara i den här webbläsaren. Granska dem innan du laddar ned filen och lämnar den till teamet som underhåller utvärderingen.",
   "questions.notGuarantee": "Arbetsobjektnummer (#123) och namn efter @ har ersatts automatiskt. Det är en hjälp, ingen garanti: läs igenom texten och ta bort sådant som inte ska delas.",

@@ -17,7 +17,10 @@ test("English loads nothing", async () => {
 });
 
 test("Swedish loads the entry's translation", async () => {
-  await applyLanguage("sv", async () => ({ default: { hub: { "hub.chat": "Chat (sv)" } } }));
+  // The chunk sets the strings itself when it runs.
+  await applyLanguage("sv", async () => {
+    globalThis.__bmStrings = { hub: { "hub.chat": "Chat (sv)" } };
+  });
   expect(globalThis.__bmLang).toBe("sv");
   expect(hubT("hub.chat")).toBe("Chat (sv)");
   // A key the translation lacks reads in English.

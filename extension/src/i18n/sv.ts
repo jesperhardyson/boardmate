@@ -1,5 +1,5 @@
 // Swedish translation of en.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["base"] = {
   "ai.disclaimer": "Det här innehållet är AI-genererat och kan innehålla fel. Du ansvarar för att kontrollera att informationen stämmer innan du använder den.",
   "preview.approve": "Använd",
   "error.generic": "Något gick fel. Försök igen.",

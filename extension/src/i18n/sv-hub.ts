@@ -1,5 +1,5 @@
 // Swedish translation of en-hub.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["hub"] = {
   "hub.nav": "Hubbmeny",
   "hub.menu": "Meny",
   "hub.collapse": "Fäll ihop menyn",

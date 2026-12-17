@@ -1,5 +1,5 @@
 // Swedish translation of en-item.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["item"] = {
   "item.open": "Öppna {type}",
   "item.newTab": "(öppnas i en ny flik)",
   "item.expand": "Visa arbetsobjekt",

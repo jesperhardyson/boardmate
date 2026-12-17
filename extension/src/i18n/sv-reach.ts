@@ -1,5 +1,5 @@
 // Swedish translation of en-reach.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["reach"] = {
   "reach.commentTitle": "Kommentera",
   "reach.commentLabel": "Kommentar",
   "reach.unlinkTitle": "Ta bort länken från",

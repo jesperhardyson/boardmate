@@ -1,5 +1,5 @@
 // Swedish translation of en-custom.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["custom"] = {
   "custom.title": "Förslag: Ändra {field} på #{id}",
   "custom.appendTitle": "Förslag: Lägg till i {field} på #{id}",
   "custom.valueLabel": "Nytt värde",

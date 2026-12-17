@@ -1,5 +1,5 @@
 // Swedish translation of en-panel.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["panel"] = {
   "panel.search": "Sök mallar",
   "panel.searchPlaceholder": "Sök mallar…",
   "panel.favoritesOnly": "Visa bara favoriter",

@@ -1,5 +1,5 @@
 // Swedish translation of en-insights-panel.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["insights-panel"] = {
   "insights.badConfig": "Det gick inte att öppna Boardmate: arbetsobjektet saknas. Stäng panelen och öppna den igen.",
   "insights.tabInsights": "Insights",
   "insights.tabChat": "Chatt",

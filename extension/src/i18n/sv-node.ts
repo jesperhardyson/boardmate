@@ -1,5 +1,5 @@
 // Swedish translation of en-node.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["node"] = {
   "chat.nodeTitleIteration": "Förslag: Ny iteration",
   "chat.nodeTitleArea": "Förslag: Nytt område",
   "chat.nodePathLabel": "Sökväg",

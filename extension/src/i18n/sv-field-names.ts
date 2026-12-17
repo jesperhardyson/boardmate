@@ -1,5 +1,5 @@
 // Swedish translation of en-field-names.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["field-names"] = {
   "FIELD_NAMES.System.Description.0": "Beskrivning",
   "FIELD_NAMES.System.Description.1": "beskrivningen",
   "FIELD_NAMES.Microsoft.VSTS.Common.AcceptanceCriteria.0": "Acceptanskriterier",

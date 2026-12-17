@@ -2,7 +2,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { I18N_DIR, englishFiles, englishStrings, placeholders, translationFile } from "./string-tables";
+import { I18N_DIR, englishFiles, englishStrings, fileId, placeholders, translationFile } from "./string-tables";
 
 // Every translation has exactly the English file's keys, and each string the same {placeholders}: a missing key would
 // show English in a Swedish page, an extra one is dead text, and a lost placeholder drops data from the message.
@@ -13,7 +13,11 @@ describe.each(LANGS)("%s translation", (lang) => {
     const en = await englishStrings(file);
     const target = translationFile(file, lang);
     expect(existsSync(join(I18N_DIR, target)), `${target} is missing`).toBe(true);
-    const tr = ((await import(/* @vite-ignore */ join(I18N_DIR, target))) as { default: Record<string, unknown> }).default;
+    // A translation file adds its strings to globalThis.__bmStrings under the file id when it runs.
+    await import(/* @vite-ignore */ join(I18N_DIR, target));
+    const tr: Record<string, unknown> = globalThis.__bmStrings?.[fileId(file)] ?? {};
+    // Cleared again, or the English tables read the Swedish strings in the tests after this one.
+    globalThis.__bmStrings = undefined;
     const missing = Object.keys(en).filter((k) => !Object.hasOwn(tr, k));
     const extra = Object.keys(tr).filter((k) => !Object.hasOwn(en, k));
     expect({ missing, extra }).toEqual({ missing: [], extra: [] });

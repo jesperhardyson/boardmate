@@ -1,5 +1,5 @@
 // Swedish translation of en-ask.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["ask"] = {
   "ask.title": "Frågor från assistenten",
   "ask.progress": "Fråga {n} av {total}",
   "ask.count": "{n} frågor",

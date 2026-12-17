@@ -1,5 +1,5 @@
 // Swedish translation of en-insights.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["insights"] = {
   "CHECK_LABELS.description": "Har en beskrivning som är mer än en upprepning av rubriken",
   "CHECK_LABELS.acceptance": "Har acceptanskriterier (för typer som har fältet)",
   "CHECK_LABELS.parent": "Länkad till en överordnad",

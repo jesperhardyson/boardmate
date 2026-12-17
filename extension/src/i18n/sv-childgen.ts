@@ -1,5 +1,5 @@
 // Swedish translation of en-childgen.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["childgen"] = {
   "childgen.title": "Dela upp arbetsobjekt",
   "childgen.subtitle": "Dela upp i uppgifter eller testfall med AI-förslag",
   "childgen.aiBadge": "AI-förslag — granska innan du skapar",

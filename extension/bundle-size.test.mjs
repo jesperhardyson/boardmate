@@ -82,8 +82,9 @@ const GZIP_TOTAL_BUDGET_KB = 104;
 // 208.7 → 210.05, collection 144.9 → 146.7, settings 168.0 → 169.4 KB; hub 210 → 211, collection 145 → 148.)
 // (decision 2026-12-17: every string lookup reads the organization's translation first (Swedish UI): a few bytes per string
 // table in every chunk. Measured: hub 210.5 → 211.1, settings 169.7 → 170.7 KB; hub 211 → 212, settings 170 → 171.
-// The Swedish strings themselves are lazy chunks only Swedish organizations load, and aren't counted.)
-const ENTRY_TOTAL_BUDGET_KB = { hub: 212, insights: 245, settings: 171, collection: 148 };
+// The Swedish strings themselves are lazy chunks only Swedish organizations load, and aren't counted. Each entry then
+// decides the language before its first render: collection measured 148.0 KB; collection 148 → 149.)
+const ENTRY_TOTAL_BUDGET_KB = { hub: 212, insights: 245, settings: 171, collection: 149 };
 
 const kb = (f) => gzipSync(f.contents).length / 1024;
 
@@ -115,7 +116,15 @@ function reachable({ metafile, entryPath }, lazy) {
   return [...seen];
 }
 
-const total = (b, lazy) => reachable(b, lazy).reduce((sum, p) => sum + kb(b.byPath.get(p)), 0);
+/** A chunk that holds only translations (src/i18n/sv*): only organizations in that language load it. */
+const isTranslationChunk = (b, p) => {
+  const inputs = Object.keys(b.metafile.outputs[p]?.inputs ?? {});
+  return inputs.length > 0 && inputs.every((i) => /src\/i18n\/sv[/.-]/.test(i));
+};
+
+// Translation chunks aren't counted (decision 2026-12-17): English organizations never load them, and a Swedish one
+// loads one per page instead of nothing.
+const total = (b, lazy) => reachable(b, lazy).filter((p) => !isTranslationChunk(b, p)).reduce((sum, p) => sum + kb(b.byPath.get(p)), 0);
 
 test(`each entry's initial script (index.js + statically imported chunks) fits within ${GZIP_BUDGET_KB} KB gzip`, async () => {
   for (const e of ENTRIES) {
@@ -178,3 +187,27 @@ test("the settings page reads its sources in the browser, in a lazy chunk", asyn
   expect(initial).toEqual([]);
   expect(local.length).toBeGreaterThan(0);
 }, 30_000);
+
+// The Swedish UI: each entry loads one translation chunk (src/i18n/sv/<entry>.ts) before its first render. It must hold a
+// translation for every string file the entry can show, startup and lazy alike, or a Swedish page shows English holes.
+test("every entry's Swedish chunk covers every string file in its build", async () => {
+  for (const entry of ENTRIES) {
+    const b = await build(entry);
+    const inputs = (p) => Object.keys(b.metafile.outputs[p]?.inputs ?? {});
+    const all = reachable(b, true).flatMap(inputs);
+    const english = [...new Set(all.filter((i) => /src\/i18n\/en(-[\w-]+)?\.ts$/.test(i)))];
+    const bundle = Object.keys(b.metafile.outputs).find((p) => inputs(p).includes(`src/i18n/sv/${entry}.ts`));
+    expect(bundle, `${entry}: no chunk with src/i18n/sv/${entry}.ts`).toBeDefined();
+    const swedish = new Set(inputs(bundle));
+    const missing = english.map((i) => i.replace(/\/en(?=[-.])/, "/sv")).filter((sv) => !swedish.has(sv));
+    expect(missing, entry).toEqual([]);
+  }
+}, 60_000);
+
+test("no startup script carries Swedish strings", async () => {
+  for (const entry of ENTRIES) {
+    const b = await build(entry);
+    const sv = reachable(b, false).flatMap((p) => Object.keys(b.metafile.outputs[p]?.inputs ?? {})).filter((i) => /src\/i18n\/sv[/.-]/.test(i));
+    expect(sv, entry).toEqual([]);
+  }
+}, 60_000);

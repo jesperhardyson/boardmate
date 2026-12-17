@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { DOC_LINKS, HELP_SECTIONS, STUCK_LINKS } from "./help-content";
 import { filterHelp } from "./help-search";
 
@@ -69,4 +69,19 @@ test("a row without a where label or keywords doesn't match on missing fields", 
 test("regex characters are plain text", () => {
   expect(() => filterHelp("c++ (")).not.toThrow();
   expect(filterHelp("c++ (").count).toBe(0);
+});
+
+test("in a translated page, the rows, links and search words are the translation's", async () => {
+  vi.resetModules();
+  globalThis.__bmStrings = { help: { "help.chat.title": "Chat (sv)", "help.words.about": "om (sv)" } };
+  try {
+    const content = await import("./help-content");
+    const search = await import("./help-search");
+    expect(content.HELP_SECTIONS[0]!.rows[0]!.title).toBe("Chat (sv)");
+    // A key the translation lacks stays English.
+    expect(content.HELP_SECTIONS[0]!.rows[1]!.title).toBe("Project context");
+    expect(search.filterHelp("om (sv)").about).toBe(true);
+  } finally {
+    globalThis.__bmStrings = undefined;
+  }
 });

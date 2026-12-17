@@ -1,5 +1,5 @@
 // Swedish translation of en-org.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["org"] = {
   intro: "Inställningar för hela {scope}. Projekten ställer in resten själva.",
   "scope.services": "organisationen",
   "scope.server": "samlingen",

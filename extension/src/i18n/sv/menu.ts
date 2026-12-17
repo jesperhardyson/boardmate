@@ -1,0 +1,6 @@
+// The Swedish strings for the menu entry: one file for every en-*.ts in its build (a bundle test checks).
+// Loaded as one lazy chunk, only when the organization's language is Swedish. Each file adds its strings to
+// globalThis.__bmStrings when it runs; none exports anything (i18n/language.ts says why).
+import "../sv-field-names";
+import "../sv-host";
+import "../sv";

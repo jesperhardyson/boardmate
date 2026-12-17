@@ -3,8 +3,9 @@ import { render } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import * as SDK from "azure-devops-extension-sdk";
 import { initSdk } from "../sdk-init";
+import { applyLanguage } from "../i18n/language";
 import { adoOrgBaseUrl, currentProjectName, getDataStore, getToken, workItemUrl } from "../host";
-import { loadActivation } from "../settings/activation-store";
+import { isEffectivelyEnabled, loadSettings } from "../settings/activation-store";
 import { readSidebarItems, readTitle, type SidebarItem } from "../api/sidebar-items-client";
 import { Sidebar, type PanelChatProps, type SidebarBreakdownProps, type SidebarInsightsProps } from "./Sidebar";
 import { lazyTab } from "./lazy-tab";
@@ -124,7 +125,12 @@ function Loader() {
           adoOrgBaseUrl().catch(() => undefined),
           Promise.resolve()
             .then(getDataStore)
-            .then((ds) => loadActivation(ds, cfg.projectId))
+            .then((ds) => loadSettings(ds, cfg.projectId))
+            // The organization's language before anything with text renders (no English flash).
+            .then(async (s) => {
+              await applyLanguage(s.language ?? "en", () => import("../i18n/sv/insights"));
+              return isEffectivelyEnabled(s, cfg.projectId);
+            })
             .then(
               (value) => ({ value }),
               (e: unknown) => ({ failed: errorText(e) }),

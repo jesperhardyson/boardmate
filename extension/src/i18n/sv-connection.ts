@@ -1,5 +1,5 @@
 // Swedish translation of en-connection.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["connection"] = {
   "CONNECTION.title": "AI-anslutning",
   "CONNECTION.intro": "Välj hur den här organisationen når sin AI-tjänst. Boardmate har ingen egen server för detta och ser aldrig din nyckel eller ditt innehåll.",
   "CONNECTION.personalTitle": "Din AI-nyckel",

@@ -1,5 +1,5 @@
 // Swedish translation of en-chat.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["chat"] = {
   "chat.send": "Skicka",
   "chat.loadingCard": "Läser in…",
   "chat.cardLoadFailed": "Det gick inte att läsa in kortet.",

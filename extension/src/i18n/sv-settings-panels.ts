@@ -1,5 +1,5 @@
 // Swedish translation of en-settings-panels.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["settings-panels"] = {
   "insights.enabled": "Insights är på för projektet",
   "insights.hint": "Specifikationshälsa, beslut och öppna frågor i arbetsobjektets sidopanel. Av: raden försvinner från menyn Fler åtgärder.",
   "insights.rules": "Regelkontroller · direkt",

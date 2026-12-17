@@ -5,7 +5,7 @@ import type { PathRef } from "@boardmate/shared";
 import type { DataStore } from "./settings/settings-store";
 import type { FieldWriter } from "./workitem/apply";
 import { formValueText } from "./workitem/form-value";
-import { settingsConflict, settingsReadFailed, settingsWriteFailed, writeRefused } from "./i18n/en-host";
+import { questionsTitle, settingsConflict, settingsReadFailed, settingsWriteFailed, writeRefused } from "./i18n/en-host";
 import { fieldTitle } from "./i18n/en-field-names";
 import { fill } from "./i18n/en";
 import { openSidebar, PANEL_SIZE_LARGE } from "./host-panel";
@@ -441,7 +441,7 @@ export async function openFieldResultDialog(title: string, configuration: unknow
  */
 export async function openQuestionsDialog(projectId: string, onClose: () => void): Promise<void> {
   (await pageLayout()).openCustomDialog<unknown>(`${SDK.getExtensionContext().id}.questions-dialog`, {
-    title: "Test questions",
+    title: questionsTitle(),
     configuration: { projectId },
     lightDismiss: false,
     onClose,

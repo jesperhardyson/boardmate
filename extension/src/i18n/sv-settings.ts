@@ -1,5 +1,5 @@
 // Swedish translation of en-settings.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["settings"] = {
   "intro": "Inställningar för det här projektet. Expandera ett avsnitt för att ändra det.",
   "activation.title": "Aktivering",
   "activation.on": "Boardmate är på för projektet: chatten, fältpanelen, Insights och Dela upp arbetsobjekt.",

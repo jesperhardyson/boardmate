@@ -1,5 +1,5 @@
 // Swedish translation of en-code-settings.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["code-settings"] = {
   "heading": "Kod och pull-begäranden",
   "intro": "Assistenten kan söka i kod, visa filer och berätta om pull-begäranden. Den läser bara, och bara det som användaren har åtkomst till. Av som standard.",
   "enabled": "Låt assistenten läsa kod och pull-begäranden",

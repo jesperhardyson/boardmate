@@ -1,5 +1,5 @@
 // Swedish translation of en-cards.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["cards"] = {
   "chat.batchTitle": "{n} nya arbetsobjekt",
   "chat.editDetails": "Redigera detaljer",
   "chat.pathMissing": "Finns inte i projektet",

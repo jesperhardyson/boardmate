@@ -1,5 +1,5 @@
 // Swedish translation of en-chat-lazy.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["chat-lazy"] = {
   "chat.replySuggestions": "Föreslagna följdfrågor",
   "chat.proposalFieldOn": "{field} på",
   "chat.becomes": "Ny",

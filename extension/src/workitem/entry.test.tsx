@@ -21,6 +21,8 @@ afterEach(() => {
   vi.doUnmock("../api/child-type-pairs");
   vi.doUnmock("../insights-local/host");
   vi.doUnmock("azure-devops-extension-sdk");
+  globalThis.__bmStrings = undefined;
+  globalThis.__bmLang = undefined;
 });
 
 interface Setup {
@@ -72,6 +74,22 @@ test("a work item of the page's project: the panel shows", async () => {
   await import("./index");
   await screen.findByRole("button", { name: enPanel["panel.more"] });
   expect(screen.queryByText(enPanel["panel.otherProject"])).toBeNull();
+});
+
+test("an organization in Swedish: the first render is Swedish", async () => {
+  mockPanel({ getValue: async (key) => (key === "org" ? { activateEverywhere: true, language: "sv" } : undefined) });
+  await import("./index");
+  await screen.findByRole("button", { name: "Fler \u00e5tg\u00e4rder" });
+  expect(screen.queryByRole("button", { name: enPanel["panel.more"] })).toBeNull();
+  expect(globalThis.__bmLang).toBe("sv");
+});
+
+test("an organization in English loads no translation", async () => {
+  mockPanel({});
+  await import("./index");
+  await screen.findByRole("button", { name: enPanel["panel.more"] });
+  expect(globalThis.__bmLang).toBe("en");
+  expect(globalThis.__bmStrings).toBeUndefined();
 });
 
 test("a work item from another project: a notice instead of the panel (the page's settings don't apply)", async () => {

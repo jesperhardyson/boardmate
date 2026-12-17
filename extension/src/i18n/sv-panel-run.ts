@@ -1,5 +1,5 @@
 // Swedish translation of en-panel-run.ts: the same keys and {placeholders}; a missing key shows the English text.
-export default {
+(globalThis.__bmStrings ??= {})["panel-run"] = {
   "multi.tabs": "Fält i förslaget",
   "multi.none": "Inget förslag för {field}",
   "multi.apply": "Använd i {field}",
