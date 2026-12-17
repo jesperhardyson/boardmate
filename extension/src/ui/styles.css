@@ -839,9 +839,10 @@ input[type="radio"] {
   text-overflow: ellipsis;
 }
 
-/* In a narrow form column (the panel is about 240 px wide when the page is 1000 px) the chip would be cut to one
-   letter, so it is left out and the name and Run keep the room. */
-@media (max-width: 260px) {
+/* In the usual three-column form the panel is 240 px (page 1000 px) to 273 px (page 1440 px) wide. Next to the name,
+   the star (which keeps its room while hidden) and Run, the chip would be cut to one or two letters, so it is left out
+   and the name and Run keep the room. Wider layouts show it. */
+@media (max-width: 320px) {
   .fp-row > .fp-chip {
     display: none;
   }
