@@ -11,5 +11,6 @@ import "../sv-local-gates";
 import "../sv-panel-run";
 import "../sv-panel";
 import "../sv-project-off";
+import "../sv-standard-templates";
 import "../sv-ui";
 import "../sv";

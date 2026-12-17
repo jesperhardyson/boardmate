@@ -12,6 +12,7 @@ import { fill, t } from "../i18n/en-templates-panel";
 import { t as tf } from "../i18n/en-templates";
 import { enStandard, t as ts, fill as fillStd, type StandardStringKey } from "../i18n/en-standard-templates";
 import { lazyPanel } from "../settings/lazy-panel";
+import { standardName } from "./standard-names";
 import { InfoNote } from "../settings/InfoNote";
 import type { StandardCopy } from "./template-form";
 import type { DrawerStart, OrgTemplateDrawerProps, TemplateDrawerProps } from "./TemplateDrawer";
@@ -254,7 +255,8 @@ export function TemplatesPanel(props: TemplatesPanelProps | OrgTemplatesPanelPro
     !q || x.title.toLowerCase().includes(q) || x.description.toLowerCase().includes(q);
   const ownShown = own.filter(match);
   const orgShown = org.filter(match);
-  const stdShown = DEFAULT_TEMPLATES.filter(match);
+  // The page's language: names translated, instructions as they are (English, for the model).
+  const stdShown = DEFAULT_TEMPLATES.map((d) => ({ ...d, title: standardName(d, "title"), description: standardName(d, "description") })).filter(match);
   const counts: Record<Filter, number> = {
     all: ownShown.length + orgShown.length + stdShown.length,
     standard: stdShown.length,

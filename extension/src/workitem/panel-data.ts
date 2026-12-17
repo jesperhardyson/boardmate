@@ -4,7 +4,7 @@ import { templateAppliesToType } from "@boardmate/shared/src/template-output";
 import { standardAppliesToCategory } from "@boardmate/shared/src/standard-templates";
 import { NON_TARGET_FIELDS, templateVariables, type Feature, type TemplateFormat, type UsedVariables } from "@boardmate/shared";
 import type { PromptLibraryTemplate } from "../prompts/PromptLibrary";
-import { STANDARD_TEMPLATES } from "../prompts/standard-templates";
+import { standardTemplates } from "../prompts/standard-templates";
 import type { FieldActionTemplate } from "./field-actions";
 import type { TargetKind } from "./apply";
 import { fieldForFeature } from "./field-features";
@@ -88,7 +88,7 @@ export async function loadPanelStatic(deps: PanelStaticDeps): Promise<PanelStati
     hasProjectContext: context.trim() !== "",
     fieldRoles,
     templates: [
-      ...STANDARD_TEMPLATES.filter((t) => !hidden.has(t.id)),
+      ...standardTemplates().filter((t) => !hidden.has(t.id)),
       ...org.filter((t) => !hidden.has(t.id)).map((t) => ({ ...t, provenance: "org" as const })),
       ...project.map((t) => ({ ...t, provenance: "project" as const })),
     ],

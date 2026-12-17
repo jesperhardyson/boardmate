@@ -3,6 +3,16 @@
 // startup script doesn't carry it. `fill` is a copy of en.ts's: importing it from there makes en.ts
 // a shared chunk of its own in the settings page's startup script (~0.1 KB gzip).
 
+import { STANDARD_TEMPLATE_META } from "@boardmate/shared/src/standard-templates";
+
+/**
+ * The standard templates' titles and descriptions, by id, for the translations (STANDARD_NAMES.<id>.title). The English
+ * text is in shared/src/standard-templates.ts; prompts/standard-templates.ts reads the translation.
+ */
+export const STANDARD_NAMES: Readonly<Record<string, { title: string; description: string }>> = Object.fromEntries(
+  STANDARD_TEMPLATE_META.map((m) => [m.id, { title: m.title, description: m.description }]),
+);
+
 /** Replaces `{name}` with the value; unknown names are left as they are. */
 export function fill(template: string, values: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? values[k]! : m));

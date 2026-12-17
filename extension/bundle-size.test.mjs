@@ -83,8 +83,9 @@ const GZIP_TOTAL_BUDGET_KB = 104;
 // (decision 2026-12-17: every string lookup reads the organization's translation first (Swedish UI): a few bytes per string
 // table in every chunk. Measured: hub 210.5 → 211.1, settings 169.7 → 170.7 KB; hub 211 → 212, settings 170 → 171.
 // The Swedish strings themselves are lazy chunks only Swedish organizations load, and aren't counted. Each entry then
-// decides the language before its first render: collection measured 148.0 KB; collection 148 → 149.)
-const ENTRY_TOTAL_BUDGET_KB = { hub: 212, insights: 245, settings: 171, collection: 149 };
+// decides the language before its first render: collection measured 148.0 KB; collection 148 → 149. The organization
+// page's Language setting and the standard templates' translated names: settings measured 171.1 KB; settings 171 → 172.)
+const ENTRY_TOTAL_BUDGET_KB = { hub: 212, insights: 245, settings: 172, collection: 149 };
 
 const kb = (f) => gzipSync(f.contents).length / 1024;
 
@@ -195,7 +196,9 @@ test("every entry's Swedish chunk covers every string file in its build", async 
     const b = await build(entry);
     const inputs = (p) => Object.keys(b.metafile.outputs[p]?.inputs ?? {});
     const all = reachable(b, true).flatMap(inputs);
-    const english = [...new Set(all.filter((i) => /src\/i18n\/en(-[\w-]+)?\.ts$/.test(i)))];
+    // Code that reads a string file's translation without importing the file counts as that file.
+    const readers = { "src/prompts/standard-names.ts": "src/i18n/en-standard-templates.ts" };
+    const english = [...new Set([...all.filter((i) => /src\/i18n\/en(-[\w-]+)?\.ts$/.test(i)), ...all.flatMap((i) => readers[i] ?? [])])];
     const bundle = Object.keys(b.metafile.outputs).find((p) => inputs(p).includes(`src/i18n/sv/${entry}.ts`));
     expect(bundle, `${entry}: no chunk with src/i18n/sv/${entry}.ts`).toBeDefined();
     const swedish = new Set(inputs(bundle));

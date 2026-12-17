@@ -22,6 +22,7 @@ export const enOrg = {
   "panel.scope": "Which projects",
   "panel.overview": "Project overview",
   "panel.templates": "{Scope} prompt templates",
+  "panel.language": "Language",
 
   "scope.off": "Projects decide",
   "scope.offDesc": "Each project turns on Boardmate in its own settings.",
@@ -65,6 +66,10 @@ export const enOrg = {
   "sum.templates": "{n} templates · shown in all projects",
   "sum.templatesOne": "1 template · shown in all projects",
   "sum.templatesNone": "No custom templates · the standard templates are shown",
+  "sum.language": "Boardmate's pages, and the AI's answers when the text shows no language",
+  "org.language": "Language for everyone in the {scope}",
+  "org.languageHint":
+    "Boardmate's pages show in this language, and the AI answers in it when the work item's text shows no language. Applies to everyone in the {scope}. Reload the page to see the change.",
 
   "active.org": "By the {scope}",
   "active.project": "By the project",
