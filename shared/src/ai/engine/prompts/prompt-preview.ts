@@ -1,3 +1,4 @@
+import type { UiLanguage } from "../../../ui-language";
 import type { CompleteTarget, TemplateFormat } from "@boardmate/shared";
 import type { RelatedVariable } from "../workitem/related-context";
 import { cleanFormValues, type CompletionReads } from "./complete-run";
@@ -22,6 +23,8 @@ export async function previewPrompt(
   workItemId: number,
   clientValues: Record<string, string> | undefined,
   reads: Pick<CompletionReads, "projectContext" | "relatedContext" | "itemValues" | "wikiPages">,
+  /** The organization's language, as the run would use it. */
+  defaultLanguage: UiLanguage = "en",
 ): Promise<PromptPreview | null> {
   const variables = usedTemplateVariables(template);
   const itemValues = await reads.itemValues(workItemId, itemFieldRefs(template, variables));
@@ -43,6 +46,7 @@ export async function previewPrompt(
     context,
     format,
     targets,
+    defaultLanguage,
   }).map((m) => m.content);
   const chars = system.length + user.length;
   return { system, user, chars, approxTokens: Math.ceil(chars / 4) };

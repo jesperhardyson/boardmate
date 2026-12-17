@@ -1,3 +1,4 @@
+import type { UiLanguage } from "../../../ui-language";
 import { checkKind, insightsAppliesTo, insightsScore, type InsightsCheckId, type InsightsReport, type InsightsSettings } from "@boardmate/shared/src/insights";
 import type { ChatMessage } from "../../chat-provider";
 import { analyzeSources, buildAnalyzeMessages, parseAnalyzeResponse, type AnalyzeInput } from "./analyze-prompt";
@@ -85,9 +86,10 @@ export async function analysisMessages(
     context: (item: InsightsItem) => Promise<Pick<AnalyzeInput, "comments" | "linked">>;
     projectContext: () => Promise<string>;
   },
+  defaultLanguage: UiLanguage = "en",
 ): Promise<{ messages: ChatMessage[]; check: (raw: string) => ReturnType<typeof parseAnalyzeResponse> }> {
   const context = await reads.context(plan.item);
   const projectContext = plan.aiChecks.includes("project-rules") ? await reads.projectContext() : undefined;
-  const input: AnalyzeInput = { item: plan.item, ...context, checks: plan.aiChecks, ...(projectContext ? { projectContext } : {}) };
+  const input: AnalyzeInput = { item: plan.item, ...context, checks: plan.aiChecks, ...(projectContext ? { projectContext } : {}), defaultLanguage };
   return { messages: buildAnalyzeMessages(input), check: (raw) => parseAnalyzeResponse(raw, plan.aiChecks, analyzeSources(input)) };
 }

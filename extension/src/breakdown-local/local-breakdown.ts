@@ -118,7 +118,7 @@ export async function* localGenerateStream(
   try {
     const b = await bind(body.projectId, deps);
     fetchFn = b.fetchFn;
-    prepared = await prepareBreakdown(body, b.reads);
+    prepared = await prepareBreakdown(body, b.reads, globalThis.__bmLang ?? "en");
   } catch {
     if (!signal.aborted) yield failed(ADO_NOT_RESPONDING);
     return;

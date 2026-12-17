@@ -1,3 +1,4 @@
+import { withDefaultLanguage, type UiLanguage } from "../../../ui-language";
 import { INSIGHTS_CHECKS, type CheckResult, type InsightsCheckId, type InsightsEntry, type InsightsSource } from "@boardmate/shared/src/insights";
 import type { ChatMessage } from "@boardmate/shared/src/ai/chat-provider";
 import type { InsightsItem } from "./rules";
@@ -21,6 +22,8 @@ export interface AnalyzeInput {
   checks: InsightsCheckId[];
   /** The project context; included only when the project-rules check is on. */
   projectContext?: string;
+  /** The organization's language: the fallback when the work item has no text to follow. */
+  defaultLanguage?: UiLanguage;
 }
 
 /** What each AI check should assess (for the model; also the definition in the chat's Help me, help-rule.ts). The description's purpose depends on the type (purposeText). */
@@ -86,7 +89,7 @@ export function buildAnalyzeMessages(input: AnalyzeInput): [ChatMessage, ChatMes
     .map((c) => `- ${c.id}: ${c.id === "who-what-why" ? purposeText(item) : AI_CHECK_TEXT[c.id]}`)
     .join("\n");
   return [
-    { role: "system", content: SYSTEM },
+    { role: "system", content: withDefaultLanguage(SYSTEM, input.defaultLanguage ?? "en") },
     { role: "user", content: `${parts.join("\n\n")}\n\nChecks:\n${checks}` },
   ];
 }

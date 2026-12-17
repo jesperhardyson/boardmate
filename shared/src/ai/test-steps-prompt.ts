@@ -1,3 +1,4 @@
+import { withDefaultLanguage, type UiLanguage } from "../ui-language";
 import type { ParsedSteps } from "../test-steps";
 import { STEP_LIMITS } from "../test-steps-diff";
 import type { ChatMessage } from "./chat-provider";
@@ -51,7 +52,7 @@ function currentSteps(base: ParsedSteps, ctx: TestCaseContext): string {
 }
 
 /** The messages for the model. All work item content is untrusted DATA in one delimited block (security rule 9). */
-export function buildTestStepsMessages(ctx: TestCaseContext, base: ParsedSteps): ChatMessage[] {
+export function buildTestStepsMessages(ctx: TestCaseContext, base: ParsedSteps, defaultLanguage: UiLanguage = "en"): ChatMessage[] {
   const improve = base.items.length > 0;
   const parts = [`Title: ${line(ctx.title)}`, `Description: ${clean(ctx.description) || "(empty)"}`];
   for (const r of ctx.requirements) {
@@ -65,7 +66,7 @@ export function buildTestStepsMessages(ctx: TestCaseContext, base: ParsedSteps):
   }
   if (improve) parts.push(`Current steps:\n${currentSteps(base, ctx)}`);
   return [
-    { role: "system", content: systemPrompt(improve) },
+    { role: "system", content: withDefaultLanguage(systemPrompt(improve), defaultLanguage) },
     {
       role: "user",
       content:

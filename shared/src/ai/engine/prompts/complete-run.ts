@@ -1,3 +1,4 @@
+import type { UiLanguage } from "../../../ui-language";
 import {
   FIELD_PREFIX,
   FORM_VARIABLE_FIELDS,
@@ -107,7 +108,12 @@ export type PreparedCompletion =
     };
 
 /** The model's messages for a checked request. The work item's content stays in the user message. */
-export async function prepareCompletion(checked: Extract<CheckedComplete, { ok: true }>, reads: CompletionReads): Promise<PreparedCompletion> {
+export async function prepareCompletion(
+  checked: Extract<CheckedComplete, { ok: true }>,
+  reads: CompletionReads,
+  /** The organization's language: the fallback when the work item has no text to follow. */
+  defaultLanguage: UiLanguage = "en",
+): Promise<PreparedCompletion> {
   const { body, inline } = checked;
   // Images are removed before capping (a data URI would otherwise eat up the cap), and no address reaches the model.
   const field = stripImages(body.fieldContent).slice(0, MAX_FIELD_CHARS);
@@ -182,6 +188,7 @@ export async function prepareCompletion(checked: Extract<CheckedComplete, { ok: 
     useVariables,
     ...(multi ? { targets } : {}),
     ...(format === "checklist" ? { runnable } : {}),
+    defaultLanguage,
   });
   const work = kindRefs.length > 0 && kindRefs.every((ref) => SHORT_FIELDS.has(ref)) ? "title" : "field";
   return { ok: true, messages, template, variables, work, wiki };

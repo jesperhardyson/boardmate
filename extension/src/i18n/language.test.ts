@@ -63,3 +63,16 @@ test("field names, the startup error's retry and the host's errors read the tran
   expect(writeRefused()).toBe("x {field}");
   expect(offTitle()).toBe("Off (sv)");
 });
+
+test("the AI runners pass the page's language to the engine (the fallback language in the prompts)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const runners = [
+    "../fields-local/local-complete.ts",
+    "../fields-local/local-settings.ts",
+    "../breakdown-local/local-breakdown.ts",
+    "../insights-local/local-insights.ts",
+    "../teststeps/local-test-steps.ts",
+    "../chat-local/local-chat.ts",
+  ];
+  for (const r of runners) expect(readFileSync(new URL(r, import.meta.url), "utf8"), r).toContain('globalThis.__bmLang ?? "en"');
+});

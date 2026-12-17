@@ -221,7 +221,7 @@ export async function* localChatStream(req: ChatRequest, deps: LocalChatDeps): A
 
   const history = normalizeTurns(req.messages);
   const { messages } = buildChatMessages({
-    systemPrompt: buildSystemPrompt({ offered, features, hasDocs: Boolean(docs), repoDocs: caps.repoDocs, ...(insightsHelp ? { insightsHelp } : {}) }),
+    systemPrompt: buildSystemPrompt({ offered, features, hasDocs: Boolean(docs), repoDocs: caps.repoDocs, ...(insightsHelp ? { insightsHelp } : {}), defaultLanguage: globalThis.__bmLang ?? "en" }),
     context,
     history,
     limits: historyLimits({}),
