@@ -1,0 +1,20 @@
+// Swedish translation of en-ask.ts: the same keys and {placeholders}; a missing key shows the English text.
+export default {
+  "ask.title": "Frågor från assistenten",
+  "ask.progress": "Fråga {n} av {total}",
+  "ask.count": "{n} frågor",
+  "ask.cancel": "Avbryt frågorna",
+  "ask.back": "Tillbaka",
+  "ask.skip": "Hoppa över",
+  "ask.next": "Nästa",
+  "ask.send": "Skicka svar",
+  "ask.other": "Annat",
+  "ask.otherSub": "Skriv ett eget svar",
+  "ask.yourAnswer": "Ditt svar",
+  "ask.skipped": "Överhoppad — assistenten bestämmer",
+  "ask.expired": "Inte besvarad",
+  "ask.keys": "1–{n} för att välja · Enter för nästa · Esc avbryter",
+  "ask.answered": "Besvarad",
+  "ask.chat": "Besvarad i chatten",
+  "ask.cancelled": "Avbruten",
+} satisfies Record<string, string>;

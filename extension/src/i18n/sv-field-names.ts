@@ -1,0 +1,23 @@
+// Swedish translation of en-field-names.ts: the same keys and {placeholders}; a missing key shows the English text.
+export default {
+  "FIELD_NAMES.System.Description.0": "Beskrivning",
+  "FIELD_NAMES.System.Description.1": "beskrivningen",
+  "FIELD_NAMES.Microsoft.VSTS.Common.AcceptanceCriteria.0": "Acceptanskriterier",
+  "FIELD_NAMES.Microsoft.VSTS.Common.AcceptanceCriteria.1": "acceptanskriterierna",
+  "FIELD_NAMES.Microsoft.VSTS.TCM.ReproSteps.0": "Reproduktionssteg",
+  "FIELD_NAMES.Microsoft.VSTS.TCM.ReproSteps.1": "reproduktionsstegen",
+  "FIELD_NAMES.System.Title.0": "Rubrik",
+  "FIELD_NAMES.System.Title.1": "rubriken",
+  "FIELD_NAMES.System.Tags.0": "Taggar",
+  "FIELD_NAMES.System.Tags.1": "taggarna",
+  "FIELD_NAMES.System.State.0": "Tillstånd",
+  "FIELD_NAMES.System.State.1": "tillståndet",
+  "FIELD_NAMES.Microsoft.VSTS.Common.Priority.0": "Prioritet",
+  "FIELD_NAMES.Microsoft.VSTS.Common.Priority.1": "prioriteten",
+  "FIELD_NAMES.System.AssignedTo.0": "Tilldelad till",
+  "FIELD_NAMES.System.AssignedTo.1": "tilldelningen",
+  "FIELD_NAMES.System.IterationPath.0": "Iteration",
+  "FIELD_NAMES.System.IterationPath.1": "iterationen",
+  "FIELD_NAMES.System.AreaPath.0": "Område",
+  "FIELD_NAMES.System.AreaPath.1": "området",
+} satisfies Record<string, string>;
