@@ -2,12 +2,16 @@
 // module so the entries' initial scripts (the hub, the sidebar, the child generator) don't carry the rest of the
 // settings store (field mapping, Insights checks), which only lazy parts need. settings-store.ts re-exports it.
 
+import { parseUiLanguage, type UiLanguage } from "@boardmate/shared/src/ui-language";
+
 // An old `backendUrl` in the org document is never read or written.
 export interface Settings {
   projectEnabled: boolean;
   activateEverywhere: boolean;
   enabledProjects?: string[];
   model?: string;
+  /** The organization's language (always set by loadSettings). */
+  language?: UiLanguage;
 }
 
 export interface DataStore {
@@ -19,6 +23,7 @@ export interface OrgDoc {
   activateEverywhere?: boolean;
   enabledProjects?: string[];
   model?: string;
+  language?: UiLanguage;
 }
 
 export interface ProjectDoc {
@@ -46,6 +51,7 @@ export async function loadSettings(ds: DataStore, projectId: string): Promise<Se
     activateEverywhere: org.activateEverywhere === true,
     enabledProjects: Array.isArray(org.enabledProjects) ? org.enabledProjects.filter((x): x is string => typeof x === "string") : undefined,
     model: typeof org.model === "string" ? org.model : undefined,
+    language: parseUiLanguage(org.language),
   };
 }
 

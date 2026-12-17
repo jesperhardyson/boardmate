@@ -13,12 +13,14 @@ export async function saveSettings(
   if (
     patch.activateEverywhere !== undefined ||
     patch.model !== undefined ||
-    patch.enabledProjects !== undefined
+    patch.enabledProjects !== undefined ||
+    patch.language !== undefined
   ) {
     const org = (await ds.getValue<OrgDoc>(ORG_KEY)) ?? {};
     if (patch.activateEverywhere !== undefined) org.activateEverywhere = patch.activateEverywhere;
     if (patch.model !== undefined) org.model = patch.model;
     if (patch.enabledProjects !== undefined) org.enabledProjects = patch.enabledProjects;
+    if (patch.language !== undefined) org.language = patch.language;
     await ds.setValue(ORG_KEY, org);
   }
   if (patch.projectEnabled !== undefined) {

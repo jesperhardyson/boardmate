@@ -186,7 +186,7 @@ test("malformed org and project documents give the defaults (a string enabledPro
   await ds.setValue("org", { activateEverywhere: "yes", enabledProjects: "proj-1,proj-2", model: 5 });
   await ds.setValue("project:proj-1", { projectEnabled: "true" });
   const s = await loadSettings(ds, "proj-1");
-  expect(s).toEqual({ projectEnabled: false, activateEverywhere: false, enabledProjects: undefined, model: undefined });
+  expect(s).toEqual({ projectEnabled: false, activateEverywhere: false, enabledProjects: undefined, model: undefined, language: "en" });
   expect(isEffectivelyEnabled(s, "proj-1")).toBe(false);
   expect(isEffectivelyEnabled(s, "proj")).toBe(false);
 
@@ -195,4 +195,28 @@ test("malformed org and project documents give the defaults (a string enabledPro
   const t = await loadSettings(ds, "proj-1");
   expect(t.enabledProjects).toEqual(["proj-1"]);
   expect(t.projectEnabled).toBe(false);
+});
+
+test("the organization language: only \"sv\" reads as Swedish; anything else, or nothing, reads as English", async () => {
+  for (const [org, want] of [
+    [{ language: "sv" }, "sv"],
+    [{ language: "en" }, "en"],
+    [{}, "en"],
+    [{ language: "SV" }, "en"],
+    [{ language: 1 }, "en"],
+    [{ language: "de" }, "en"],
+    ["sv", "en"],
+    [undefined, "en"],
+  ] as const) {
+    const ds = memStore();
+    if (org !== undefined) await ds.setValue("org", org);
+    expect((await loadSettings(ds, "p1")).language, JSON.stringify(org)).toBe(want);
+  }
+});
+
+test("saving the language keeps the organization's other settings", async () => {
+  const ds = memStore();
+  await ds.setValue("org", { activateEverywhere: true, enabledProjects: ["p1"], model: "m" });
+  await saveSettings(ds, "", { language: "sv" });
+  expect(await ds.getValue("org")).toEqual({ activateEverywhere: true, enabledProjects: ["p1"], model: "m", language: "sv" });
 });
