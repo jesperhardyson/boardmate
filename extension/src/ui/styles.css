@@ -839,6 +839,14 @@ input[type="radio"] {
   text-overflow: ellipsis;
 }
 
+/* In a narrow form column (the panel is about 240 px wide when the page is 1000 px) the chip would be cut to one
+   letter, so it is left out and the name and Run keep the room. */
+@media (max-width: 260px) {
+  .fp-row > .fp-chip {
+    display: none;
+  }
+}
+
 /* The row's star shows on hover and keyboard focus (or when it's on); on touch screens it always shows. */
 @media (hover: hover) {
   .fp-row .btn-star:not(.is-on) {

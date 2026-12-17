@@ -714,3 +714,11 @@ test("the template drawer's project context link uses the link color, never the 
   expect(adminRule(".td-context a:hover")).toContain("text-decoration: underline");
   expect(adminRule(".td-context a:focus-visible")).toContain("outline: 2px solid var(--dt-link)");
 });
+
+test("a narrow work item panel hides the rows' field chip, so it isn't cut to one letter", () => {
+  const block = /@media \(max-width: (\d+)px\)\s*\{\s*\.fp-row > \.fp-chip\s*\{([^}]*)\}/.exec(css);
+  expect(block?.[2]).toContain("display: none");
+  // The 3-column form at 1000 px gives the panel 240 px; at 1440 px it is 273 px, where the chip still fits.
+  expect(Number(block?.[1])).toBeGreaterThanOrEqual(240);
+  expect(Number(block?.[1])).toBeLessThan(273);
+});
