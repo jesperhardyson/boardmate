@@ -11,8 +11,10 @@ work item management in work items and Boards (field prompts, chat, generation o
 child items, quality insights). It is free and open source, published by **Hardyson** (Jesper Hardyson, sole
 proprietorship); product site <https://boardmate.hardyson.se>.
 
-- **English only.** UI text, prompts, rules, eval, docs, code comments and commit messages are in
-  English. The assistant answers in the language the user writes in (English by default).
+- **English only, except translations.** UI source text, prompts, rules, eval, docs, code comments and commit
+  messages are in English. The only exception is the translation files `extension/src/i18n/<lang>-*.ts` (not
+  `en-*`), which hold the UI in another language (Swedish today; an administrator picks the organization's language).
+  The assistant answers in the language the user writes in; with nothing to go by, in the organization's language.
 - **Azure DevOps Services and Azure DevOps Server 2022 and newer.** Older Server versions are not supported.
 
 **There is no Boardmate server.** Everything runs in the user's browser, inside Azure DevOps: the extension calls
@@ -1077,9 +1079,12 @@ Boardmate supports **Azure DevOps Services** (cloud) and **Azure DevOps Server 2
 
 ## Language and style
 
-- **English only.** The product is English-only: UI text, system prompts, tool descriptions, rules,
-  eval questions, docs, code comments and commit messages. Don't add text in other languages.
-  The assistant answers in the language the user writes in; the default is English.
+- **English only, except translations.** System prompts, tool descriptions, rules, eval questions, docs, code
+  comments, commit messages and the UI's source strings (`extension/src/i18n/en-*.ts`) are English. Translations live
+  only in `extension/src/i18n/<lang>-*.ts` (`sv-*.ts` today), with exactly the keys and `{placeholders}` of the matching
+  `en-*.ts` (a test checks); a missing translation shows the English text. Don't add text in other languages anywhere
+  else. The organization's language (English or Swedish, on the organization settings page) picks the UI language and
+  the language the AI falls back to ("default to Swedish"); the prompts themselves stay English.
 - **UI copy:** follow Microsoft/ADO conventions — sentence case for buttons, headings and labels
   ("New conversation", not "New Conversation"), ADO's own terms (work item, backlog, iteration,
   area path, sprint, board, wiki, repo, pull request, pipeline, Organization settings), plain and short,
@@ -1106,7 +1111,8 @@ Boardmate supports **Azure DevOps Services** (cloud) and **Azure DevOps Server 2
     with track=prod and a version runs `publish-prod` (the prod listing; a missing setting fails the run). A manual run
     also packages the VSIX as an artifact (`package-vsix`).
   - `entra-whoami.yml` — manual: prints the publishing identity's Marketplace id.
-- **The hygiene test** (`repo-hygiene.test.ts` in the root) checks that tracked files are English only and, when the
+- **The hygiene test** (`repo-hygiene.test.ts` in the root) checks that tracked files are English only (except the
+  translation files) and, when the
   maintainer's private list (`repo-hygiene.local.json`, gitignored, hash values only) is present, that no forbidden
   name appears in a tracked file or a file name. Don't add exceptions; change the wording.
 - **Dev/test and prod have separate extension IDs** (`extension/overrides.dev.json`
