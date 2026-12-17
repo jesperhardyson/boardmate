@@ -718,7 +718,8 @@ test("the template drawer's project context link uses the link color, never the 
 test("a narrow work item panel hides the rows' field chip, so it isn't cut to one letter", () => {
   const block = /@media \(max-width: (\d+)px\)\s*\{\s*\.fp-row > \.fp-chip\s*\{([^}]*)\}/.exec(css);
   expect(block?.[2]).toContain("display: none");
-  // The 3-column form at 1000 px gives the panel 240 px; at 1440 px it is 273 px, where the chip still fits.
-  expect(Number(block?.[1])).toBeGreaterThanOrEqual(240);
-  expect(Number(block?.[1])).toBeLessThan(273);
+  // The 3-column form gives the panel 240 px at 1000 px and 273 px at 1440 px. Next to the name (half the row), the
+  // star (it keeps its room while hidden) and Run, the chip is cut to "D…" at both, so both hide it.
+  expect(Number(block?.[1])).toBeGreaterThanOrEqual(273);
+  expect(Number(block?.[1])).toBeLessThanOrEqual(320);
 });
