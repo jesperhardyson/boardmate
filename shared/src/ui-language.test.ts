@@ -67,4 +67,8 @@ test("field templates: Boardmate's rules and standard templates switch; a templa
   const noRule = { id: "custom-2", title: "Mine", system: "Write a summary of {{title}}.", format: "text" } as unknown as PromptTemplateV2;
   expect(sys(noRule, "sv")).toContain(SV); // FIELD_LANGUAGE_RULE is Boardmate's
   expect(sys(null, "sv", "Make it shorter")).toContain(SV); // the free-form base prompt
+  // The user's own ad-hoc words stay as written, even when they contain the phrase.
+  const adhoc = sys(null, "sv", `Translate it; ${DEFAULT_TO_ENGLISH} if unsure`);
+  expect(adhoc).toContain(`The user's instruction: Translate it; ${DEFAULT_TO_ENGLISH} if unsure`);
+  expect(adhoc).toContain(SV);
 });
