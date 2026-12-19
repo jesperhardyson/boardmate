@@ -82,9 +82,9 @@ describe("suggestTestStepsLocally", () => {
   });
 
   test("Azure DevOps being down reads in the page's language", async () => {
-    globalThis.__bmStrings = { engine: { "engine.notResponding": "Svarar inte (sv)", "engine.pairNotConfigured": "Typparet saknas (sv)", "engine.createForbidden": "Ingen behörighet (sv)", "engine.insightsOff": "Avstängt (sv)" } };
+    globalThis.__bmStrings = { engine: { "engine.notResponding": "Not responding (sv)", "engine.pairNotConfigured": "Pair missing (sv)", "engine.createForbidden": "No permission (sv)", "engine.insightsOff": "Turned off (sv)" } };
     try {
-      expect((await failure(run(fakeServices({ itemStatus: 500 })))).message).toBe("Svarar inte (sv)");
+      expect((await failure(run(fakeServices({ itemStatus: 500 })))).message).toBe("Not responding (sv)");
     } finally {
       globalThis.__bmStrings = undefined;
     }

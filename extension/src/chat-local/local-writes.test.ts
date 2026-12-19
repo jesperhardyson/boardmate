@@ -172,11 +172,11 @@ describe("localCreateWorkItem", () => {
   });
 
   test("a refused create reads in the page's language", async () => {
-    globalThis.__bmStrings = { engine: { "engine.notResponding": "Svarar inte (sv)", "engine.pairNotConfigured": "Typparet saknas (sv)", "engine.createForbidden": "Ingen behörighet (sv)", "engine.insightsOff": "Avstängt (sv)" } };
+    globalThis.__bmStrings = { engine: { "engine.notResponding": "Not responding (sv)", "engine.pairNotConfigured": "Pair missing (sv)", "engine.createForbidden": "No permission (sv)", "engine.insightsOff": "Turned off (sv)" } };
     try {
       const f = ado({ create: () => new Response("", { status: 403 }) });
-      await expect(localCreateWorkItem(req(), deps(f.fetchFn))).rejects.toThrow("Ingen behörighet (sv)");
-      await expect(localCreateWorkItem(req(), deps(f.fetchFn, { getAdoUrls: async () => null }))).rejects.toThrow("Svarar inte (sv)");
+      await expect(localCreateWorkItem(req(), deps(f.fetchFn))).rejects.toThrow("No permission (sv)");
+      await expect(localCreateWorkItem(req(), deps(f.fetchFn, { getAdoUrls: async () => null }))).rejects.toThrow("Not responding (sv)");
     } finally {
       globalThis.__bmStrings = undefined;
     }

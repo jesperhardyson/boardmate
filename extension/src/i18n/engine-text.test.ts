@@ -43,10 +43,10 @@ test("every English template is the engine's own text", () => {
 
 test("an engine message reads in the page's language, with its parts", () => {
   globalThis.__bmStrings = {
-    engine: { "engine.notResponding": "Svarar inte (sv)", "engine.typeMissing": 'Typen "{type}" saknas; giltiga: {types} (sv)' },
+    engine: { "engine.notResponding": "Not responding (sv)", "engine.typeMissing": 'Type "{type}" missing; valid: {types} (sv)' },
   };
-  expect(inPageLanguage(ADO_NOT_RESPONDING)).toBe("Svarar inte (sv)");
-  expect(inPageLanguage('the type "Epic" is not in the project. Valid types: Bug, Task')).toBe('Typen "Epic" saknas; giltiga: Bug, Task (sv)');
+  expect(inPageLanguage(ADO_NOT_RESPONDING)).toBe("Not responding (sv)");
+  expect(inPageLanguage('the type "Epic" is not in the project. Valid types: Bug, Task')).toBe('Type "Epic" missing; valid: Bug, Task (sv)');
   // A message the table lacks, or one without a translation, stays as it is.
   expect(inPageLanguage("something else")).toBe("something else");
   expect(inPageLanguage("invalid request")).toBe("invalid request");

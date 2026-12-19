@@ -4322,11 +4322,11 @@ test("screen readers: one status outside the log announces when an answer is rea
 test("an outcome line goes to the engine marked as a trace, so it is shortened in any language", () => {
   expect(
     toChatTurns([
-      { role: "user", content: "Stäng #1", at: 1 },
-      { role: "assistant", content: "Ändrade State på #1 till Klar.", at: 2, trace: true, card: 3 },
+      { role: "user", content: "Close #1", at: 1 },
+      { role: "assistant", content: "State (sv) of #1 is Done.", at: 2, trace: true, card: 3 },
     ]),
   ).toEqual([
-    { role: "user", content: "Stäng #1" },
-    { role: "assistant", content: "Ändrade State på #1 till Klar.", trace: true },
+    { role: "user", content: "Close #1" },
+    { role: "assistant", content: "State (sv) of #1 is Done.", trace: true },
   ]);
 });
