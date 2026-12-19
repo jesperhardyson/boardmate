@@ -5,6 +5,7 @@ import { collectAnswer } from "@boardmate/shared/src/ai/collect-answer";
 import { OpenRouterProvider } from "@boardmate/shared/src/ai/openai-compatible";
 import type { AdoCaller } from "@boardmate/shared/src/ai/engine/auth/caller";
 import { ADO_NOT_RESPONDING } from "@boardmate/shared/src/ai/engine/ado-fetch";
+import { inPageLanguage, unreadable } from "../i18n/en-engine";
 import {
   checkCreateRequest,
   checkGenerateRequest,
@@ -100,7 +101,8 @@ export async function localChildTypePairs(projectId: string, deps: LocalBreakdow
   });
 }
 
-const failed = (message: string): SseChunk => ({ type: "error", message });
+// The engine's English in the page's language.
+const failed = (message: string): SseChunk => ({ type: "error", message: inPageLanguage(message) });
 
 /** The chunks /ai/generate-children would stream. Nothing throws, and nothing is written. */
 export async function* localGenerateStream(
@@ -141,7 +143,7 @@ export async function* localGenerateStream(
   }
   const suggestions = parseSuggestions(answer.raw, maxSuggestions);
   if (!suggestions) {
-    yield failed("The AI's answer couldn't be read, so nothing was suggested. Try again.");
+    yield { type: "error", message: unreadable("unreadable.breakdown") };
     return;
   }
   yield { type: "suggestions", suggestions };
@@ -151,9 +153,9 @@ export async function* localGenerateStream(
 /** /wit/create-children: creates the chosen children. Throws with the reason on a refusal. */
 export async function localCreateChildren(raw: CreateChildrenRequest, deps: LocalBreakdownDeps): Promise<CreateChildrenResponse> {
   const body = checkCreateRequest(raw);
-  if ("ok" in body) throw new Error(body.error);
+  if ("ok" in body) throw new Error(inPageLanguage(body.error));
   const b = await bind(body.projectId, deps);
   const done = await createChildItems(body, b.reads, { token: b.caller.token, projectId: body.projectId, adoBaseUrl: b.caller.ado.ado, fetchFn: b.fetchFn });
-  if (!done.ok) throw new Error(done.error);
-  return { results: done.results };
+  if (!done.ok) throw new Error(inPageLanguage(done.error));
+  return { results: done.results.map((r) => (r.error === undefined ? r : { ...r, error: inPageLanguage(r.error) })) };
 }

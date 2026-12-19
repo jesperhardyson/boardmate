@@ -171,6 +171,17 @@ describe("localCreateWorkItem", () => {
     expect(isMaybeCreated(await localCreateWorkItem(req(), deps(f.fetchFn)).catch((e: unknown) => e))).toBe(true);
   });
 
+  test("a refused create reads in the page's language", async () => {
+    globalThis.__bmStrings = { engine: { "engine.notResponding": "Svarar inte (sv)", "engine.pairNotConfigured": "Typparet saknas (sv)", "engine.createForbidden": "Ingen behörighet (sv)", "engine.insightsOff": "Avstängt (sv)" } };
+    try {
+      const f = ado({ create: () => new Response("", { status: 403 }) });
+      await expect(localCreateWorkItem(req(), deps(f.fetchFn))).rejects.toThrow("Ingen behörighet (sv)");
+      await expect(localCreateWorkItem(req(), deps(f.fetchFn, { getAdoUrls: async () => null }))).rejects.toThrow("Svarar inte (sv)");
+    } finally {
+      globalThis.__bmStrings = undefined;
+    }
+  });
+
   test("no permission says so", async () => {
     const f = ado({ create: () => new Response("", { status: 403 }) });
     await expect(localCreateWorkItem(req(), deps(f.fetchFn))).rejects.toThrow("you do not have permission to create work items");

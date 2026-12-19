@@ -3,6 +3,7 @@ import { STEP_LIMITS, validateSuggestion } from "@boardmate/shared/src/test-step
 import type { TestStepsResponse } from "@boardmate/shared/src/dto";
 import { collectAnswer } from "@boardmate/shared/src/ai/collect-answer";
 import { ADO_NOT_RESPONDING } from "@boardmate/shared/src/ai/engine/ado-fetch";
+import { inPageLanguage, unreadable } from "../i18n/en-engine";
 import { OpenRouterProvider } from "@boardmate/shared/src/ai/openai-compatible";
 import { readTestCaseContext, type TestCaseRead } from "@boardmate/shared/src/ai/test-case-context";
 import { buildTestStepsMessages, parseTestStepsAnswer } from "@boardmate/shared/src/ai/test-steps-prompt";
@@ -58,14 +59,15 @@ export async function suggestTestStepsLocally(projectId: string, workItemId: num
       typeFieldRefs: (type) => typeFieldRefs(type, projectId, token, deps.adoBaseUrl, fetchFn, deps.signal),
     });
   } catch {
-    throw fail(ADO_NOT_RESPONDING);
+    throw fail(inPageLanguage(ADO_NOT_RESPONDING));
   }
-  if (read.kind === "not-found") throw fail("work item not found");
+  if (read.kind === "not-found") throw fail(inPageLanguage("work item not found"));
   if (read.kind === "not-a-test-case") throw fail("Test steps are for test cases.", { code: "not-a-test-case" });
   const ctx = read.context;
   // Steps we can't read are never sent to the model, and never overwritten.
   const base = parseSteps(ctx.stepsXml);
-  if (!base) throw fail("The steps use a format Boardmate can't read, so they are left as they are.", { code: "steps-unreadable" });
+  if (!base) // The dialog shows its own text for the code (ts.unreadable).
+  throw fail("The steps use a format Boardmate can't read, so they are left as they are.", { code: "steps-unreadable" });
 
   const { connection } = deps;
   const provider = new OpenRouterProvider({ apiKey: connection.apiKey, baseUrl: connection.baseUrl, auth: connection.auth, name: connection.provider, fetchFn });
@@ -75,7 +77,7 @@ export async function suggestTestStepsLocally(projectId: string, workItemId: num
     throw fail(failure.message, { code: failure.code, ...(failure.retryAfter ? { retryAfter: failure.retryAfter } : {}) });
   }
   const checked = validateSuggestion(base, parseTestStepsAnswer(answer.raw), STEP_LIMITS);
-  if (!checked || !("items" in checked)) throw fail("The AI response could not be used, try again");
+  if (!checked || !("items" in checked)) throw fail(unreadable("unreadable.testSteps"));
 
   const sharedTitles = new Map(ctx.shared.map((s) => [s.id, s.title]));
   const sharedRefs = [...new Set(base.items.flatMap((i) => (i.kind === "shared" ? [i.ref] : [])))];

@@ -10,6 +10,7 @@ import type { KeyConnection } from "../ai-connection/connection";
 import { classifyForKey } from "../ai-connection/rejected-message";
 import { defaultFetch, localServices } from "../ai-local/services";
 import { requireAdoUrls, type GetAdoUrls, type HostSession } from "../chat-local/local-tools";
+import { inPageLanguage, unreadable } from "../i18n/en-engine";
 
 // Insights in the browser (the rule checks, then the AI checks): the shared engine with the user's own token. Read only.
 
@@ -71,7 +72,7 @@ async function prepared(projectId: string, workItemId: number, deps: LocalInsigh
   if (!t) throw fail("projectId or workItemId is missing or invalid");
   const b = await bind(projectId, deps);
   const ready = await prepareInsights(t, b.reads);
-  if (!ready.ok) throw fail(ready.error);
+  if (!ready.ok) throw fail(inPageLanguage(ready.error));
   return { ...b, ...ready };
 }
 
@@ -108,6 +109,6 @@ export async function localAnalyzeInsights(
     throw fail(failure.message, failure.code);
   }
   const parsed = check(answer.raw);
-  if (!parsed) throw fail("The AI response could not be parsed, try again");
+  if (!parsed) throw fail(unreadable("unreadable.insights"));
   return plan.report(parsed);
 }

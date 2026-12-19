@@ -3,6 +3,7 @@
 // globalThis.__bmStrings when it runs; none exports anything (i18n/language.ts says why).
 import "../sv-connection-test";
 import "../sv-connection";
+import "../sv-engine";
 import "../sv-field-names";
 import "../sv-host";
 import "../sv-insights";

@@ -10,6 +10,7 @@ import "../sv-connection-test";
 import "../sv-connection";
 import "../sv-context";
 import "../sv-custom";
+import "../sv-engine";
 import "../sv-field-names";
 import "../sv-help";
 import "../sv-host";

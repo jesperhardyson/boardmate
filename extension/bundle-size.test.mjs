@@ -87,7 +87,9 @@ const GZIP_TOTAL_BUDGET_KB = 104;
 // page's Language setting and the standard templates' translated names: settings measured 171.1 KB; settings 171 → 172.
 // The AI errors and the Insights rule results read by code in the page's language: hub 212.1, collection 149.1,
 // insights 245.1 KB measured; hub 212 → 213, collection 149 → 150, insights 245 → 246.)
-const ENTRY_TOTAL_BUDGET_KB = { hub: 213, insights: 246, settings: 172, collection: 150 };
+// (2026-12-19: the engine's messages in the page's language (i18n/en-engine.ts, lazy): settings measured 172.1, insights
+// 246.1 KB; settings 172 → 173, insights 246 → 247.)
+const ENTRY_TOTAL_BUDGET_KB = { hub: 213, insights: 247, settings: 173, collection: 150 };
 
 const kb = (f) => gzipSync(f.contents).length / 1024;
 
