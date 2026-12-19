@@ -44,6 +44,10 @@ On a test case, **Write test steps** suggests real steps — action and expected
 - **No server, nothing to us.** Boardmate has no server of its own. Work items, wiki pages and code go only to Azure DevOps and to the AI provider you chose. There is no telemetry and no analytics; we never see your content, your keys or your usage.
 - **Your permissions, enforced in code.** Every read and write runs with the signed-in user's own Azure DevOps token, through a fixed list of operations. Destructive operations such as deleting projects or mass deletes are not available at all.
 
+## In English or Swedish
+
+An organization admin chooses English or Swedish for everyone in **Organization settings → Boardmate → Language**. Boardmate's own text follows it on every page, and the AI answers in the language of the question or the work item, falling back to the organization's language.
+
 ## Free and open source
 
 Boardmate is free for every organization, with no trial, license or seat count. You pay only your AI provider, for what its models use. The source code is published under the Apache License 2.0.
