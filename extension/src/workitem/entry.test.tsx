@@ -127,6 +127,24 @@ test("the project's name differs only in case: the same project", async () => {
   await screen.findByRole("button", { name: enPanel["panel.more"] });
 });
 
+test("settings that can't be read: the error is English, even in a Swedish browser (no language to know yet)", async () => {
+  const lang = vi.spyOn(navigator, "language", "get").mockReturnValue("sv-SE");
+  try {
+    mockPanel({
+      getValue: async (key) => {
+        if (key === "org") throw new Error("down");
+        return undefined;
+      },
+    });
+    await import("./index");
+    await screen.findByRole("alert");
+    expect(screen.getByRole("button", { name: enPanel["panel.retry"] })).toBeTruthy();
+    expect(globalThis.__bmStrings).toBeUndefined();
+  } finally {
+    lang.mockRestore();
+  }
+});
+
 test("on/off can't be read: an error with a retry, no panel (fail closed)", async () => {
   let fail = true;
   mockPanel({
