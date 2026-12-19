@@ -6,7 +6,6 @@ import { MAX_TOOL_CALLS, runChatLoop, TYPE_APPEARANCE_TIMEOUT_MS } from "@boardm
 import { buildSystemPrompt } from "@boardmate/shared/src/ai/engine/chat/chat-prompt";
 import { buildConversationNote, sanitizeMentionedPeople, sanitizeProjectName, sanitizeRecentRefs, sanitizeSelectedItems } from "@boardmate/shared/src/ai/engine/chat/conversation-note";
 import { buildChatMessages, historyLimits } from "@boardmate/shared/src/ai/engine/chat/history-window";
-import { normalizeTurns } from "@boardmate/shared/src/ai/engine/chat/normalize-turns";
 import { DOC_TOOL_NAMES, GIT_HISTORY_TOOL_NAMES, PIPELINE_TOOL_NAMES, mentionsAnalytics, mentionsAttachments, mentionsTesting, mentionsWikiWriting, selectChatTools } from "@boardmate/shared/src/ai/engine/chat/tool-selection";
 import { sanitizeInsightsHelp } from "@boardmate/shared/src/ai/engine/insights/help-rule";
 import { CHAT_TOOLS, executeTool } from "@boardmate/shared/src/ai/engine/chat/tools";
@@ -219,7 +218,8 @@ export async function* localChatStream(req: ChatRequest, deps: LocalChatDeps): A
   // "Help me" in the sidebar's Insights tab: untrusted, sanitized (invalid is dropped).
   const insightsHelp = sanitizeInsightsHelp(req.insightsHelp);
 
-  const history = normalizeTurns(req.messages);
+  // As sent: the history window reads the turns' marks (interrupted, trace) before it merges them.
+  const history = req.messages;
   const { messages } = buildChatMessages({
     systemPrompt: buildSystemPrompt({ offered, features, hasDocs: Boolean(docs), repoDocs: caps.repoDocs, ...(insightsHelp ? { insightsHelp } : {}), defaultLanguage: globalThis.__bmLang ?? "en" }),
     context,

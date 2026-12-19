@@ -20,6 +20,8 @@ export const CONTEXT_REMINDER = "\n\n(Follow the project's instructions.)";
  * stream, and on a question that was stopped before any answer came. */
 export interface HistoryTurn extends Turn {
   interrupted?: boolean;
+  /** Set by the client on an outcome line it wrote after an approved change (any language). */
+  trace?: boolean;
 }
 
 export interface HistoryLimits {
@@ -85,6 +87,8 @@ export function compactTrace(turn: HistoryTurn): string | null {
   const content = turn.content.trim();
   const created = TRACE_CREATED.exec(content);
   if (created) return `Created #${created[1]}.`;
+  // The client marks its lines, so they are recognized in the organization's language too (kept as written).
+  if (turn.trace === true) return content;
   return [TRACE_FIELD, TRACE_TAG, TRACE_CHANGED, TRACE_ASSIGNED, TRACE_MOVED, TRACE_LINK, TRACE_MAYBE_CREATED, TRACE_MAYBE_SAVED, TRACE_CUSTOM, TRACE_PLAN, TRACE_REACH].some((re) =>
     re.test(content),
   )
