@@ -98,8 +98,10 @@ export function TestStepsDialog({ workItemId, fromForm, unsaved, deps, close, on
       },
       (e: unknown) => {
         if (ac.signal.aborted) return;
-        const notTestCase = (e as { code?: unknown })?.code === "not-a-test-case";
-        setFailure({ message: notTestCase ? t("ts.notTestCase") : e instanceof Error ? e.message : String(e), final: notTestCase, breakDown: notTestCase });
+        const code = (e as { code?: unknown })?.code;
+        const notTestCase = code === "not-a-test-case";
+        const message = notTestCase ? t("ts.notTestCase") : code === "steps-unreadable" ? t("ts.unreadable") : e instanceof Error ? e.message : String(e);
+        setFailure({ message, final: notTestCase, breakDown: notTestCase });
       },
     );
   }

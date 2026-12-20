@@ -9,6 +9,7 @@ import "../sv-code";
 import "../sv-connection-test";
 import "../sv-connection";
 import "../sv-custom";
+import "../sv-engine";
 import "../sv-field-names";
 import "../sv-host";
 import "../sv-insights-panel";

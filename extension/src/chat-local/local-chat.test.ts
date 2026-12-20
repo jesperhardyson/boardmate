@@ -88,6 +88,14 @@ describe("localChatStream", () => {
     expect(s.calls.some((c) => c.url.includes("/ai/chat"))).toBe(false);
   });
 
+  test("the turns' marks reach the history window: a stopped question followed by a new one is dropped", async () => {
+    const s = services([() => text("Hello")]);
+    await run(s, {}, { ...req, messages: [{ role: "user", content: "Old question", interrupted: true }, { role: "user", content: "New question" }] });
+    const sent = sentBody(s.aiCalls()[0]!).messages.map((m) => m.content).join("\n");
+    expect(sent).toContain("New question");
+    expect(sent).not.toContain("Old question");
+  });
+
   test("offers the allowlisted tools, without the test plan tools until the conversation is about testing", async () => {
     const s = services([() => text("Hello")]);
     await run(s);

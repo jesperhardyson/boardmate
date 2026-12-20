@@ -18,6 +18,7 @@ import { DEFAULTS_BY_ID, OUTPUT_RULES } from "./defaults";
 import { MAX_WIKI_CHARS } from "./wiki-pages";
 import {
   adhocSystemPrompt,
+  BASE_PROMPT,
   buildUserMessage,
   FIELD_LANGUAGE_RULE,
   TEMPLATE_BASE_PROMPT,
@@ -179,7 +180,7 @@ function systemMessage(args: {
 }): string {
   const imageRule = args.images ? `\n\n${IMAGE_RULE}` : "";
   const lang = args.defaultLanguage ?? "en";
-  if (!args.template && args.adhoc) return withProjectContext(withDefaultLanguage(adhocSystemPrompt(args.adhoc), lang) + imageRule, args.context);
+  if (!args.template && args.adhoc) return withProjectContext(adhocSystemPrompt(args.adhoc, withDefaultLanguage(BASE_PROMPT, lang)) + imageRule, args.context);
   if (args.template && isLegacyTemplate(args.template)) return withProjectContext(args.template.system + imageRule, args.context);
   const hasContext = args.context !== "";
   // A standard template's instruction is Boardmate's own text; a project or organization template is someone's words.

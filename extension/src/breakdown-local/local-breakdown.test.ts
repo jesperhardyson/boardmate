@@ -127,6 +127,16 @@ describe("localGenerateStream", () => {
     }
   });
 
+  test("the engine's refusals read in the page's language", async () => {
+    globalThis.__bmStrings = { engine: { "engine.notResponding": "Not responding (sv)", "engine.pairNotConfigured": "Pair missing (sv)", "engine.createForbidden": "No permission (sv)", "engine.insightsOff": "Turned off (sv)" } };
+    try {
+      expect(await generate(services(), req, { readGeneratorDoc: async () => ({ pairs: [] }) })).toEqual([{ type: "error", message: "Pair missing (sv)" }]);
+      expect(await generate(services(), req, { getAdoUrls: async () => null })).toEqual([{ type: "error", message: "Not responding (sv)" }]);
+    } finally {
+      globalThis.__bmStrings = undefined;
+    }
+  });
+
   test("a pair that is not enabled is refused before the model is called", async () => {
     const s = services();
     const chunks = await generate(s, req, { readGeneratorDoc: async () => ({ pairs: [] }) });

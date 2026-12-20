@@ -5,6 +5,7 @@ import "../sv-chat-lazy";
 import "../sv-chat";
 import "../sv-connection-test";
 import "../sv-connection";
+import "../sv-engine";
 import "../sv-field-names";
 import "../sv-host";
 import "../sv-lazy-panel";

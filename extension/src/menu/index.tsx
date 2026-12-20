@@ -2,12 +2,16 @@ import * as SDK from "azure-devops-extension-sdk";
 import { openSidebar, openTestStepsDialog } from "../host-panel";
 import { menuRequest, stepsAction, type SidebarTab } from "./menu-logic";
 import { initSdk } from "../sdk-init";
-import { applyOrgLanguage } from "../i18n/language";
 
-// The organization's language, read once when the page loads: the test steps panel's title is in it. Opening waits for
-// it (English if it can't be read).
+// The organization's language, read the first time test steps opens (the panel's title is in it; English if it can't be
+// read) — not at load: this page loads with every Boards page.
 let language: Promise<void> | undefined;
-const languageReady = (): Promise<void> => (language ??= initSdk().then(() => applyOrgLanguage(() => import("../i18n/sv/menu"))));
+const languageReady = (): Promise<void> =>
+  (language ??= initSdk()
+    .then(() => import("../i18n/language"))
+    .then(({ applyOrgLanguage }) => applyOrgLanguage(() => import("../i18n/sv/menu")))
+    // The language module didn't load: open in English.
+    .catch((e: unknown) => console.error("Boardmate: couldn't read the organization's language", e)));
 
 // The Boardmate menu actions' handler: a hidden page that ADO loads for the work item context menus and the form's
 // toolbar menu. All four are static ms.vss-web.action items — ADO's Boards menus render neither an action provider's
@@ -48,4 +52,4 @@ SDK.register("boardmate-test-steps", () => ({
     void opened.catch((e: unknown) => console.error("Boardmate: couldn't open test steps", e));
   },
 }));
-void languageReady();
+void initSdk();

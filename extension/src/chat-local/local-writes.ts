@@ -2,6 +2,7 @@ import type { CreateWorkItemRequest, CreateWorkItemResponse, ProjectPathsRespons
 import type { AdoCaller } from "@boardmate/shared/src/ai/engine/auth/caller";
 import { resolveIterationKeyword } from "@boardmate/shared/src/ai/engine/chat/iteration-resolve";
 import { checkCreateWorkItemRequest, createProposedWorkItem } from "@boardmate/shared/src/ai/engine/workitem/create-proposed";
+import { inPageLanguage } from "../i18n/en-engine";
 import type { FieldRole, FieldRoleMapping } from "@boardmate/shared/src/field-roles";
 import { defaultFetch, localServices } from "../ai-local/services";
 import { t } from "../i18n/en-chat-lazy";
@@ -39,7 +40,7 @@ async function callerFor(deps: LocalWritesDeps): Promise<AdoCaller> {
  */
 export async function localCreateWorkItem(req: CreateWorkItemRequest, deps: LocalWritesDeps): Promise<CreateWorkItemResponse> {
   const check = checkCreateWorkItemRequest(req);
-  if (!check.ok) throw new Error(check.error);
+  if (!check.ok) throw new Error(inPageLanguage(check.error));
   const { projectId, proposal } = check;
   const fetchFn = deps.fetchFn ?? defaultFetch;
   const services = localServices(fetchFn);
@@ -56,7 +57,7 @@ export async function localCreateWorkItem(req: CreateWorkItemRequest, deps: Loca
   );
   if (result.ok) return result.item;
   if (result.maybeCreated) throw new MaybeCreatedError(t("chat.createMaybeCreated"));
-  throw new Error(result.error);
+  throw new Error(inPageLanguage(result.error));
 }
 
 /** The card pickers' paths, and for iterations the default team's current and next sprint. null = free text. */

@@ -95,7 +95,7 @@ export interface TimedTurn extends ChatTurn {
    * so the question can't be saved as a test question. Never sent to the engine. */
   tool?: string | null;
   /** An outcome line the client wrote after an approved change (addTrace): shown as a compact line, not as an
-   * answer. Sent to the engine like any assistant turn (without the flag). */
+   * answer. Sent to the engine with the flag (ChatTurn.trace). */
   trace?: true;
   /** The trace turn's card (CardEntry.key): the line is hidden while the card shows the outcome. */
   card?: number;

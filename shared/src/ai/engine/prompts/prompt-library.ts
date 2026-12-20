@@ -47,8 +47,9 @@ export const FALLBACK_INSTRUCTION = "Help the user with the requested field as w
 const FALLBACK_PROMPT = `${BASE_PROMPT} ${FALLBACK_INSTRUCTION}`;
 
 /** The system prompt in writing mode (the user's free-form instruction). */
-export function adhocSystemPrompt(adhocPrompt: string): string {
-  return `${BASE_PROMPT}\n\nThe user's instruction: ${adhocPrompt}`;
+/** `base` is Boardmate's own text (a caller may set its fallback language); the user's words are added as written. */
+export function adhocSystemPrompt(adhocPrompt: string, base: string = BASE_PROMPT): string {
+  return `${base}\n\nThe user's instruction: ${adhocPrompt}`;
 }
 
 export function resolvePrompt(

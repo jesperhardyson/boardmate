@@ -11,6 +11,9 @@ import { loadSettings } from "../settings/activation-store";
  * (≈ +0.12 KB gzip on every page's startup).
  * Only entries import this module: lazy code reads `globalThis.__bmLang` itself (a module shared with the startup
  * script would become a chunk of its own).
+ * Before the language is known the page is English: the spinner's label while it loads, and the error when the SDK
+ * handshake or the organization document fails (then there is no language to know). The browser's language is not used
+ * as a guess: it would be startup code on every page for a moment that lasts until the settings are read.
  */
 export async function applyLanguage(lang: UiLanguage, loadSv: () => Promise<unknown>): Promise<void> {
   globalThis.__bmLang = lang;

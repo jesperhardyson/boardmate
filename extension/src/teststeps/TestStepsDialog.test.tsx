@@ -2,6 +2,7 @@ import { test, expect, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/preact";
 import type { TestStepsResponse } from "@boardmate/shared/src/dto";
 import { parseSteps } from "@boardmate/shared/src/test-steps";
+import { t } from "../i18n/en-teststeps";
 import { TestStepsDialog, type TestStepsDeps } from "./TestStepsDialog";
 
 const LIVE =
@@ -159,6 +160,11 @@ test("not a test case: says Break down makes test cases with steps, and opens it
   expect(screen.queryByRole("button", { name: "Run again" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Open Break down" }));
   expect(onBreakDown).toHaveBeenCalledTimes(1);
+});
+
+test("steps in a format Boardmate can't read: the page's own text, by the code", async () => {
+  setup(Object.assign(new Error("x"), { code: "steps-unreadable" }));
+  expect((await screen.findByRole("alert")).textContent).toBe(t("ts.unreadable"));
 });
 
 test("not a test case without a way to open Break down: the message only", async () => {

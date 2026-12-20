@@ -22,6 +22,9 @@ choose.
 
 ### Added
 
+- **Swedish**: an organization administrator can choose English or Swedish for everyone in **Organization settings ›
+  Boardmate › Language**. Boardmate's pages, cards and messages then show in Swedish, and the AI uses the language
+  when a question or work item gives it nothing to go by. Your own templates are sent as you wrote them.
 - **Environment check**: the organization settings page shows whether it runs on Azure DevOps Services or Server, and
   whether the organization or collection, Search and Analytics are available, with one sentence for each that isn't.
   The setup checklist has a third step for it.

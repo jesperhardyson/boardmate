@@ -1,7 +1,7 @@
 ---
 title: Organization settings
 seoTitle: "Organization settings: AI connection, projects and templates"
-description: The setup checklist, the AI connection, which projects use Boardmate, and organization templates.
+description: The setup checklist, the AI connection, which projects use Boardmate, the language, and organization templates.
 order: 1
 ---
 
@@ -37,6 +37,18 @@ this page's origin in the server's CORS settings. Setup is described in
 change is saved with **Save** at the bottom. **Project overview** shows, per project, whether it is activated and what
 it has turned on: Insights, Break down, sources and templates. The table changes nothing; the project name opens its
 settings in a new tab.
+
+## Language
+
+**English** or **Svenska** (Swedish) for everyone in the organization (the collection on Server), saved with **Save** at
+the bottom. Boardmate's own text then shows in that language on every page: the chat, the field panel, the sidebar,
+the dialogs and the settings pages. People see the change the next time they load a page.
+
+The language also guides the AI: it answers in the language of the question or the work item, and uses the
+organization's language only when the text gives it nothing to go by. Your own templates are sent as you wrote them;
+the default templates' names and descriptions are shown in the organization's language.
+
+Before Boardmate has read the setting, and when it can't read it, it shows English.
 
 ## Organization prompt templates
 

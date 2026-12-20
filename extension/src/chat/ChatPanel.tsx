@@ -247,11 +247,12 @@ function TurnTime({ at, nowMs }: { at: number; nowMs: number }) {
   );
 }
 
-/** To the engine: role + content, and `interrupted` on interrupted turns — an
+/** To the engine: role + content, `interrupted` on interrupted turns — an
  * interrupted response is dropped only when the history doesn't fit, a stopped question without
- * a response is dropped when a new question follows. Never `at`. */
-function toChatTurns(history: readonly TimedTurn[]): ChatTurn[] {
-  return history.map(({ role, content, interrupted }) => (interrupted ? { role, content, interrupted: true } : { role, content }));
+ * a response is dropped when a new question follows — and `trace` on outcome lines, which are shortened first
+ * in any language. Never `at`. */
+export function toChatTurns(history: readonly TimedTurn[]): ChatTurn[] {
+  return history.map(({ role, content, interrupted, trace }) => ({ role, content, ...(interrupted ? { interrupted: true } : {}), ...(trace ? { trace: true } : {}) }));
 }
 
 export function ChatPanel(props: ChatPanelProps) {

@@ -142,6 +142,26 @@ describe("localAnalyzeInsights", () => {
     expect([...off.aiCalls(), ...outside.aiCalls(), ...notType.aiCalls()]).toHaveLength(0);
   });
 
+  test("a refusal reads in the page's language", async () => {
+    globalThis.__bmStrings = { engine: { "engine.notResponding": "Not responding (sv)", "engine.pairNotConfigured": "Pair missing (sv)", "engine.createForbidden": "No permission (sv)", "engine.insightsOff": "Turned off (sv)" } };
+    try {
+      const off = services();
+      await expect(localAnalyzeInsights(PROJECT, 7, { ...deps(off, { readSettings: async () => settings({ enabled: false }) }), connection })).rejects.toThrow("Turned off (sv)");
+    } finally {
+      globalThis.__bmStrings = undefined;
+    }
+  });
+
+  test("an answer that can't be parsed asks to try again in the page's language", async () => {
+    globalThis.__bmStrings = { engine: { "unreadable.insights": "Try again (sv)" } };
+    try {
+      const s = services({ ai: () => answer("not json") });
+      await expect(localAnalyzeInsights(PROJECT, 7, { ...deps(s), connection })).rejects.toThrow("Try again (sv)");
+    } finally {
+      globalThis.__bmStrings = undefined;
+    }
+  });
+
   test("an answer that can't be parsed asks to try again", async () => {
     const s = services({ ai: () => answer("not json") });
     await expect(localAnalyzeInsights(PROJECT, 7, { ...deps(s), connection })).rejects.toThrow("The AI response could not be parsed, try again");

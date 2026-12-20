@@ -391,6 +391,8 @@ export interface ChatTurn {
    * these first when the history does not fit) and on a question that was stopped before
    * any answer came (dropped if a new question follows). */
   interrupted?: boolean;
+  /** Set by the client on an outcome line it wrote after an approved change: the engine may shorten these first. */
+  trace?: boolean;
 }
 
 /** Capabilities the client declares in ChatRequest. The engine sends chunks and

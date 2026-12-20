@@ -1,6 +1,6 @@
 import { test, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/preact";
-import { ChatPanel } from "./ChatPanel";
+import { ChatPanel, toChatTurns } from "./ChatPanel";
 import { chatStore } from "./chat-persistence";
 import type { ChatTurn, CreateProposal, SseChunk } from "@boardmate/shared";
 import { t, fill } from "../i18n/en-chat-lazy";
@@ -1704,7 +1704,7 @@ test("a successful create adds a turn 'Created #<id> <title>.' to the history se
   expect(seen[1]).toEqual([
     { role: "user", content: "create" },
     { role: "assistant", content: "answer1" },
-    { role: "assistant", content: "Created #77 Secret new task." },
+    { role: "assistant", content: "Created #77 Secret new task.", trace: true },
     { role: "user", content: "thanks" },
   ]);
 });
@@ -1738,7 +1738,7 @@ test.each([
   await screen.findByText(expected);
   ask("thanks");
   await screen.findByText("answer2");
-  expect(seen[1]![2]).toEqual({ role: "assistant", content: expected });
+  expect(seen[1]![2]).toEqual({ role: "assistant", content: expected, trace: true });
 });
 
 test("a failed write or failed create adds no trace turn (G3)", async () => {
@@ -2410,7 +2410,7 @@ test.each([
   expect(onApproveProposal).toHaveBeenCalledOnce();
   ask("thanks");
   await screen.findByText("answer2");
-  expect(seen[1]![2]).toEqual({ role: "assistant", content: expected });
+  expect(seen[1]![2]).toEqual({ role: "assistant", content: expected, trace: true });
 });
 
 test("tag proposal: onApproveProposal gets the System.Tags field, the tag and the mode", async () => {
@@ -2511,7 +2511,7 @@ test.each([
   await screen.findByText(expected);
   ask("thanks");
   await screen.findByText("answer2");
-  expect(seen[1]![2]).toEqual({ role: "assistant", content: expected });
+  expect(seen[1]![2]).toEqual({ role: "assistant", content: expected, trace: true });
 });
 
 test("assigned to: onApproveProposal gets uniqueName (never displayName) as the value", async () => {
@@ -2575,7 +2575,7 @@ test("iteration proposal: card, write only on Apply, and the trace turn 'Changed
   await screen.findByText("Changed Iteration on #5 to P\\Sprint 6.");
   ask("thanks");
   await screen.findByText("answer2");
-  expect(seen[1]![2]).toEqual({ role: "assistant", content: "Changed Iteration on #5 to P\\Sprint 6." });
+  expect(seen[1]![2]).toEqual({ role: "assistant", content: "Changed Iteration on #5 to P\\Sprint 6.", trace: true });
 });
 
 test("iteration proposal: the known path becomes a link in the card", async () => {
@@ -2629,7 +2629,7 @@ test("move card: only checked items are written, one at a time, and the trace tu
   ]);
   ask("thanks");
   await screen.findByText("answer2");
-  expect(seen[1]![2]).toEqual({ role: "assistant", content: "Moved 2 work items to P\\Web." });
+  expect(seen[1]![2]).toEqual({ role: "assistant", content: "Moved 2 work items to P\\Web.", trace: true });
 });
 
 test("move card: partly failed → '(M failed)'; all failed → no trace turn", async () => {
@@ -2722,7 +2722,7 @@ test.each([
   expect(onApplyLink).toHaveBeenCalledWith(link);
   ask("thanks");
   await screen.findByText("answer2");
-  expect(seen[1]![2]).toEqual({ role: "assistant", content: expected });
+  expect(seen[1]![2]).toEqual({ role: "assistant", content: expected, trace: true });
 });
 
 test("link card: without onApplyLink, or with an invalid proposal, no card", async () => {
@@ -2779,7 +2779,7 @@ test("a create that may have gone through adds a trace turn with the title to th
   expect(seen[1]).toEqual([
     { role: "user", content: "create" },
     { role: "assistant", content: "answer1" },
-    { role: "assistant", content: trace },
+    { role: "assistant", content: trace, trace: true },
     { role: "user", content: "create it again" },
   ]);
 });
@@ -2931,7 +2931,7 @@ test("an uncertain append (network error): 'may have been saved', Apply doesn't 
   expect(screen.getByText(trace)).toBeTruthy();
   await submit("next");
   await waitFor(() => expect(calls).toHaveLength(2));
-  expect(calls[1]).toContainEqual({ role: "assistant", content: trace });
+  expect(calls[1]).toContainEqual({ role: "assistant", content: trace, trace: true });
 });
 
 test("Discard while the approval's read is in progress (Replace in a rich field) never writes", async () => {
@@ -4317,4 +4317,16 @@ test("screen readers: one status outside the log announces when an answer is rea
   g.push({ type: "done" });
   g.finish();
   await waitFor(() => expect(live.textContent).toBe(t("chat.answerReady")));
+});
+
+test("an outcome line goes to the engine marked as a trace, so it is shortened in any language", () => {
+  expect(
+    toChatTurns([
+      { role: "user", content: "Close #1", at: 1 },
+      { role: "assistant", content: "State (sv) of #1 is Done.", at: 2, trace: true, card: 3 },
+    ]),
+  ).toEqual([
+    { role: "user", content: "Close #1" },
+    { role: "assistant", content: "State (sv) of #1 is Done.", trace: true },
+  ]);
 });

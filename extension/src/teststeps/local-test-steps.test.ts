@@ -81,6 +81,15 @@ describe("suggestTestStepsLocally", () => {
     expect(s.calls.some((c) => c.url.startsWith(AI))).toBe(false);
   });
 
+  test("Azure DevOps being down reads in the page's language", async () => {
+    globalThis.__bmStrings = { engine: { "engine.notResponding": "Not responding (sv)", "engine.pairNotConfigured": "Pair missing (sv)", "engine.createForbidden": "No permission (sv)", "engine.insightsOff": "Turned off (sv)" } };
+    try {
+      expect((await failure(run(fakeServices({ itemStatus: 500 })))).message).toBe("Not responding (sv)");
+    } finally {
+      globalThis.__bmStrings = undefined;
+    }
+  });
+
   test("Azure DevOps being down gets its own message", async () => {
     const s = fakeServices({ itemStatus: 500 });
     expect((await failure(run(s))).message).toBe(ADO_NOT_RESPONDING);
