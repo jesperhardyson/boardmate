@@ -1,9 +1,9 @@
 # Changelog
 
 What's new in Boardmate for Azure DevOps, release by release. Only versions published on the
-[Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=Hardyson.boardmate) are listed. The
-newest releases also appear as "What's new" on the Marketplace listing, and the full list is at
-[boardmate.hardyson.se/changelog](https://boardmate.hardyson.se/changelog).
+[Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=Hardyson.boardmate), publicly or as a
+private test, are listed. The newest releases also appear as "What's new" on the Marketplace listing, and the full list
+is at [boardmate.hardyson.se/changelog](https://boardmate.hardyson.se/changelog).
 
 <!--
 How to write an entry (read by the site, the Marketplace listing and the release check in CI):
@@ -82,3 +82,14 @@ choose.
 - **↑ in the chat input** brings back your earlier messages.
 - Organization and project settings: the AI connection, which projects use Boardmate, sources, Insights checks,
   Break down types, and field mapping for custom processes.
+
+## [0.9.0] - 2026-12-25
+<!-- highlight: Private test before the Preview -->
+
+A private test release, shared only with selected organizations, to try the production package before the first public
+Preview. It isn't listed on the Marketplace.
+
+### Added
+
+- Everything planned for the first public Preview: the chat, field suggestions, Break down, Insights and test steps, on
+  Azure DevOps Services and Azure DevOps Server 2022 and newer, in English or Swedish.
